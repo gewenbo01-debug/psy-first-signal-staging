@@ -1,7 +1,7 @@
 'use strict';
 const crew = [['Psychonaut','psychonaut.png'],['66','66.png'],['Ghost','ghost.png']];
 const games = [
- ['dock','Docking Window',0,'Stop the moving needle in the green zone three times.',dock],
+ ['dock','Docking Window',0,'Land all three clamps in the green zone. The closer you tap to the center line, the higher your score.',dock],
  ['maze','Moonwalk',0,'Guide your rover from the landing pad to the star. Rock blocks your path.',maze],
  ['lander','Soft Landing',0,'Land at speed 2 or less. Gravity adds 1 speed each turn. A burn then removes 2 speed and costs 1 fuel.',lander],
  ['hanoi','Orbital Crane',0,'Move all three rings from A to C. Pick a source and a destination. Only smaller rings can sit on larger ones.',hanoi],
@@ -30,14 +30,6 @@ function mixed(values){
  return list;
 }
 function win(note){complete=true;cancel();say(note);panel.querySelectorAll('button').forEach(b=>b.disabled=true);$('finish').hidden=false;recordRescueWin(game)}
-function dock(){
- const hits=line('Locks: 0 / 3'),meter=node('div','',panel,'meter'),needle=node('span','',meter,'needle');
- let count=0,start=performance.now(),frame;
- const position=()=>Math.abs(((performance.now()-start)/(16-count*2))%200-100);
- function tick(){needle.style.left='calc('+position()+'% - 2px)';frame=requestAnimationFrame(tick)}
- cancel=()=>cancelAnimationFrame(frame);tick();
- button(panel,'Lock docking clamp',()=>{if(position()>=40&&position()<=65){count++;hits.textContent='Locks: '+count+' / 3';if(count===3){win('All clamps locked. Welcome aboard.');return}say('Clamp locked. Line up the next one.');start=performance.now()}else say('Missed the window. Try on the next pass.')});
-}
 function maze(){
  const map=['..#..','#.#.#','....#','.##..','...#.'];let x=0,y=0,steps=0;
  function draw(){panel.replaceChildren();line('Steps: '+steps);const board=grid(5);
