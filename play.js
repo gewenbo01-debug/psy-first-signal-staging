@@ -52,6 +52,17 @@ function academy(){
  $('radio').hidden=!rescued||!identified||!trained||airborne;
  $('launch').disabled=busy;
  $('launch').hidden=!rescued||!identified||!trained||airborne;
+ $('flight-share').hidden=!airborne;
+ if(airborne && chosen){
+   const teacher=crew[mentor];
+   const message='我在 Psy 宇宙联盟接回了三位伙伴，跟着 '+teacher.name+' 完成了首航。轮到你当宇航员了，你会选谁做导师？';
+   $('share-mentor').src=teacher.image;
+   $('share-copy').textContent=message;
+   const intent=new URL('https://twitter.com/intent/tweet');
+   intent.searchParams.set('text',message);
+   intent.searchParams.set('url','https://gewenbo01-debug.github.io/psy-first-signal-staging/');
+   $('share-x').href=intent.href;
+ }
  $('claim').hidden=!airborne||!eligible||owned;
  $('reset').disabled=busy;
  if(!rescued){$('chapter').textContent='救援任务';$('brief').textContent='点中舷窗里的伙伴。全员登船后选一位做导师。';return}
