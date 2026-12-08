@@ -16,11 +16,11 @@ $('preview').onclick=()=>{
  try{previewedSignal=parseSignal($('program').value);$('radio-status').textContent='试译通过。向训练频道发送一字节信号 0x'+previewedSignal.toString(16).padStart(2,'0')+'（十进制 '+previewedSignal+'）。';$('send-radio').disabled=false}
  catch(e){previewedSignal=null;$('send-radio').disabled=true;$('radio-status').textContent=e.message}
 };
-async function readSignal(uid){
+async function readSignal(uid,contractId=RADIO_ID){
  const cp=await rpc(coordinator,'get_latest_checkpoint_id',[]);
  const hosts=await Promise.all([0,1].map(n=>rpc(realm(n),'check_user_id_in_realm',[uid])));
  const n=hosts.indexOf(true);if(n<0)throw Error('当前账户尚未注册');
- const raw=await rpc(realm(n),'get_user_contract_state_tree_leaf_hash',[cp,uid,RADIO_ID,0]);
+ const raw=await rpc(realm(n),'get_user_contract_state_tree_leaf_hash',[cp,uid,contractId,0]);
  if(!/^[0-9a-f]{64}$/i.test(raw))throw Error('训练频道的状态格式异常');
  return {cp,seq:BigInt('0x'+raw.slice(-16)),signal:Number(BigInt('0x'+raw.slice(-32,-16)))};
 }

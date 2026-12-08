@@ -62,6 +62,8 @@ function academy(){
      button.onclick=()=>{payloadChoice=i;render();$('launch').focus()};return button
    }));
  }
+ $('beacon').hidden=!rescued||!identified||!trained||airborne;
+ window.renderBeacon?.();
  $('launch').disabled=busy||payloadChoice===null;
  $('launch').hidden=!rescued||!identified||!trained||airborne;
  $('flight-share').hidden=!airborne;
