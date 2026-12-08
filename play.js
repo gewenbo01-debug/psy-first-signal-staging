@@ -37,7 +37,8 @@ function render(){
  academy();
  $('claim').disabled=!airborne||count!==3||busy||!eligible||owned;$('connect').disabled=busy;
 }
-function reset(){window.clearRadio?.();mentor=null;trained=false;airborne=false;$('feedback').textContent='';start=Math.floor(Math.random()*3);catches=[];saveRescue();render()}
+let payloadChoice=null;
+function reset(){payloadChoice=null;window.clearRadio?.();mentor=null;trained=false;airborne=false;$('feedback').textContent='';start=Math.floor(Math.random()*3);catches=[];saveRescue();render()}
 function saveRescue(){try{sessionStorage.setItem('psy-flight-rescue',JSON.stringify({start,catches,mentor}))}catch{}}
 const courses=[
  {role:'领航员',title:'对准航标',story:'前方空间站亮起蓝色菱形航标。找到同形信号，对准进港航线。',choices:['○ 圆形','◇ 菱形','△ 三角形'],answer:1},
@@ -50,12 +51,23 @@ function academy(){
  $('identity').hidden=!rescued||!chosen||identified;
  $('lesson').hidden=!rescued||!chosen||!identified||trained;
  $('radio').hidden=!rescued||!identified||!trained||airborne;
- $('launch').disabled=busy;
+ $('destination').textContent='本周目的地 · '+world(weekNumber());
+ $('assignment').hidden=!rescued||!identified||!trained||airborne;
+ if(!$('assignment').hidden){
+   const job=jobs[mentor];
+   $('assignment-title').textContent=world(weekNumber())+' · '+job.title;
+   $('assignment-brief').textContent=job.prompt;
+   $('assignment-options').replaceChildren(...job.options.map((label,i)=>{
+     const button=document.createElement('button');button.textContent=label;button.setAttribute('aria-pressed',String(payloadChoice===i));
+     button.onclick=()=>{payloadChoice=i;render();$('launch').focus()};return button
+   }));
+ }
+ $('launch').disabled=busy||payloadChoice===null;
  $('launch').hidden=!rescued||!identified||!trained||airborne;
  $('flight-share').hidden=!airborne;
  if(airborne && chosen){
    const teacher=crew[mentor];
-   const message=teacher.name+' 的首航任务：帮我确认 '+flightTask.signal+' 号信标。打开来信，点一下「收到」就行。';
+   const message=teacher.name+' 在'+world(flightTask.week)+' 留下了「'+jobs[mentor].options[flightTask.choice]+'」。请接棒：'+jobs[mentor].action+'。';
    $('share-mentor').src=teacher.image;
    $('share-copy').textContent=message;
    const intent=new URL('https://twitter.com/intent/tweet');
@@ -80,7 +92,7 @@ function academy(){
  }))}
  document.body.classList.toggle('launched',airborne);
 }
-$('launch').onclick=()=>{try{flightTask=createMission(mentor,cachedRadio?.uid===user?cachedRadio.signal:null)}catch{ $('feedback').textContent='请允许本网站使用本地存储，以便保存首航任务。';return}airborne=true;$('feedback').textContent='点火成功。首航日志已写入本次任务。';render()};
+$('launch').onclick=()=>{try{flightTask=createMission(mentor,cachedRadio?.uid===user?cachedRadio.signal:null,payloadChoice)}catch{ $('feedback').textContent='请允许本网站使用本地存储，以便保存首航任务。';return}airborne=true;$('feedback').textContent='点火成功。首航日志已写入本次任务。';render()};
 async function rpc(host,method,params){
  const res=await fetch(host,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'psy_'+method,params}),signal:AbortSignal.timeout(12000)});
  const j=await res.json();if(!res.ok||j.error||j.result==null)throw Error('测试网读取失败，请重试');return j.result;
@@ -101,7 +113,7 @@ async function state(uid){
  }
  return Promise.all([flag(realm(0),994800,uid),flag(realm(n),uid,16777217)]);
 }
-function clearAccount(){window.clearRadio?.();generation++;trained=false;airborne=false;$('feedback').textContent='';eligible=false;owned=false;account=null;user=null;$('receipt').hidden=true;$('wallet').textContent='请连接钱包查询';render()}
+function clearAccount(){payloadChoice=null;window.clearRadio?.();generation++;trained=false;airborne=false;$('feedback').textContent='';eligible=false;owned=false;account=null;user=null;$('receipt').hidden=true;$('wallet').textContent='请连接钱包查询';render()}
 async function connect(){
  clearAccount();busy=true;render();
  try{
