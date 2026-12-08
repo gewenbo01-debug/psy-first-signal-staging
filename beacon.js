@@ -11,21 +11,21 @@ function renderBeacon(){
  $('verify-beacon').hidden=!record.hash;
  $('test-beacon').hidden=!record.id||Boolean(record.complete)||Boolean(record.signalHash);
  for(const id of ['build-beacon','verify-beacon','test-beacon'])$(id).disabled=busy||radioSigning;
- $('build-beacon').textContent=radioSigning?'等待通信交易返回…':busy?(beaconInProgress?'部署处理中…':'等待钱包操作完成…'):'签名部署信标';
- $('beacon-wait').textContent=radioSigning?'上一笔通信已交给钱包。钱包返回交易哈希或报错后，就能部署信标。':busy&&!beaconInProgress?'钱包正在处理上一项操作。请查看 Psy 钱包弹窗，确认或取消后即可继续。':'';
+ $('build-beacon').textContent=radioSigning?'Waiting for transmission…':busy?(beaconInProgress?'Deploying beacon…':'Waiting for wallet…'):'Sign and deploy beacon';
+ $('beacon-wait').textContent=radioSigning?'Your wallet is processing the radio transmission. You can deploy once it returns a transaction hash or an error.':busy&&!beaconInProgress?'Your wallet is handling another request. Open Psy Wallet and confirm or cancel it to continue.':'';
  $('beacon-record').textContent=record.hash?
-  (record.id?'我的信标 #'+record.id:'部署待确认')+' · 部署交易 '+record.hash+
-  (record.signalHash?' · 调用交易 '+record.signalHash:'')+
-  (record.complete?' · 训练完成，已读回信号 42':''):'';
+  (record.id?'My beacon #'+record.id:'Deployment pending')+' · Deployment transaction: '+record.hash+
+  (record.signalHash?' · Signal transaction: '+record.signalHash:'')+
+  (record.complete?' · Training complete. Signal 42 verified':''):'';
 }
 async function verifyDeployment(uid,record){
  const res=await fetch(receiptBase+record.hash,{cache:'no-store',signal:AbortSignal.timeout(12000)});
  if(res.status===404)return null;
- if(!res.ok)throw Error('测试网回执服务暂时不可用。');
+ if(!res.ok)throw Error('The staging receipt service is temporarily unavailable.');
  const {data}=await res.json();
  if(!data||data.status!=='included')return null;
  const id=data.result?.contract_id;
- if(data.tx_type!=='DeployContract'||data.content_hash!==record.hash||Number(data.owner_user_id)!==uid||!Number.isSafeInteger(id)||id<=0)throw Error('部署回执与当前账户不匹配。');
+ if(data.tx_type!=='DeployContract'||data.content_hash!==record.hash||Number(data.owner_user_id)!==uid||!Number.isSafeInteger(id)||id<=0)throw Error('The deployment receipt does not match this account.');
  return id;
 }
 async function beaconAction(action){
@@ -34,25 +34,25 @@ async function beaconAction(action){
  const current=()=>epoch===generation&&uid===user;
  const report=message=>{if(current())$('beacon-status').textContent=message};
  beaconInProgress=true;busy=true;render();
- report('正在检查 Psy 钱包的网络和当前账户…');
+ report('Checking your wallet network and account…');
  try{
    let timeout;
    let walletUid;
    try{
      walletUid=await Promise.race([
        (async()=>{await network();return Number(await window.psy.request({method:'psy_getUserId',params:[address]}))})(),
-       new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('钱包未响应。请打开并解锁 Psy 钱包，处理待确认请求后再试。')),12000)})
+       new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Wallet timed out. Open and unlock Psy Wallet, handle any pending requests, then try again.')),12000)})
      ]);
    }finally{clearTimeout(timeout)}
-   if(!current()||walletUid!==uid)throw Error('钱包账户已变更，请重新连接。');
+   if(!current()||walletUid!==uid)throw Error('Your wallet account changed. Reconnect to continue.');
    if(action==='deploy'){
      if(record.hash)return;
-     const response=await fetch('cadet-beacon.json',{signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('模板加载失败。');
+     const response=await fetch('cadet-beacon.json',{signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('Could not load the beacon template.');
      const artifact=await response.json();
      if(!current())return;
-     report('已向 Psy 钱包请求部署。请查看浏览器的钱包确认窗口；确认后请等待生成证明。');
+     report('Check the Psy Wallet confirmation window. After approving deployment, wait for the wallet to generate the proof.');
      const raw=await window.psy.request({method:'psy_deployContract',params:[address,artifact.circuit_definitions,artifact.abi]});
-     record.hash=walletTxHash(raw);if(!record.hash)throw Error('未识别钱包返回的部署哈希，请先查看钱包交易记录。');
+     record.hash=walletTxHash(raw);if(!record.hash)throw Error('Could not read the deployment hash. Check your wallet activity before trying again.');
      persistBeacon(uid,record);
    }
    if(!record.hash||!current())return;
@@ -65,24 +65,24 @@ async function beaconAction(action){
      if(i+1<attempts)await new Promise(r=>setTimeout(r,3000));
    }
    if(!current())return;
-   if(!verifiedId){report('已提交。可稍后点「查询部署与信号」继续。');return}
+   if(!verifiedId){report('Submitted. Select “Check deployment and signal” to check again later.');return}
    const before=await readSignal(uid,record.id);
    if(!current())return;
-   if(before.seq>0n&&before.signal===42){record.complete=true;persistBeacon(uid,record);report('链上检查点 '+before.cp+' · 信标已收到 42。');return}
-   if(action!=='send'){report(record.signalHash?'首条信号待确认，请稍后再查询。':'部署成功。现在可以调用你自己的信标。');return}
+   if(before.seq>0n&&before.signal===42){record.complete=true;persistBeacon(uid,record);report('Checkpoint '+before.cp+' · Your beacon received 42.');return}
+   if(action!=='send'){report(record.signalHash?'Your first signal is awaiting confirmation. Check again later.':'Deployment confirmed. You can now call your beacon.');return}
    if(record.signalHash||record.complete)return;
-   report('请在钱包确认向 #'+record.id+' 发送 42。');
+   report('Confirm the transmission to beacon #'+record.id+' in your wallet to send 42.');
    const raw=await window.psy.sendTransaction(address,{contract_id:BigInt(record.id),method_name:'transmit',inputs:[before.seq,42n]});
    record.signalHash=walletTxHash(raw);
-   if(!record.signalHash)throw Error('未收到调用交易哈希，请重新查询信标。');
+   if(!record.signalHash)throw Error('No transaction hash returned. Check your beacon again.');
    persistBeacon(uid,record);
    for(let i=0;i<12;i++){
      if(!current())return;
      const now=await readSignal(uid,record.id);
-     if(now.seq>before.seq&&now.signal===42){record.complete=true;persistBeacon(uid,record);report('训练完成。检查点 '+now.cp+' 已读回信号 42。');return}
+     if(now.seq>before.seq&&now.signal===42){record.complete=true;persistBeacon(uid,record);report('Training complete. Checkpoint '+now.cp+' confirms signal 42.');return}
      await new Promise(r=>setTimeout(r,3000));
    }
-   report('信号已提交，可稍后查询读回结果。');
+   report('Signal submitted. Check back to read it on-chain.');
  }catch(e){report(e.message)}finally{beaconInProgress=false;busy=false;render()}
 }
 $('build-beacon').onclick=()=>beaconAction('deploy');

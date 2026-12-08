@@ -17,23 +17,23 @@ function render(){
    return marker;
  }));
  const target=(start+[0,2,1][count])%3;
- $('moves').textContent='已接到 '+count+' / 3';
+ $('moves').textContent='Crew aboard: '+count+' / 3';
  $('board').replaceChildren(...[0,1,2].map(i=>{
    const button=document.createElement('button');
    button.className='port';button.disabled=count===3;
    const visible=i===target;
-   button.ariaLabel=visible?'接住 '+crew[count].name:'空舷窗 '+(i+1);
+   button.ariaLabel=visible?'Rescue '+crew[count].name:'Empty window '+(i+1);
    if(visible){
      const image=document.createElement('img');
      image.src=crew[count].image;image.alt=crew[count].name;button.append(image);
    }else{button.textContent='✧'}
    button.onclick=()=>{
-     if(!visible){$('game').textContent='他在另一个舷窗，再点一下。';return}
+     if(!visible){$('game').textContent='Try another window.';return}
      catches.push(i);saveRescue();render();
    };
    return button;
  }));
- $('game').textContent=count===3?'全员到齐！三位伙伴都已登船。':'点一下 '+crew[count].name+' 所在的舷窗。';
+ $('game').textContent=count===3?'All three crew members are aboard!':'Look for '+crew[count].name+' and tap their window.';
  academy();
  $('claim').disabled=!airborne||count!==3||busy||!eligible||owned;$('connect').disabled=busy;
 }
@@ -41,9 +41,9 @@ let payloadChoice=null;
 function reset(){payloadChoice=null;window.clearRadio?.();mentor=null;trained=false;airborne=false;$('feedback').textContent='';start=Math.floor(Math.random()*3);catches=[];saveRescue();render()}
 function saveRescue(){try{sessionStorage.setItem('psy-flight-rescue',JSON.stringify({start,catches,mentor}))}catch{}}
 const courses=[
- {role:'领航员',title:'对准航标',story:'前方空间站亮起蓝色菱形航标。找到同形信号，对准进港航线。',choices:['○ 圆形','◇ 菱形','△ 三角形'],answer:1},
- {role:'工程师',title:'接通引擎',story:'引擎已经预热，供电指示灯还没有亮。你要操作哪个开关？',choices:['接通电源','开启舱灯','打开舱门'],answer:0},
- {role:'通讯员',title:'发出呼号',story:'塔台呼叫：「收到请回声。」选择正确的应答，让塔台确认你已就位。',choices:['保持静默','发送求救','回声，已就位'],answer:2}
+ {role:'Navigator',title:'Line up with the beacon',story:'The station is flashing a blue diamond. Pick the matching shape to line up for docking.',choices:['○ Circle','◇ Diamond','△ Triangle'],answer:1},
+ {role:'Engineer',title:'Power up the engine',story:'The engine is warm, but its power light is off. Which switch do you flip?',choices:['Connect power','Turn on cabin lights','Open the hatch'],answer:0},
+ {role:'Radio operator',title:'Answer Mission Control',story:'Mission Control calls, “Echo, are you in position?” Choose your reply.',choices:['Stay silent','Send a distress call','Echo, in position'],answer:2}
 ];
 function academy(){
  const rescued=catches.length===3, chosen=mentor!==null, identified=Boolean(user);
@@ -51,7 +51,7 @@ function academy(){
  $('identity').hidden=!rescued||!chosen||identified;
  $('lesson').hidden=!rescued||!chosen||!identified||trained;
  $('radio').hidden=!rescued||!identified||!trained||airborne;
- $('destination').textContent='本周目的地 · '+world(weekNumber());
+ $('destination').textContent='This week’s destination · '+world(weekNumber());
  $('assignment').hidden=!rescued||!identified||!trained||airborne;
  if(!$('assignment').hidden){
    const job=jobs[mentor];
@@ -69,7 +69,7 @@ function academy(){
  $('flight-share').hidden=!airborne;
  if(airborne && chosen){
    const teacher=crew[mentor];
-   const message=teacher.name+' 在'+world(flightTask.week)+' 留下了「'+jobs[mentor].options[flightTask.choice]+'」。请接棒：'+jobs[mentor].action+'。';
+   const message=teacher.name+' left a mission on '+world(flightTask.week)+'. Your target is “'+jobs[mentor].options[flightTask.choice]+'”. Next, '+jobs[mentor].action+'.';
    $('share-mentor').src=teacher.image;
    $('share-copy').textContent=message;
    const intent=new URL('https://twitter.com/intent/tweet');
@@ -79,57 +79,57 @@ function academy(){
  }
  $('claim').hidden=!airborne||!eligible||owned;
  $('reset').disabled=busy;
- if(!rescued){$('chapter').textContent='救援任务';$('brief').textContent='点中舷窗里的伙伴。全员登船后选一位做导师。';return}
+ if(!rescued){$('chapter').textContent='Crew rescue';$('brief').textContent='Tap the window with a crew member in it. Once everyone is aboard, choose a mentor.';return}
  const course=courses[mentor];
- $('chapter').textContent=!chosen?'选择你的导师':!identified?'建立联盟身份':!trained?course.title:!airborne?'获准起飞':'宇航员，欢迎入轨！';
- $('brief').textContent=!chosen?'每位导师教授一项登船技能。选一门完成首航。':!identified?crew[mentor].name+' 已接收你的学员申请。':!trained?crew[mentor].name+'：'+course.story:!airborne?'塔台已放行。准备好后，由你按下点火键。':'联盟宇航员 '+user+' · 指导老师 '+crew[mentor].name+'。'+(owned?'你的钱包已持有首季纪念 NFT。':eligible?'你的首季纪念 NFT 已开放领取。':'你已完成首航。首季 NFT 需活动席位。');
+ $('chapter').textContent=!chosen?'Choose your mentor':!identified?'Get your Alliance ID':!trained?course.title:!airborne?'Cleared for launch':'Welcome to orbit, astronaut!';
+ $('brief').textContent=!chosen?'Each mentor teaches one flight skill. Pick the one you want to learn.':!identified?crew[mentor].name+' has accepted you as a cadet.':!trained?crew[mentor].name+': '+course.story:!airborne?'Mission Control has cleared you for takeoff. Choose your mission, then launch when ready.':'Alliance astronaut '+user+' · Mentor: '+crew[mentor].name+'. '+(owned?'Your wallet holds the Season One Psychonaut NFT.':eligible?'Your Season One NFT is ready to claim.':'First flight complete. You need an event seat to claim the Season One NFT.');
  if(!chosen){$('mentors').replaceChildren(...crew.map((member,i)=>{
    const btn=document.createElement('button'),img=document.createElement('img');img.src=member.image;img.alt='';btn.append(img,member.name+' · '+courses[i].role);
    btn.onclick=()=>{mentor=i;saveRescue();render()};return btn
  }))}
  if(!$('lesson').hidden){$('lesson').replaceChildren(...course.choices.map((choice,i)=>{
    const btn=document.createElement('button');btn.textContent=choice;btn.onclick=()=>{
-     trained=i===course.answer;$('feedback').textContent=trained?'训练完成，飞船已就绪。':'再读一次导师的讯息，重新选择即可。';render()
+     trained=i===course.answer;$('feedback').textContent=trained?'Training complete. Your ship is ready.':'Read your mentor’s message and try again.';render()
    };return btn
  }))}
  document.body.classList.toggle('launched',airborne);
 }
-$('launch').onclick=()=>{try{flightTask=createMission(mentor,cachedRadio?.uid===user?cachedRadio.signal:null,payloadChoice)}catch{ $('feedback').textContent='请允许本网站使用本地存储，以便保存首航任务。';return}airborne=true;$('feedback').textContent='点火成功。首航日志已写入本次任务。';render()};
+$('launch').onclick=()=>{try{flightTask=createMission(mentor,cachedRadio?.uid===user?cachedRadio.signal:null,payloadChoice)}catch{ $('feedback').textContent='Allow local storage so this browser can save your mission.';return}airborne=true;$('feedback').textContent='Liftoff! Your mission is in the flight log.';render()};
 async function rpc(host,method,params){
  const res=await fetch(host,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'psy_'+method,params}),signal:AbortSignal.timeout(12000)});
- const j=await res.json();if(!res.ok||j.error||j.result==null)throw Error('测试网读取失败，请重试');return j.result;
+ const j=await res.json();if(!res.ok||j.error||j.result==null)throw Error('Could not read the testnet. Try again.');return j.result;
 }
 async function network(){
  const cfg=await window.psy.request({method:'psy_getNetworkConfig'});
- if(!cfg.coordinator_configs?.some(c=>[].concat(c.rpc_url).some(url=>new URL(url).origin===coordinator)))throw Error('请将 Psy 钱包切换到 Staging 后重新连接');
+ if(!cfg.coordinator_configs?.some(c=>[].concat(c.rpc_url).some(url=>new URL(url).origin===coordinator)))throw Error('Switch Psy Wallet to Staging and reconnect.');
 }
 async function state(uid){
  const cp=await rpc(coordinator,'get_latest_checkpoint_id',[]);
  const hosts=await Promise.all([0,1].map(n=>rpc(realm(n),'check_user_id_in_realm',[uid])));
- const n=hosts.indexOf(true);if(n<0)throw Error('找不到账户所属 Realm');
+ const n=hosts.indexOf(true);if(n<0)throw Error('Could not find the realm for this account.');
  async function flag(host,who,slot){
    const packed=await rpc(host,'get_user_contract_state_tree_leaf_hash',[cp,who,CONTRACT_ID,Math.floor(slot/4)]);
-   if(typeof packed!=='string'||!/^[a-f0-9]{64}$/i.test(packed))throw Error('无法解析链上状态');
+   if(typeof packed!=='string'||!/^[a-f0-9]{64}$/i.test(packed))throw Error('Could not read the on-chain state.');
    const offset=(3-slot%4)*16;
    return BigInt('0x'+packed.slice(offset,offset+16))===1n;
  }
  return Promise.all([flag(realm(0),994800,uid),flag(realm(n),uid,16777217)]);
 }
-function clearAccount(){payloadChoice=null;window.clearRadio?.();generation++;trained=false;airborne=false;$('feedback').textContent='';eligible=false;owned=false;account=null;user=null;$('receipt').hidden=true;$('wallet').textContent='请连接钱包查询';render()}
+function clearAccount(){payloadChoice=null;window.clearRadio?.();generation++;trained=false;airborne=false;$('feedback').textContent='';eligible=false;owned=false;account=null;user=null;$('receipt').hidden=true;$('wallet').textContent='Connect your wallet to check your status.';render()}
 async function connect(){
  clearAccount();busy=true;render();
  try{
- if(!window.psy)throw Error('请在装有 Psy 钱包扩展的浏览器中打开此页');
- const [address]=await window.psy.requestAccounts();if(!address)throw Error('钱包未授权');
+ if(!window.psy)throw Error('Open this page in a browser with the Psy Wallet extension installed.');
+ const [address]=await window.psy.requestAccounts();if(!address)throw Error('Wallet connection declined.');
  const current=generation;await network();
- const uid=Number(await window.psy.request({method:'psy_getUserId',params:[address]}));if(!Number.isSafeInteger(uid)||uid<=0)throw Error('请先在 staging 注册钱包');
- const flags=await state(uid);if(current!==generation)throw Error('账户已变更，请重连');
+ const uid=Number(await window.psy.request({method:'psy_getUserId',params:[address]}));if(!Number.isSafeInteger(uid)||uid<=0)throw Error('Register your wallet on Staging first.');
+ const flags=await state(uid);if(current!==generation)throw Error('Your account changed. Reconnect to continue.');
  [eligible,owned]=flags;account=address;user=uid;
- $('wallet').textContent='用户 '+uid+' · '+(owned?'已持有 Psychonaut':eligible?'席位已确认':'暂未获席，请将此 ID 交给活动组织者');
+ $('wallet').textContent='User '+uid+' · '+(owned?'Psychonaut NFT held':eligible?'Seat confirmed':'No seat yet. Give this ID to the event organizer.');
  const last=localStorage.getItem('psy'+CONTRACT_ID+'-tx-'+uid);if(last)showReceipt(last);
  }catch(e){$('wallet').textContent=e.message}finally{busy=false;render()}
 }
-function showReceipt(hash){if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))return;$('receipt').textContent='交易哈希 '+hash;$('receipt').hidden=false}
+function showReceipt(hash){if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))return;$('receipt').textContent='Transaction hash: '+hash;$('receipt').hidden=false}
 function walletTxHash(raw){
  if(typeof raw==='string'){
    const value=raw.trim().replace(/^0x/i,'');
@@ -141,14 +141,14 @@ function walletTxHash(raw){
 }
 async function claim(){
  if($('claim').disabled)return;const current=generation,uid=user;busy=true;render();
- try{await network();const id=Number(await window.psy.request({method:'psy_getUserId',params:[account]}));if(id!==uid||current!==generation)throw Error('请重新连接当前账户');
- $('wallet').textContent='请在钱包中确认并等待生成证明。';
+ try{await network();const id=Number(await window.psy.request({method:'psy_getUserId',params:[account]}));if(id!==uid||current!==generation)throw Error('Reconnect your current account.');
+ $('wallet').textContent='Confirm in your wallet and wait for the proof.';
  const hash=walletTxHash(await window.psy.sendTransaction(account,{contract_id:BigInt(CONTRACT_ID),method_name:'claim',inputs:[start,...catches].map(BigInt)}));
- if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))throw Error('未收到交易哈希，请重新查询持有状态');
+ if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))throw Error('No transaction hash returned. Check your NFT ownership again.');
  localStorage.setItem('psy'+CONTRACT_ID+'-tx-'+uid,hash);
- if(current!==generation)return;showReceipt(hash);$('wallet').textContent='交易已提交，等待链上确认。';
- for(let i=0;i<24;i++){await new Promise(r=>setTimeout(r,2500));if(current!==generation)return;const [,held]=await state(uid);if(held){owned=true;$('wallet').textContent='用户 '+uid+' · 已确认持有 Psychonaut';return}}
- $('wallet').textContent='尚待确认。可稍后重新连接查询持有状态。';
+ if(current!==generation)return;showReceipt(hash);$('wallet').textContent='Transaction submitted. Waiting for on-chain confirmation.';
+ for(let i=0;i<24;i++){await new Promise(r=>setTimeout(r,2500));if(current!==generation)return;const [,held]=await state(uid);if(held){owned=true;$('wallet').textContent='User '+uid+' · Psychonaut ownership confirmed';return}}
+ $('wallet').textContent='Confirmation pending. Reconnect later to check ownership.';
  }catch(e){$('wallet').textContent=e.message}finally{busy=false;render()}
 }
 $('cid').textContent=CONTRACT_ID;$('reset').onclick=reset;$('connect').onclick=connect;$('claim').onclick=claim;
