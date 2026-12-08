@@ -13,7 +13,7 @@
 <button id="preview">本地试译</button><button id="send-radio" disabled>签名发送到 Psy Staging</button><button id="read-radio">读取最近一次通信</button>
 <p>试译免费。发送会公开记录钱包用户 ID 和信号，并使用测试 PSY 支付手续费。此练习可选。</p><p id="radio-status" role="status"></p>
 </section><details id="beacon" hidden><summary>进阶选修 · 部署自己的信标</summary>
-<p>把学员信标模板部署到 Psy Staging。钱包签名后，网络为它分配新的合约 ID。随后向这个 ID 发送 42，读回信号即完成训练。</p>
+<p>把学员信标模板部署到 Psy Staging。钱包确认后，从链上回执取得合约 ID。向该信标发送 42 并读回，即可完成训练。用同一账户重提相同模板时，可能返回之前的部署；页面会核对已有进度。</p>
 <a href="cadet-beacon.psy.rs" target="_blank" rel="noopener">查看模板源码 ↗</a>
 <p>使用已编译模板。部署和首次调用分别请求钱包确认，费用见钱包。进度按测试网用户保存在本机。</p>
 <button id="build-beacon">签名部署信标</button><button id="verify-beacon" hidden>查询部署与信号</button><button id="test-beacon" hidden>向我的信标发送 42</button>
