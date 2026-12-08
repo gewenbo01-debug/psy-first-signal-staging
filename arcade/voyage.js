@@ -27,7 +27,7 @@ function recordRescueWin(finished) {
     const missing = ready.indexOf(false);
     $('rescue-result').textContent = restored[finished[2]] + ' · ' + ready.filter(Boolean).length + '/3 systems online. ' + cleared.length + '/10 games cleared this week.';
     if (missing === -1 || weekNumber() !== playedWeek) {
-      next.href = './';
+      next.href = './?view=weekly';
       next.textContent = launched ? 'View flight patch →' : 'Return to mission control →';
     } else {
       const target = suggestion(playedWeek, missing);
@@ -36,7 +36,7 @@ function recordRescueWin(finished) {
     }
   } catch {
     $('rescue-result').textContent = 'Allow site storage to save your rescue progress.';
-    next.href = './'; next.textContent = 'Back to the arcade →';
+    next.href = './?view=weekly'; next.textContent = 'Back to the arcade →';
   }
 }
 

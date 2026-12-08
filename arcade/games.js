@@ -26,20 +26,31 @@ function row(){return node('div','',panel,'row')}
 function grid(n){const el=node('div','',panel,'tiles');el.style.setProperty('--cols',n);return el}
 function mixed(values){
  const list=[...values];
- for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+ for(let i=list.length-1;i>0;i--){const j=Math.floor(trialRandom()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
  return list;
 }
-function win(note){complete=true;cancel();say(note);panel.querySelectorAll('button').forEach(b=>b.disabled=true);$('finish').hidden=false;recordRescueWin(game)}
+function win(note){complete=true;cancel();say(note);panel.querySelectorAll('button').forEach(b=>b.disabled=true);$('finish').hidden=false;recordRescueWin(game);showPlatformResult(game)}
 function maze(){
  const map=['..#..','#.#.#','....#','.##..','...#.'];let x=0,y=0,steps=0;
- function draw(){panel.replaceChildren();line('Steps: '+steps);const board=grid(5);
+ function steer(event){
+   const direction={ArrowUp:'Up',ArrowLeft:'Left',ArrowRight:'Right',ArrowDown:'Down'}[event.key];
+   if(!direction || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('select,input,textarea'))return;
+   const target=Array.from(panel.querySelectorAll('button')).find(b=>b.textContent===direction);
+   if(target && !target.disabled){event.preventDefault();target.click()}
+ }
+ window.addEventListener('keydown',steer);
+ cancel=()=>window.removeEventListener('keydown',steer);
+ function draw(){panel.replaceChildren();line('Steps: '+steps+' · Use arrows or tap to move');const board=grid(5);
  map.forEach((r,j)=>[...r].forEach((c,i)=>node('span',x===i&&y===j?'●':i===4&&j===4?'★':c==='#'?'▪':'·',board,c==='#'?'cell wall':'cell')));
  const controls=row();for(const [name,dx,dy] of [['Up',0,-1],['Left',-1,0],['Right',1,0],['Down',0,1]])button(controls,name,()=>{const dest=map[y+dy]?.[x+dx];if(dest!=='.'){say('Route blocked.');return}x+=dx;y+=dy;steps++;say('');draw();if(x===4&&y===4)win('Rover at the rendezvous point.')})}
  draw();
 }
 function lander(){
  let altitude=12,speed=1,fuel=4;
- function draw(){panel.replaceChildren();line('Altitude '+altitude+' · Speed '+speed+' · Fuel '+fuel);const controls=row();
+ function draw(){panel.replaceChildren();line('Altitude '+altitude+' · Speed '+speed+' · Fuel '+fuel);
+ const sky=node('div','',panel,'descent');sky.setAttribute('aria-hidden','true');
+ const craft=node('span','✦',sky,'descent-craft');craft.style.bottom=(8+altitude*6)+'%';
+ const ground=node('span','Landing pad',sky,'ground');const controls=row();
  function turn(burn){speed=Math.max(0,speed+1-(burn?2:0));if(burn)fuel--;altitude=Math.max(0,altitude-speed);draw();if(!altitude){if(speed<=2)win('Touchdown confirmed.');else{panel.querySelectorAll('button').forEach(b=>b.disabled=true);say('Hard landing. Restart and brake earlier.')}}}
  button(controls,'Coast',()=>turn(false));button(controls,'Burn thruster',()=>turn(true)).disabled=!fuel}
  draw();
@@ -52,7 +63,9 @@ function hanoi(){
  else if(source===i){source=null;say('Selection cleared.')}
  else if(stack.length&&stack.at(-1)<stacks[source].at(-1)){say('That ring is too large. Choose another tower.');return}
  else{stack.push(stacks[source].pop());source=null;moves++;say('Ring transferred.')}
- draw();if(stacks[2].length===3)win('All rings delivered in '+moves+' moves.')});b.setAttribute('aria-pressed',source===i)})}
+ draw();if(stacks[2].length===3)win('All rings delivered in '+moves+' moves.')});b.setAttribute('aria-pressed',source===i);
+ const rings=node('span','',b,'tower-rings');rings.setAttribute('aria-hidden','true');
+ for(const size of [...stack].reverse()){const ring=node('i','',rings);ring.style.width=(25+size*22)+'%'}})}
  draw();
 }
 function cargo(){
@@ -82,7 +95,8 @@ function pairs(){
  if(open.length===2&&cards[open[0]]===v){open.forEach(k=>found.add(k));open=[];say('Pair reunited.')}
  draw();if(found.size===6){win('All six berths accounted for.');return}
  if(open.length===2){say('Different crew members. Remember their doors.');timer=setTimeout(()=>{open=[];draw()},950)}
- });b.disabled=visible||open.length===2})}draw();
+ });if(visible){const portrait=node('img','',b,'crew-tile');portrait.src='../'+crew[v][1];portrait.alt=''}
+ b.disabled=visible||open.length===2})}draw();
 }
 function echo(){
  const names=['Moon','Ring','Star'];let round=1,sequence=[],index=0,timer;
@@ -105,6 +119,6 @@ if(!game){
  const [id,title,pilot,brief,run]=game;
  $('lobby').hidden=true;$('cockpit').hidden=false;$('title').textContent=title;document.title=title+' · Psy Arcade';$('brief').textContent=brief;$('portrait').src='../'+crew[pilot][1];$('pilot').textContent=crew[pilot][0];
  $('next').href='#'+games[(games.indexOf(game)+1)%games.length][0];
- function start(){cancel();cancel=()=>{};complete=false;panel.replaceChildren();say('');$('finish').hidden=true;run()}
+ function start(){$('leg-result').hidden=true;cancel();cancel=()=>{};complete=false;panel.replaceChildren();say('');$('finish').hidden=true;startLeg(id);run()}
  $('restart').onclick=start;start();
 }
