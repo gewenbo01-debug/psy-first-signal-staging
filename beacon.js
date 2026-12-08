@@ -43,13 +43,20 @@ async function beaconAction(action){
  const current=()=>epoch===generation&&uid===user;
  const report=message=>{if(current())$('beacon-status').textContent=message};
  beaconInProgress=true;busy=true;render();
+ report('正在检查 Psy 钱包的网络和当前账户…');
  try{
-   await network();
-   const walletUid=Number(await window.psy.request({method:'psy_getUserId',params:[address]}));
+   let timeout;
+   let walletUid;
+   try{
+     walletUid=await Promise.race([
+       (async()=>{await network();return Number(await window.psy.request({method:'psy_getUserId',params:[address]}))})(),
+       new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('钱包未响应。请打开并解锁 Psy 钱包，处理待确认请求后再试。')),12000)})
+     ]);
+   }finally{clearTimeout(timeout)}
    if(!current()||walletUid!==uid)throw Error('钱包账户已变更，请重新连接。');
    if(action==='deploy'){
      if(record.hash)return;
-     const response=await fetch('cadet-beacon.json');if(!response.ok)throw Error('模板加载失败。');
+     const response=await fetch('cadet-beacon.json',{signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('模板加载失败。');
      const artifact=await response.json();
      if(!current())return;
      report('请在钱包确认部署，生成证明可能需要几分钟。');

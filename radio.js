@@ -1,4 +1,4 @@
-let previewedSignal=null,radioRun=0;
+let previewedSignal=null,radioRun=0,radioPending=false;
 function clearRadio(){
  radioRun++;
  previewedSignal=null;
@@ -29,17 +29,17 @@ function describe(result){
  return result.seq===0n?'该账户尚未发送训练信号。':'检查点 '+result.cp+' · 第 '+result.seq+' 条训练信号：transmit('+result.signal+');';
 }
 async function operate(send){
- if(busy||!user||!trained||airborne)return;
+ if(busy||radioPending||!user||!trained||airborne)return;
  const uid=user,epoch=generation,address=account,value=previewedSignal;
  if(send&&(value===null||value!==parseSignal($('program').value)))return;
  const run=++radioRun;
  let holdsLock=true;
- busy=true;render();
+ radioPending=true;
  const controls=['program','preview','read-radio','send-radio'];
  controls.forEach(id=>$(id).disabled=true);
  const unlock=()=>{
    if(!holdsLock)return;
-   holdsLock=false;busy=false;
+   holdsLock=false;radioPending=false;
    controls.forEach(id=>$(id).disabled=false);
    $('send-radio').disabled=previewedSignal===null;
    render();
@@ -53,7 +53,7 @@ async function operate(send){
   if(!send){if(before.seq>0n)cachedRadio={uid,signal:before.signal};report(describe(before));return}
   await network();
   const active=Number(await window.psy.request({method:'psy_getUserId',params:[address]}));
-  if(epoch!==generation||active!==uid)throw Error('钱包已变更，请重新连接');
+  if(airborne||epoch!==generation||active!==uid)throw Error('钱包已变更，请重新连接');
   report('请在钱包里确认发送信号 '+value+'。');
   tx=await window.psy.sendTransaction(address,{contract_id:BigInt(RADIO_ID),method_name:'transmit',inputs:[before.seq,BigInt(value)]});
   if(!/^(0x)?[0-9a-f]{64}$/i.test(tx||'')){tx='';throw Error('未收到交易哈希，请读取频道确认状态')}
