@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const coordinator='https://coordinator-stg.psy-protocol.xyz';
 const realm=n=>'https://realm'+n+'-stg.psy-protocol.xyz';
+let mentor=null,trained=false,airborne=false;
 let start, catches, account, user, eligible=false, owned=false, busy=false, generation=0;
 const crew=[
  {name:'Psychonaut',image:'psychonaut.png'},
@@ -28,14 +29,45 @@ function render(){
    }else{button.textContent='✧'}
    button.onclick=()=>{
      if(!visible){$('game').textContent='他在另一个舷窗，再点一下。';return}
-     catches.push(i);render();
+     catches.push(i);saveRescue();render();
    };
    return button;
  }));
  $('game').textContent=count===3?'全员到齐！三位伙伴都已登船。':'点一下 '+crew[count].name+' 所在的舷窗。';
- $('claim').disabled=count!==3||busy||!eligible||owned;$('connect').disabled=busy;
+ academy();
+ $('claim').disabled=!airborne||count!==3||busy||!eligible||owned;$('connect').disabled=busy;
 }
-function reset(){start=Math.floor(Math.random()*3);catches=[];render()}
+function reset(){mentor=null;trained=false;airborne=false;$('feedback').textContent='';start=Math.floor(Math.random()*3);catches=[];saveRescue();render()}
+function saveRescue(){try{sessionStorage.setItem('psy-flight-rescue',JSON.stringify({start,catches,mentor}))}catch{}}
+const courses=[
+ {role:'领航员',title:'对准航标',story:'前方空间站亮起蓝色菱形航标。找到同形信号，对准进港航线。',choices:['○ 圆形','◇ 菱形','△ 三角形'],answer:1},
+ {role:'工程师',title:'接通引擎',story:'引擎已经预热，供电指示灯还没有亮。你要操作哪个开关？',choices:['接通电源','开启舱灯','打开舱门'],answer:0},
+ {role:'通讯员',title:'发出呼号',story:'塔台呼叫：「收到请回声。」选择正确的应答，让塔台确认你已就位。',choices:['保持静默','发送求救','回声，已就位'],answer:2}
+];
+function academy(){
+ const rescued=catches.length===3, chosen=mentor!==null, identified=Boolean(user);
+ $('mentors').hidden=!rescued||chosen;
+ $('identity').hidden=!rescued||!chosen||identified;
+ $('lesson').hidden=!rescued||!chosen||!identified||trained;
+ $('launch').hidden=!rescued||!identified||!trained||airborne;
+ $('claim').hidden=!airborne||!eligible||owned;
+ $('reset').disabled=busy;
+ if(!rescued){$('chapter').textContent='救援任务';$('brief').textContent='点中舷窗里的伙伴。全员登船后选一位做导师。';return}
+ const course=courses[mentor];
+ $('chapter').textContent=!chosen?'选择你的导师':!identified?'建立联盟身份':!trained?course.title:!airborne?'获准起飞':'宇航员，欢迎入轨！';
+ $('brief').textContent=!chosen?'每位导师教授一项登船技能。选一门完成首航。':!identified?crew[mentor].name+' 已接收你的学员申请。':!trained?crew[mentor].name+'：'+course.story:!airborne?'塔台已放行。准备好后，由你按下点火键。':'联盟宇航员 '+user+' · 指导老师 '+crew[mentor].name+'。'+(owned?'你的钱包已持有首季纪念 NFT。':eligible?'你的首季纪念 NFT 已开放领取。':'你已完成首航。首季 NFT 需活动席位。');
+ if(!chosen){$('mentors').replaceChildren(...crew.map((member,i)=>{
+   const btn=document.createElement('button'),img=document.createElement('img');img.src=member.image;img.alt='';btn.append(img,member.name+' · '+courses[i].role);
+   btn.onclick=()=>{mentor=i;saveRescue();render()};return btn
+ }))}
+ if(!$('lesson').hidden){$('lesson').replaceChildren(...course.choices.map((choice,i)=>{
+   const btn=document.createElement('button');btn.textContent=choice;btn.onclick=()=>{
+     trained=i===course.answer;$('feedback').textContent=trained?'训练完成，飞船已就绪。':'再读一次导师的讯息，重新选择即可。';render()
+   };return btn
+ }))}
+ document.body.classList.toggle('launched',airborne);
+}
+$('launch').onclick=()=>{airborne=true;$('feedback').textContent='点火成功。首航日志已写入本次任务。';render()};
 async function rpc(host,method,params){
  const res=await fetch(host,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'psy_'+method,params}),signal:AbortSignal.timeout(12000)});
  const j=await res.json();if(!res.ok||j.error||j.result==null)throw Error('测试网读取失败，请重试');return j.result;
@@ -56,7 +88,7 @@ async function state(uid){
  }
  return Promise.all([flag(realm(0),994800,uid),flag(realm(n),uid,16777217)]);
 }
-function clearAccount(){generation++;eligible=false;owned=false;account=null;user=null;$('receipt').hidden=true;$('wallet').textContent='请连接钱包查询';render()}
+function clearAccount(){generation++;trained=false;airborne=false;$('feedback').textContent='';eligible=false;owned=false;account=null;user=null;$('receipt').hidden=true;$('wallet').textContent='请连接钱包查询';render()}
 async function connect(){
  clearAccount();busy=true;render();
  try{
@@ -85,4 +117,9 @@ async function claim(){
 }
 $('cid').textContent=CONTRACT_ID;$('reset').onclick=reset;$('connect').onclick=connect;$('claim').onclick=claim;
 function bind(){window.psy?.on?.('accountsChanged',clearAccount);window.psy?.on?.('chainChanged',clearAccount)}
-if(window.psy)bind();else window.addEventListener('psy#initialized',bind,{once:true});reset();
+if(window.psy)bind();else window.addEventListener('psy#initialized',bind,{once:true});
+try{
+ const saved=JSON.parse(sessionStorage.getItem('psy-flight-rescue'));
+ if(!saved||![0,1,2].includes(saved.start)||!Array.isArray(saved.catches)||saved.catches.length>3||!saved.catches.every((v,i)=>v===(saved.start+[0,2,1][i])%3))throw Error();
+ start=saved.start;catches=saved.catches;mentor=[0,1,2].includes(saved.mentor)&&catches.length===3?saved.mentor:null;render()
+}catch{reset()}
