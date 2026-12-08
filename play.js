@@ -8,6 +8,17 @@ function render(){
  $('moves').textContent=steps+' / 6 步';
  $('board').replaceChildren(...masks.map((mask,i)=>{const b=document.createElement('button'),lit=Boolean(board & (1<<i));b.classList.toggle('on',lit);b.textContent=lit?'◉':'·';b.ariaLabel='第 '+(i+1)+' 格，'+(lit?'亮':'暗');b.disabled=!board||steps>=6;b.onclick=()=>{board^=mask;presses^=1<<i;steps++;render()};return b}));
  $('game').textContent=!board?'通关！可以查看席位并领取。':steps===6?'步数已用完，再试一次。':'请熄灭所有亮灯。';
+ if ($('guide').checked && board && steps < 6) {
+   const remaining = Array.from({length:9}, (_,i)=>i).filter(i=>((145 ^ presses) >> i) & 1);
+   if (remaining.length <= 6 - steps) {
+     const i=remaining[0], cell=$('board').children[i];
+     cell.classList.add('guided');
+     cell.ariaLabel += '，推荐下一步';
+     $('game').textContent='下一步：点第 '+(Math.floor(i/3)+1)+' 行、第 '+(i%3+1)+' 格。还需 '+remaining.length+' 步。';
+   } else {
+     $('game').textContent='剩余步数不够。点「再玩一次」，跟着蓝框走三步即可。';
+   }
+ }
  $('claim').disabled=!!board||busy||!eligible||owned;$('connect').disabled=busy;
 }
 function reset(){board=353;presses=0;steps=0;render()}
@@ -55,6 +66,6 @@ async function claim(){
  $('wallet').textContent='尚待确认。可稍后重新连接查询持有状态。';
  }catch(e){$('wallet').textContent=e.message}finally{busy=false;render()}
 }
-$('reset').onclick=reset;$('connect').onclick=connect;$('claim').onclick=claim;
+$('guide').onchange=render;$('reset').onclick=reset;$('connect').onclick=connect;$('claim').onclick=claim;
 function bind(){window.psy?.on?.('accountsChanged',clearAccount);window.psy?.on?.('chainChanged',clearAccount)}
 if(window.psy)bind();else window.addEventListener('psy#initialized',bind,{once:true});reset();
