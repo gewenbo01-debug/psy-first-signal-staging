@@ -11,3 +11,4 @@
 
 #crew{display:flex;gap:14px;padding:0;margin:14px 0 0;list-style:none;font:13px var(--mono)}#crew li[aria-current]{border-bottom:2px solid #1476d1}
 #mentors:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#mentors button{padding:4px;font-size:12px}#mentors img{display:block;width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:6px}#lesson button{margin:3px}#launch,#claim{background:var(--accent);color:var(--ink)}.launched .hero img{animation:lift 1s ease-out}@keyframes lift{from{transform:translateY(12%) scale(1.15)}to{transform:none}}@media(prefers-reduced-motion:reduce){.launched .hero img{animation:none}}
+#radio{border-block:1px solid var(--line);padding:14px 0;margin:14px 0}#radio h3{margin:0}#radio label{display:block;font-size:13px}#program{width:100%;padding:10px 12px;font:16px var(--mono);color:var(--ink);border:1px solid var(--line);background:#fff}#radio-status{overflow-wrap:anywhere}#radio button{margin:6px 4px 0 0}

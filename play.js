@@ -37,7 +37,7 @@ function render(){
  academy();
  $('claim').disabled=!airborne||count!==3||busy||!eligible||owned;$('connect').disabled=busy;
 }
-function reset(){mentor=null;trained=false;airborne=false;$('feedback').textContent='';start=Math.floor(Math.random()*3);catches=[];saveRescue();render()}
+function reset(){window.clearRadio?.();mentor=null;trained=false;airborne=false;$('feedback').textContent='';start=Math.floor(Math.random()*3);catches=[];saveRescue();render()}
 function saveRescue(){try{sessionStorage.setItem('psy-flight-rescue',JSON.stringify({start,catches,mentor}))}catch{}}
 const courses=[
  {role:'领航员',title:'对准航标',story:'前方空间站亮起蓝色菱形航标。找到同形信号，对准进港航线。',choices:['○ 圆形','◇ 菱形','△ 三角形'],answer:1},
@@ -49,6 +49,8 @@ function academy(){
  $('mentors').hidden=!rescued||chosen;
  $('identity').hidden=!rescued||!chosen||identified;
  $('lesson').hidden=!rescued||!chosen||!identified||trained;
+ $('radio').hidden=!rescued||!identified||!trained||airborne;
+ $('launch').disabled=busy;
  $('launch').hidden=!rescued||!identified||!trained||airborne;
  $('claim').hidden=!airborne||!eligible||owned;
  $('reset').disabled=busy;
@@ -88,7 +90,7 @@ async function state(uid){
  }
  return Promise.all([flag(realm(0),994800,uid),flag(realm(n),uid,16777217)]);
 }
-function clearAccount(){generation++;trained=false;airborne=false;$('feedback').textContent='';eligible=false;owned=false;account=null;user=null;$('receipt').hidden=true;$('wallet').textContent='请连接钱包查询';render()}
+function clearAccount(){window.clearRadio?.();generation++;trained=false;airborne=false;$('feedback').textContent='';eligible=false;owned=false;account=null;user=null;$('receipt').hidden=true;$('wallet').textContent='请连接钱包查询';render()}
 async function connect(){
  clearAccount();busy=true;render();
  try{

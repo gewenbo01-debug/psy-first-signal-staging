@@ -7,5 +7,10 @@
 <div id="mentors" hidden></div>
 <div id="identity" hidden><p>打开官方钱包页下载扩展，创建或导入钱包，选择 Staging 并完成注册。返回后连接，钱包的用户 ID 就是你的联盟编号。</p><a target="_blank" rel="noopener" href="https://wallet-stg.psy-protocol.xyz/">获取 Psy Wallet ↗</a> <button id="connect">连接钱包建立身份</button></div>
 <p id="wallet" role="status"></p><div id="lesson" hidden></div><p id="feedback" role="status"></p>
-<button id="launch" hidden>点火起飞 ↗</button><button id="claim" hidden>领取宇航员纪念 NFT</button><p id="receipt" hidden></p></section></div>
-<details><summary>如何获得席位？</summary><p>连接已注册的 Psy staging 钱包，把页面显示的用户 ID 交给邀请你的活动组织者。组织者按人核发，每个 ID 最多一席。完成钱包注册即可参加培训和首航。获席者可领取 Psychonaut 纪念 NFT。首季无 FT、交易、邀请分成或后续兑换权益。</p><p>奖励记录在合约 <span id="cid"></span> 的用户状态中，可回到本页连接钱包查询。<a href="mascot.json">查看作品元数据</a></p></details></main><script src="season.js"></script><script src="play.js"></script></body></html>
+<section id="radio" hidden aria-labelledby="radio-title"><h3 id="radio-title">首次通信 · 联盟训练频道</h3>
+<p>塔台正在监听。把括号里的数字改成你的呼号（0–255），再试译这条指令。</p>
+<label for="program">发报指令</label><input id="program" value="transmit(42);" maxlength="40" spellcheck="false" autocomplete="off">
+<button id="preview">本地试译</button><button id="send-radio" disabled>签名发送到 Psy Staging</button><button id="read-radio">读取最近一次通信</button>
+<p>试译免费。发送会公开记录钱包用户 ID 和信号，并使用测试 PSY 支付手续费。此练习可选。</p><p id="radio-status" role="status"></p>
+</section><button id="launch" hidden>点火起飞 ↗</button><button id="claim" hidden>领取宇航员纪念 NFT</button><p id="receipt" hidden></p></section></div>
+<details><summary>如何获得席位？</summary><p>连接已注册的 Psy staging 钱包，把页面显示的用户 ID 交给邀请你的活动组织者。组织者按人核发，每个 ID 最多一席。完成钱包注册即可参加培训和首航。获席者可领取 Psychonaut 纪念 NFT。首季无 FT、交易、邀请分成或后续兑换权益。</p><p>奖励记录在合约 <span id="cid"></span> 的用户状态中，可回到本页连接钱包查询。<a href="mascot.json">查看作品元数据</a></p></details></main><script src="season.js"></script><script src="radio-id.js"></script><script src="play.js"></script><script src="radio.js"></script></body></html>
