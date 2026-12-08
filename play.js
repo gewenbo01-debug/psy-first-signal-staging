@@ -1,7 +1,6 @@
 const $ = id => document.getElementById(id);
 const coordinator='https://coordinator-stg.psy-protocol.xyz';
 const realm=n=>'https://realm'+n+'-stg.psy-protocol.xyz';
-const services='https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/';
 let start, catches, account, user, eligible=false, owned=false, busy=false, generation=0;
 const crew=[
  {name:'Psychonaut',image:'psychonaut.png'},
@@ -49,10 +48,13 @@ async function state(uid){
  const cp=await rpc(coordinator,'get_latest_checkpoint_id',[]);
  const hosts=await Promise.all([0,1].map(n=>rpc(realm(n),'check_user_id_in_realm',[uid])));
  const n=hosts.indexOf(true);if(n<0)throw Error('找不到账户所属 Realm');
- const leaf=(host,who,slot)=>rpc(host,'get_user_contract_state_tree_leaf_hash',[cp,who,CONTRACT_ID,slot]);
- const values=await Promise.all([leaf(realm(0),994800,uid),leaf(realm(n),uid,16777217)]);
- if(!values.every(v=>typeof v==='string'&&/^(0x)?[a-f0-9]{64}$/i.test(v)))throw Error('无法解析链上状态');
- return values.map(v=>!/^0*(?:x0*)?$/.test(v));
+ async function flag(host,who,slot){
+   const packed=await rpc(host,'get_user_contract_state_tree_leaf_hash',[cp,who,CONTRACT_ID,Math.floor(slot/4)]);
+   if(typeof packed!=='string'||!/^[a-f0-9]{64}$/i.test(packed))throw Error('无法解析链上状态');
+   const offset=(3-slot%4)*16;
+   return BigInt('0x'+packed.slice(offset,offset+16))===1n;
+ }
+ return Promise.all([flag(realm(0),994800,uid),flag(realm(n),uid,16777217)]);
 }
 function clearAccount(){generation++;eligible=false;owned=false;account=null;user=null;$('receipt').hidden=true;$('wallet').textContent='请连接钱包查询';render()}
 async function connect(){
@@ -68,7 +70,7 @@ async function connect(){
  const last=localStorage.getItem('psy'+CONTRACT_ID+'-tx-'+uid);if(last)showReceipt(last);
  }catch(e){$('wallet').textContent=e.message}finally{busy=false;render()}
 }
-function showReceipt(hash){if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))return;$('receipt').href=services+hash.replace(/^0x/,'');$('receipt').hidden=false}
+function showReceipt(hash){if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))return;$('receipt').textContent='交易哈希 '+hash;$('receipt').hidden=false}
 async function claim(){
  if($('claim').disabled)return;const current=generation,uid=user;busy=true;render();
  try{await network();const id=Number(await window.psy.request({method:'psy_getUserId',params:[account]}));if(id!==uid||current!==generation)throw Error('请重新连接当前账户');
