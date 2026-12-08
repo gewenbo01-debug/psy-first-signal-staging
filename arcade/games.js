@@ -29,7 +29,7 @@ function mixed(values){
  for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
  return list;
 }
-function win(note){complete=true;cancel();say(note);panel.querySelectorAll('button').forEach(b=>b.disabled=true);$('finish').hidden=false}
+function win(note){complete=true;cancel();say(note);panel.querySelectorAll('button').forEach(b=>b.disabled=true);$('finish').hidden=false;recordRescueWin(game)}
 function dock(){
  const hits=line('Locks: 0 / 3'),meter=node('div','',panel,'meter'),needle=node('span','',meter,'needle');
  let count=0,start=performance.now(),frame;

@@ -1,36 +1,8 @@
 const mailbox=task=>'https://ntfy.sh/psy-flight-'+task.id;
-const baseURL='https://gewenbo01-debug.github.io/psy-first-signal-staging/';
-const logKey='psy-flight-missions-v1';
 const mentorNames=['Psychonaut','66','Ghost'];
 const mentorArt=['psychonaut.png','66.png','ghost.png'];
 const byId=id=>document.getElementById(id);
 let flightTask=null,cachedRadio=null;
-const planets=['Azure Ring','Amber','Tidewater','Mist Sea'];
-const jobs=[
- {title:'Chart the approach',prompt:'Pick a route for the next pilot to follow into port.',options:['Dawn approach','Dusk approach'],action:'follow the approach route',done:'Pilot arrived'},
- {title:'Power the station',prompt:'Which system gets power first? The next engineer will switch it on.',options:['Landing lights','Relay antenna'],action:'power up the equipment',done:'System online'},
- {title:'Choose a call sign',prompt:'Pick the call sign the next radio operator will use to answer the tower.',options:['Echo','Spark'],action:'answer the tower',done:'Tower received the reply'}
-];
-function weekNumber(time=Date.now()){return Math.floor((time-Date.UTC(2026,11,7))/604800000)}
-function world(week){return planets[((week%planets.length)+planets.length)%planets.length]}
-function taskLabel(t){return t.week==null?'Beacon #'+t.signal:world(t.week)+' · '+jobs[t.mentor].options[t.choice]+' · Beacon #'+t.signal}
-function records(){return JSON.parse(localStorage.getItem(logKey)||'[]')}
-function writeRecord(record){
- const all=records().filter(item=>item.id!==record.id||item.direction!==record.direction);
- localStorage.setItem(logKey,JSON.stringify([record,...all].slice(0,30)));drawLog();
-}
-function taskURL(task){
- const url=new URL(baseURL);
- url.hash=new URLSearchParams({flight:task.id,mentor:task.mentor,signal:task.signal});
- if(task.week!=null){const q=new URLSearchParams(url.hash.slice(1));q.set('week',task.week);q.set('choice',task.choice);url.hash=q}
- return url.href;
-}
-function createMission(mentor,signal,choice){
- const id=crypto.randomUUID();
- if(![0,1].includes(choice))throw Error("Choose a mission first.");
- const record={id,mentor,week:weekNumber(),choice,signal:signal??crypto.getRandomValues(new Uint8Array(1))[0],direction:'out',date:Date.now()};
- writeRecord(record);return record;
-}
 function incomingTask(){
  const q=new URLSearchParams(location.hash.slice(1));
  const id=q.get('flight'),m=q.get('mentor'),s=q.get('signal');
@@ -148,3 +120,5 @@ byId('refresh-log').onclick=checkReplies;
 byId('journal').ontoggle=()=>{if(byId('journal').open)checkReplies()};
 window.addEventListener('hashchange',showIncoming);
 try{drawLog();showIncoming()}catch{byId('log-status').textContent=' Flight log unavailable. Allow site storage to continue.'}
+
+if(location.hash==='#journal')byId('journal').open=true;
