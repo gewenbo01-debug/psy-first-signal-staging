@@ -57,7 +57,7 @@ async function operate(send){
   if(busy)throw Error('钱包正在处理另一笔请求，完成后再发送。');
   radioSigning=true;render();
   report('已请求钱包发送 '+value+'。确认后请等待钱包生成证明并返回交易哈希。');
-  tx=await window.psy.sendTransaction(address,{contract_id:BigInt(RADIO_ID),method_name:'transmit',inputs:[before.seq,BigInt(value)]});
+  tx=walletTxHash(await window.psy.sendTransaction(address,{contract_id:BigInt(RADIO_ID),method_name:'transmit',inputs:[before.seq,BigInt(value)]}));
   if(!/^(0x)?[0-9a-f]{64}$/i.test(tx||'')){tx='';throw Error('未收到交易哈希，请读取频道确认状态')}
   unlock();
   for(let attempt=0;attempt<18;attempt++){

@@ -3,15 +3,6 @@ const receiptBase='https://services-stg.psy-protocol.xyz/api/v1/transaction/hash
 let displayedPilot,beaconInProgress=false;
 function beaconProgress(uid){return JSON.parse(localStorage.getItem(beaconKey(uid))||'{}')}
 function persistBeacon(uid,data){localStorage.setItem(beaconKey(uid),JSON.stringify(data))}
-function deploymentHash(raw){
- if(typeof raw==='string'){
-   const value=raw.trim().replace(/^0x/i,'');
-   if(/^[a-f\d]{64}$/i.test(value))return value.toLowerCase();
-   try{return deploymentHash(JSON.parse(raw))}catch{return null}
- }
- if(!raw||typeof raw!=='object')return null;
- return deploymentHash(raw.content_hash??raw.tx_hash??raw.transaction_hash??raw.hash??raw.result);
-}
 function renderBeacon(){
  if(displayedPilot!==user){$('beacon-status').textContent='';displayedPilot=user}
  if(!user)return;
@@ -61,7 +52,7 @@ async function beaconAction(action){
      if(!current())return;
      report('已向 Psy 钱包请求部署。请查看浏览器的钱包确认窗口；确认后请等待生成证明。');
      const raw=await window.psy.request({method:'psy_deployContract',params:[address,artifact.circuit_definitions,artifact.abi]});
-     record.hash=deploymentHash(raw);if(!record.hash)throw Error('未识别钱包返回的部署哈希，请先查看钱包交易记录。');
+     record.hash=walletTxHash(raw);if(!record.hash)throw Error('未识别钱包返回的部署哈希，请先查看钱包交易记录。');
      persistBeacon(uid,record);
    }
    if(!record.hash||!current())return;
@@ -82,7 +73,7 @@ async function beaconAction(action){
    if(record.signalHash||record.complete)return;
    report('请在钱包确认向 #'+record.id+' 发送 42。');
    const raw=await window.psy.sendTransaction(address,{contract_id:BigInt(record.id),method_name:'transmit',inputs:[before.seq,42n]});
-   record.signalHash=deploymentHash(raw);
+   record.signalHash=walletTxHash(raw);
    if(!record.signalHash)throw Error('未收到调用交易哈希，请重新查询信标。');
    persistBeacon(uid,record);
    for(let i=0;i<12;i++){

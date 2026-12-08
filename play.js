@@ -130,11 +130,20 @@ async function connect(){
  }catch(e){$('wallet').textContent=e.message}finally{busy=false;render()}
 }
 function showReceipt(hash){if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))return;$('receipt').textContent='交易哈希 '+hash;$('receipt').hidden=false}
+function walletTxHash(raw){
+ if(typeof raw==='string'){
+   const value=raw.trim().replace(/^0x/i,'');
+   if(/^[a-f\d]{64}$/i.test(value))return value.toLowerCase();
+   try{return walletTxHash(JSON.parse(raw))}catch{return null}
+ }
+ if(!raw||typeof raw!=='object')return null;
+ return walletTxHash(raw.content_hash??raw.tx_hash??raw.txHash??raw.sendTxHash??raw.transaction_hash??raw.hash??raw.result);
+}
 async function claim(){
  if($('claim').disabled)return;const current=generation,uid=user;busy=true;render();
  try{await network();const id=Number(await window.psy.request({method:'psy_getUserId',params:[account]}));if(id!==uid||current!==generation)throw Error('请重新连接当前账户');
  $('wallet').textContent='请在钱包中确认并等待生成证明。';
- const hash=await window.psy.sendTransaction(account,{contract_id:BigInt(CONTRACT_ID),method_name:'claim',inputs:[start,...catches].map(BigInt)});
+ const hash=walletTxHash(await window.psy.sendTransaction(account,{contract_id:BigInt(CONTRACT_ID),method_name:'claim',inputs:[start,...catches].map(BigInt)}));
  if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))throw Error('未收到交易哈希，请重新查询持有状态');
  localStorage.setItem('psy'+CONTRACT_ID+'-tx-'+uid,hash);
  if(current!==generation)return;showReceipt(hash);$('wallet').textContent='交易已提交，等待链上确认。';
