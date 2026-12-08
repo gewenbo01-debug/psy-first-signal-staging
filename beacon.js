@@ -19,9 +19,9 @@ function renderBeacon(){
  $('build-beacon').hidden=Boolean(record.hash);
  $('verify-beacon').hidden=!record.hash;
  $('test-beacon').hidden=!record.id||Boolean(record.complete)||Boolean(record.signalHash);
- for(const id of ['build-beacon','verify-beacon','test-beacon'])$(id).disabled=busy;
- $('build-beacon').textContent=busy?(beaconInProgress?'部署处理中…':'等待钱包操作完成…'):'签名部署信标';
- $('beacon-wait').textContent=busy&&!beaconInProgress?'钱包正在处理上一项操作。请查看 Psy 钱包弹窗，确认或取消后即可继续。':'';
+ for(const id of ['build-beacon','verify-beacon','test-beacon'])$(id).disabled=busy||radioSigning;
+ $('build-beacon').textContent=radioSigning?'等待通信交易返回…':busy?(beaconInProgress?'部署处理中…':'等待钱包操作完成…'):'签名部署信标';
+ $('beacon-wait').textContent=radioSigning?'上一笔通信已交给钱包。钱包返回交易哈希或报错后，就能部署信标。':busy&&!beaconInProgress?'钱包正在处理上一项操作。请查看 Psy 钱包弹窗，确认或取消后即可继续。':'';
  $('beacon-record').textContent=record.hash?
   (record.id?'我的信标 #'+record.id:'部署待确认')+' · 部署交易 '+record.hash+
   (record.signalHash?' · 调用交易 '+record.signalHash:'')+
@@ -38,7 +38,7 @@ async function verifyDeployment(uid,record){
  return id;
 }
 async function beaconAction(action){
- if(busy||!trained||!user||airborne)return;
+ if(busy||radioSigning||!trained||!user||airborne)return;
  const uid=user,address=account,epoch=generation,record=beaconProgress(uid);
  const current=()=>epoch===generation&&uid===user;
  const report=message=>{if(current())$('beacon-status').textContent=message};
@@ -59,7 +59,7 @@ async function beaconAction(action){
      const response=await fetch('cadet-beacon.json',{signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('模板加载失败。');
      const artifact=await response.json();
      if(!current())return;
-     report('请在钱包确认部署，生成证明可能需要几分钟。');
+     report('已向 Psy 钱包请求部署。请查看浏览器的钱包确认窗口；确认后请等待生成证明。');
      const raw=await window.psy.request({method:'psy_deployContract',params:[address,artifact.circuit_definitions,artifact.abi]});
      record.hash=deploymentHash(raw);if(!record.hash)throw Error('未识别钱包返回的部署哈希，请先查看钱包交易记录。');
      persistBeacon(uid,record);
