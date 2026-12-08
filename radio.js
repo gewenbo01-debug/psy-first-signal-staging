@@ -40,7 +40,7 @@ async function operate(send){
   report('正在读取训练频道…');
   const before=await readSignal(uid);
   if(epoch!==generation)return;
-  if(!send){report(describe(before));return}
+  if(!send){if(before.seq>0n)cachedRadio={uid,signal:before.signal};report(describe(before));return}
   await network();
   const active=Number(await window.psy.request({method:'psy_getUserId',params:[address]}));
   if(epoch!==generation||active!==uid)throw Error('钱包已变更，请重新连接');
@@ -52,7 +52,7 @@ async function operate(send){
    report('已提交，等待链上读回。交易 '+tx);
    const now=await readSignal(uid);
    if(now.seq>before.seq){
-    report(describe(now)+' 交易 '+tx);return
+    cachedRadio={uid,signal:now.signal};report(describe(now)+' 交易 '+tx);return
    }
    await new Promise(resolve=>setTimeout(resolve,3500));
   }

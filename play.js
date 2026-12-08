@@ -55,12 +55,12 @@ function academy(){
  $('flight-share').hidden=!airborne;
  if(airborne && chosen){
    const teacher=crew[mentor];
-   const message='我在 Psy 宇宙联盟接回了三位伙伴，跟着 '+teacher.name+' 完成了首航。轮到你当宇航员了，你会选谁做导师？';
+   const message=teacher.name+' 的首航任务：帮我确认 '+flightTask.signal+' 号信标。打开来信，点一下「收到」就行。';
    $('share-mentor').src=teacher.image;
    $('share-copy').textContent=message;
    const intent=new URL('https://twitter.com/intent/tweet');
    intent.searchParams.set('text',message);
-   intent.searchParams.set('url','https://gewenbo01-debug.github.io/psy-first-signal-staging/');
+   intent.searchParams.set('url',taskURL(flightTask));
    $('share-x').href=intent.href;
  }
  $('claim').hidden=!airborne||!eligible||owned;
@@ -80,7 +80,7 @@ function academy(){
  }))}
  document.body.classList.toggle('launched',airborne);
 }
-$('launch').onclick=()=>{airborne=true;$('feedback').textContent='点火成功。首航日志已写入本次任务。';render()};
+$('launch').onclick=()=>{try{flightTask=createMission(mentor,cachedRadio?.uid===user?cachedRadio.signal:null)}catch{ $('feedback').textContent='请允许本网站使用本地存储，以便保存首航任务。';return}airborne=true;$('feedback').textContent='点火成功。首航日志已写入本次任务。';render()};
 async function rpc(host,method,params){
  const res=await fetch(host,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'psy_'+method,params}),signal:AbortSignal.timeout(12000)});
  const j=await res.json();if(!res.ok||j.error||j.result==null)throw Error('测试网读取失败，请重试');return j.result;

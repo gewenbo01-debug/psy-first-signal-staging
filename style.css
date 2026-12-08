@@ -14,3 +14,4 @@
 #radio{border-block:1px solid var(--line);padding:14px 0;margin:14px 0}#radio h3{margin:0}#radio label{display:block;font-size:13px}#program{width:100%;padding:10px 12px;font:16px var(--mono);color:var(--ink);border:1px solid var(--line);background:#fff}#radio-status{overflow-wrap:anywhere}#radio button{margin:6px 4px 0 0}
 
 #flight-share{border:1px solid var(--line);padding:16px;margin:16px 0;background:#eaf2fc;display:flow-root}#flight-share[hidden]{display:none}#flight-share img{float:right;margin:0 0 8px 10px;object-fit:cover}#flight-share h3{margin:0}#flight-share small{display:block;margin-top:8px;letter-spacing:normal}
+.dispatch:not([hidden]){display:flex;align-items:center;gap:20px;background:#e7f3ff;border:1px solid var(--line);padding:20px;margin:20px 0}.dispatch img{width:min(22vw,100px)}.dispatch h2{font-size:clamp(20px,3vw,34px)}.dispatch p{margin:6px 0 12px}#log-list{padding-left:18px}#log-list li{margin:6px 0}
