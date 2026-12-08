@@ -2,3 +2,9 @@
 .mascot{float:right;width:clamp(80px,10vw,152px);margin:0 0 8px 12px}.relay p{font-size:14px;margin:12px 0}.relay button,#reset{font-size:14px;margin:4px}#claim{background:var(--accent)}button:disabled{opacity:.5;cursor:default}#board button:disabled{opacity:1}#game{margin:8px 4px;color:var(--ink)}#receipt{overflow-wrap:anywhere}a{color:#16488b}
 
 #board .guided{outline:3px solid #1769c2;outline-offset:-4px}
+
+#board{width:min(100%,490px);gap:10px;border:0;margin:30px auto}
+#board .port{aspect-ratio:0.86;border-radius:48%;border:4px double #829bbd;overflow:hidden;padding:0;background:radial-gradient(ellipse at 65% 35%,#325388,#14274b);color:#abc9e9;display:grid;place-items:center}
+.port img{width:100%;height:100%;object-fit:cover;animation:arrive .22s ease-out}
+@keyframes arrive{from{transform:translateY(16%) scale(.92)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.port img{animation:none}}
