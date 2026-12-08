@@ -3,18 +3,29 @@ const coordinator='https://coordinator-stg.psy-protocol.xyz';
 const realm=n=>'https://realm'+n+'-stg.psy-protocol.xyz';
 const services='https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/';
 let start, catches, account, user, eligible=false, owned=false, busy=false, generation=0;
+const crew=[
+ {name:'Psychonaut',image:'psychonaut.png'},
+ {name:'66',image:'66.png'},
+ {name:'Ghost',image:'ghost.png'}
+];
 function render(){
  const count=catches.length;
+ $('crew').replaceChildren(...crew.map((member,i)=>{
+   const marker=document.createElement('li');
+   marker.textContent=(i<count?'✓ ':'')+member.name;
+   if(i===count)marker.setAttribute('aria-current','step');
+   return marker;
+ }));
  const target=(start+[0,2,1][count])%3;
  $('moves').textContent='已接到 '+count+' / 3';
  $('board').replaceChildren(...[0,1,2].map(i=>{
    const button=document.createElement('button');
    button.className='port';button.disabled=count===3;
    const visible=i===target;
-   button.ariaLabel=visible?'接住宇航员':'空舷窗 '+(i+1);
+   button.ariaLabel=visible?'接住 '+crew[count].name:'空舷窗 '+(i+1);
    if(visible){
      const image=document.createElement('img');
-     image.src='psychonaut.png';image.alt='Psychonaut';button.append(image);
+     image.src=crew[count].image;image.alt=crew[count].name;button.append(image);
    }else{button.textContent='✧'}
    button.onclick=()=>{
      if(!visible){$('game').textContent='他在另一个舷窗，再点一下。';return}
@@ -22,7 +33,7 @@ function render(){
    };
    return button;
  }));
- $('game').textContent=count===3?'接到了！三次救援完成。':count?'接到了！看看他去了哪里。':'点一下探出头的宇航员。';
+ $('game').textContent=count===3?'全员到齐！三位伙伴都已登船。':'点一下 '+crew[count].name+' 所在的舷窗。';
  $('claim').disabled=count!==3||busy||!eligible||owned;$('connect').disabled=busy;
 }
 function reset(){start=Math.floor(Math.random()*3);catches=[];render()}
