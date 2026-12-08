@@ -17,3 +17,5 @@
 .dispatch:not([hidden]){display:flex;align-items:center;gap:20px;background:#e7f3ff;border:1px solid var(--line);padding:20px;margin:20px 0}.dispatch img{width:min(22vw,100px)}.dispatch h2{font-size:clamp(20px,3vw,34px)}.dispatch p{margin:6px 0 12px}#log-list{padding-left:18px}#log-list li{margin:6px 0}
 #assignment{margin:12px 0;padding:12px;border:1px solid var(--line)}#assignment button[aria-pressed=true]{background:#203d7a;color:white}#visitor-actions button{margin:3px}
 #beacon-record,#beacon-status{overflow-wrap:anywhere}#beacon button{margin:5px 5px 5px 0}
+
+#build-beacon:enabled{background:var(--accent);color:var(--ink)}

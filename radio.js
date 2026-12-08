@@ -1,5 +1,6 @@
-let previewedSignal=null;
+let previewedSignal=null,radioRun=0;
 function clearRadio(){
+ radioRun++;
  previewedSignal=null;
  $('program').value='transmit(42);';
  $('radio-status').textContent='';
@@ -31,10 +32,19 @@ async function operate(send){
  if(busy||!user||!trained||airborne)return;
  const uid=user,epoch=generation,address=account,value=previewedSignal;
  if(send&&(value===null||value!==parseSignal($('program').value)))return;
+ const run=++radioRun;
+ let holdsLock=true;
  busy=true;render();
  const controls=['program','preview','read-radio','send-radio'];
  controls.forEach(id=>$(id).disabled=true);
- const report=text=>{if(epoch===generation)$('radio-status').textContent=text};
+ const unlock=()=>{
+   if(!holdsLock)return;
+   holdsLock=false;busy=false;
+   controls.forEach(id=>$(id).disabled=false);
+   $('send-radio').disabled=previewedSignal===null;
+   render();
+ };
+ const report=text=>{if(epoch===generation&&run===radioRun)$('radio-status').textContent=text};
  let tx='';
  try{
   report('正在读取训练频道…');
@@ -47,10 +57,12 @@ async function operate(send){
   report('请在钱包里确认发送信号 '+value+'。');
   tx=await window.psy.sendTransaction(address,{contract_id:BigInt(RADIO_ID),method_name:'transmit',inputs:[before.seq,BigInt(value)]});
   if(!/^(0x)?[0-9a-f]{64}$/i.test(tx||'')){tx='';throw Error('未收到交易哈希，请读取频道确认状态')}
+  unlock();
   for(let attempt=0;attempt<18;attempt++){
-   if(epoch!==generation)return;
+   if(epoch!==generation||run!==radioRun)return;
    report('已提交，等待链上读回。交易 '+tx);
    const now=await readSignal(uid);
+   if(epoch!==generation||run!==radioRun)return;
    if(now.seq>before.seq){
     cachedRadio={uid,signal:now.signal};report(describe(now)+' 交易 '+tx);return
    }
@@ -58,7 +70,7 @@ async function operate(send){
   }
   report('交易仍待确认。可稍后读取最近一次通信。交易 '+tx);
  }catch(e){report(e.message+(tx?' · 交易 '+tx:''))}
- finally{busy=false;controls.forEach(id=>$(id).disabled=false);$('send-radio').disabled=previewedSignal===null;render()}
+ finally{unlock()}
 }
 $('send-radio').onclick=()=>operate(true);
 $('read-radio').onclick=()=>operate(false);

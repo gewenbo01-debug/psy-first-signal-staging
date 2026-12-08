@@ -1,6 +1,6 @@
 const beaconKey=uid=>'psy-staging-cadet-beacon-v1-'+uid;
 const receiptBase='https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/';
-let displayedPilot;
+let displayedPilot,beaconInProgress=false;
 function beaconProgress(uid){return JSON.parse(localStorage.getItem(beaconKey(uid))||'{}')}
 function persistBeacon(uid,data){localStorage.setItem(beaconKey(uid),JSON.stringify(data))}
 function deploymentHash(raw){
@@ -20,6 +20,8 @@ function renderBeacon(){
  $('verify-beacon').hidden=!record.hash;
  $('test-beacon').hidden=!record.id||Boolean(record.complete)||Boolean(record.signalHash);
  for(const id of ['build-beacon','verify-beacon','test-beacon'])$(id).disabled=busy;
+ $('build-beacon').textContent=busy?(beaconInProgress?'部署处理中…':'等待钱包操作完成…'):'签名部署信标';
+ $('beacon-wait').textContent=busy&&!beaconInProgress?'钱包正在处理上一项操作。请查看 Psy 钱包弹窗，确认或取消后即可继续。':'';
  $('beacon-record').textContent=record.hash?
   (record.id?'我的信标 #'+record.id:'部署待确认')+' · 部署交易 '+record.hash+
   (record.signalHash?' · 调用交易 '+record.signalHash:'')+
@@ -40,7 +42,7 @@ async function beaconAction(action){
  const uid=user,address=account,epoch=generation,record=beaconProgress(uid);
  const current=()=>epoch===generation&&uid===user;
  const report=message=>{if(current())$('beacon-status').textContent=message};
- busy=true;render();
+ beaconInProgress=true;busy=true;render();
  try{
    await network();
    const walletUid=Number(await window.psy.request({method:'psy_getUserId',params:[address]}));
@@ -83,7 +85,7 @@ async function beaconAction(action){
      await new Promise(r=>setTimeout(r,3000));
    }
    report('信号已提交，可稍后查询读回结果。');
- }catch(e){report(e.message)}finally{busy=false;render()}
+ }catch(e){report(e.message)}finally{beaconInProgress=false;busy=false;render()}
 }
 $('build-beacon').onclick=()=>beaconAction('deploy');
 $('verify-beacon').onclick=()=>beaconAction('verify');
