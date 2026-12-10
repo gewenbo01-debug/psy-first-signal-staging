@@ -65,3 +65,16 @@
 .descent-craft{position:absolute;left:50%;color:#fff4b7;font-size:20px;line-height:1}.ground{position:absolute;bottom:0;left:12%;font:10px var(--mono);color:white}
 .tower-rings{height:32px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;border-bottom:2px solid #8ca7ce}.tower-rings i{height:6px;border-radius:5px;background:#41689c}.tower-rings i:nth-last-child(2){background:#658fb1}.tower-rings i:nth-last-child(3){background:#89b8c2}
 .crew-tile{display:block;width:42px;height:42px;object-fit:cover;border-radius:50%;margin:4px auto}
+
+/* Keep repeated taps and keyboard input on the same control across moves. */
+#boardarea button { min-height: 44px; touch-action: manipulation; }
+.direction-pad { display: grid; grid-template-areas: ". up ." "left down right"; grid-template-columns: repeat(3, minmax(0, 84px)); gap: 4px; margin-top: 12px; }
+.direction-pad button,.lamp-bank button { padding-inline: 2px; }
+.rover-cell { background: var(--ink); color: white; }
+.goal-cell { border: 2px solid #247058; }
+.berths { align-items: stretch; }
+#boardarea .berths button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 96px; padding: 4px; gap: 4px; overflow-wrap: anywhere; line-height: 1.2; }
+.berths .door-name { font-size: clamp(.76rem, 3.5vw, 1rem); }
+.berths .crew-tile { display: none; margin: 0; }
+.berths .revealed { background: #dae9fa; }
+.berths .revealed .crew-tile { display: block; }

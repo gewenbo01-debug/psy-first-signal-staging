@@ -2,12 +2,13 @@ const $ = id => document.getElementById(id);
 const coordinator='https://coordinator-stg.psy-protocol.xyz';
 const realm=n=>'https://realm'+n+'-stg.psy-protocol.xyz';
 let mentor=null,trained=false,airborne=false;
-let start, catches, account, user, eligible=false, owned=false, busy=false, generation=0;
+let start, catches, account, user, eligible=false, owned=false, busy=false, radioSigning=false, generation=0;
 const crew=[
  {name:'Psychonaut',image:'psychonaut.png'},
  {name:'66',image:'66.png'},
  {name:'Ghost',image:'ghost.png'}
 ];
+function walletBusy(){return busy || radioSigning}
 function render(){
  const count=catches.length;
  $('crew').replaceChildren(...crew.map((member,i)=>{
@@ -35,7 +36,8 @@ function render(){
  }));
  $('game').textContent=count===3?'All three crew members are aboard!':'Look for '+crew[count].name+' and tap their window.';
  academy();
- $('claim').disabled=!airborne||count!==3||busy||!eligible||owned;$('connect').disabled=busy;
+ $('claim').disabled=!airborne||count!==3||walletBusy()||!eligible||owned;$('connect').disabled=walletBusy();
+ window.renderRadio?.();
 }
 let payloadChoice=null;
 function reset(){payloadChoice=null;window.clearRadio?.();mentor=null;trained=false;airborne=false;$('feedback').textContent='';start=Math.floor(Math.random()*3);catches=[];saveRescue();render()}
@@ -64,7 +66,7 @@ function academy(){
  }
  $('beacon').hidden=!rescued||!identified||!trained||airborne;
  window.renderBeacon?.();
- $('launch').disabled=busy||payloadChoice===null;
+ $('launch').disabled=walletBusy()||payloadChoice===null;
  $('launch').hidden=!rescued||!identified||!trained||airborne;
  $('flight-share').hidden=!airborne;
  if(airborne && chosen){
@@ -78,7 +80,7 @@ function academy(){
    $('share-x').href=intent.href;
  }
  $('claim').hidden=!airborne||!eligible||owned;
- $('reset').disabled=busy;
+ $('reset').disabled=walletBusy();
  if(!rescued){$('chapter').textContent='Crew rescue';$('brief').textContent='Tap the window with a crew member in it. Once everyone is aboard, choose a mentor.';return}
  const course=courses[mentor];
  $('chapter').textContent=!chosen?'Choose your mentor':!identified?'Get your Alliance ID':!trained?course.title:!airborne?'Cleared for launch':'Welcome to orbit, astronaut!';
@@ -103,6 +105,20 @@ async function network(){
  const cfg=await window.psy.request({method:'psy_getNetworkConfig'});
  if(!cfg.coordinator_configs?.some(c=>[].concat(c.rpc_url).some(url=>new URL(url).origin===coordinator)))throw Error('Switch Psy Wallet to Staging and reconnect.');
 }
+async function walletUserId(address){
+ let timer;
+ try{
+   return await Promise.race([
+     (async()=>{
+       await network();
+       return Number(await window.psy.request({method:'psy_getUserId',params:[address]}));
+     })(),
+     new Promise((_,reject)=>{
+       timer=setTimeout(()=>reject(Error('Psy Wallet timed out while checking the active account. Unlock the extension and try again.')),12000);
+     })
+   ]);
+ }finally{clearTimeout(timer)}
+}
 async function state(uid){
  const cp=await rpc(coordinator,'get_latest_checkpoint_id',[]);
  const hosts=await Promise.all([0,1].map(n=>rpc(realm(n),'check_user_id_in_realm',[uid])));
@@ -121,8 +137,8 @@ async function connect(){
  try{
  if(!window.psy)throw Error('Open this page in a browser with the Psy Wallet extension installed.');
  const [address]=await window.psy.requestAccounts();if(!address)throw Error('Wallet connection declined.');
- const current=generation;await network();
- const uid=Number(await window.psy.request({method:'psy_getUserId',params:[address]}));if(!Number.isSafeInteger(uid)||uid<=0)throw Error('Register your wallet on Staging first.');
+ const current=generation;
+ const uid=await walletUserId(address);if(!Number.isSafeInteger(uid)||uid<=0)throw Error('Register your wallet on Staging first.');
  const flags=await state(uid);if(current!==generation)throw Error('Your account changed. Reconnect to continue.');
  [eligible,owned]=flags;account=address;user=uid;
  $('wallet').textContent='User '+uid+' · '+(owned?'Psychonaut NFT held':eligible?'Seat confirmed':'No seat yet. Give this ID to the event organizer.');
@@ -141,15 +157,15 @@ function walletTxHash(raw){
 }
 async function claim(){
  if($('claim').disabled)return;const current=generation,uid=user;busy=true;render();
- try{await network();const id=Number(await window.psy.request({method:'psy_getUserId',params:[account]}));if(id!==uid||current!==generation)throw Error('Reconnect your current account.');
+ try{const id=await walletUserId(account);if(id!==uid||current!==generation)throw Error('Reconnect your current account.');
  $('wallet').textContent='Confirm in your wallet and wait for the proof.';
  const hash=walletTxHash(await window.psy.sendTransaction(account,{contract_id:BigInt(CONTRACT_ID),method_name:'claim',inputs:[start,...catches].map(BigInt)}));
  if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))throw Error('No transaction hash returned. Check your NFT ownership again.');
  localStorage.setItem('psy'+CONTRACT_ID+'-tx-'+uid,hash);
  if(current!==generation)return;showReceipt(hash);$('wallet').textContent='Transaction submitted. Waiting for on-chain confirmation.';
- for(let i=0;i<24;i++){await new Promise(r=>setTimeout(r,2500));if(current!==generation)return;const [,held]=await state(uid);if(held){owned=true;$('wallet').textContent='User '+uid+' · Psychonaut ownership confirmed';return}}
+ for(let i=0;i<24;i++){await new Promise(r=>setTimeout(r,2500));if(current!==generation)return;const [,held]=await state(uid);if(current!==generation)return;if(held){owned=true;$('wallet').textContent='User '+uid+' · Psychonaut ownership confirmed';return}}
  $('wallet').textContent='Confirmation pending. Reconnect later to check ownership.';
- }catch(e){$('wallet').textContent=e.message}finally{busy=false;render()}
+ }catch(e){if(current===generation)$('wallet').textContent=e.message}finally{busy=false;render()}
 }
 $('cid').textContent=CONTRACT_ID;$('reset').onclick=reset;$('connect').onclick=connect;$('claim').onclick=claim;
 function bind(){window.psy?.on?.('accountsChanged',clearAccount);window.psy?.on?.('chainChanged',clearAccount)}

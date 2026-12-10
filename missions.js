@@ -39,7 +39,11 @@ async function checkOne(task){
 }
 async function checkReplies(){
  if(byId('refresh-log').disabled)return;
- const outgoing=records().filter(x=>x.direction==='out'&&!x.ack);
+ const recent = records();
+ const cutoff = Date.now() - 12*60*60*1000;
+ const archived = completedFlights().filter(patch => patch.date >= cutoff &&
+   !recent.some(entry => entry.id === patch.id && entry.direction === 'out'));
+ const outgoing = [...recent,...archived].filter(x=>x.direction==='out'&&!x.ack&&!patchFor(x)?.ack);
  if(!outgoing.length){byId('log-status').textContent=' Up to date';return}
  byId('refresh-log').disabled=true;byId('log-status').textContent=' Checking…';
  let count=0,failed=0;
@@ -66,9 +70,11 @@ function drawLog(){
  }
  if(!list.children.length)list.textContent='Your missions appear here after you launch or receive a request.';
 }
+let incomingView=0;
 function showIncoming(){
+ const view=++incomingView;
  const task=incomingTask(),panel=byId('incoming');panel.hidden=!task;if(!task)return;
- const all=records(),own=all.find(t=>t.id===task.id&&t.direction==='out'),guest=all.find(t=>t.id===task.id&&t.direction==='in');
+ const all=records(),own=all.find(t=>t.id===task.id&&t.direction==='out') || patchFor(task),guest=all.find(t=>t.id===task.id&&t.direction==='in');
  byId('incoming-art').src=mentorArt[task.mentor];byId('incoming-title').textContent=mentorNames[task.mentor]+' requests confirmation of beacon #'+task.signal+'.';
  const status=byId('incoming-status'),button=byId('ack');
  status.textContent=own?'You sent this mission. Share the link with a friend and check your flight log for a reply.':guest?.ack?'You have already acknowledged this beacon.':'Acknowledge the beacon to send the pilot an anonymous reply. No wallet is needed. The reply stays in a temporary ntfy.sh mailbox for about 12 hours. You can also copy a signed reply link for the pilot.';
@@ -107,8 +113,8 @@ function showIncoming(){
     const previous=records().find(t=>t.id===task.id&&t.direction==='in');
     const event=previous?.event??pending;writeRecord({...record,event});
     enableReturn(event);status.textContent='Sending reply…';await postReceipt(event,task);
-    writeRecord({...record,event,ack:event.id});status.textContent='Beacon acknowledged. The pilot can check their flight log for your reply.';
-   }catch(e){status.textContent='Delivery failed. Try again or copy the signed reply link for the pilot.';button.disabled=false;if(task.week!=null)actions.hidden=false}
+    writeRecord({...record,event,ack:event.id});if(view!==incomingView)return;status.textContent='Beacon acknowledged. The pilot can check their flight log for your reply.';
+   }catch(e){if(view!==incomingView)return;status.textContent='Delivery failed. Try again or copy the signed reply link for the pilot.';button.disabled=false;if(task.week!=null)actions.hidden=false}
  };
 }
 byId('copy-task').onclick=async()=>{

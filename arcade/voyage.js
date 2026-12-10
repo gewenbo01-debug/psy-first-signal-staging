@@ -2,15 +2,13 @@
 const stationSystems = ['Navigation', 'Power', 'Communications'];
 const restored = ['Approach plotted', 'Station powered', 'Beacon transmitting'];
 const objectives = ['Guide the rescue ship into orbit.', 'Bring the station equipment online.', 'Restore contact with the surface.'];
-const voyagePrefix = 'psy-station-rescue-v1/';
-const launchedKey = week => voyagePrefix + week + '/launch';
 const clearKey = (week, id) => voyagePrefix + week + '/game/' + id;
 const playedWeek = weekNumber();
 
 function rescueState(week) {
   const cleared = games.filter(([id]) => localStorage.getItem(clearKey(week,id)) === '1');
   const ready = crew.map((_, i) => cleared.some(g => g[2] === i));
-  const launched = JSON.parse(localStorage.getItem(launchedKey(week)) || 'null');
+  const launched = weeklyPatch(week);
   return {cleared, ready, launched};
 }
 
@@ -38,17 +36,6 @@ function recordRescueWin(finished) {
     $('rescue-result').textContent = 'Allow site storage to save your rescue progress.';
     next.href = './?view=weekly'; next.textContent = 'Back to the arcade →';
   }
-}
-
-function completedFlights() {
-  const flights = [];
-  for (let i=0; i<localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (!key?.startsWith(voyagePrefix) || !key.endsWith('/launch')) continue;
-    const task = JSON.parse(localStorage.getItem(key));
-    if (task && Number.isInteger(task.week)) flights.push(task);
-  }
-  return flights.sort((a,b) => b.week - a.week);
 }
 
 function rescueLink(parent, label, href) {
@@ -105,7 +92,7 @@ function renderRescue() {
   if (launched) {
     const details=node('div','',box,'patch');
     node('strong',place+' flight patch · '+jobs[2].options[launched.choice],details);
-    const acknowledged=records().some(t=>t.id===launched.id&&t.direction==='out'&&t.ack);
+    const acknowledged=launched.ack || records().some(t=>t.id===launched.id&&t.direction==='out'&&t.ack);
     node('p',acknowledged?'A pilot answered your call. Relay complete.':'Your patch is saved. A friend can answer your beacon without a wallet.',details);
     const share=button(details,'Copy beacon invitation',async()=>{
       try {await navigator.clipboard.writeText(taskURL(launched));share.textContent='Invitation copied'}

@@ -14,7 +14,7 @@ function showPlatformResult(finished){
   result.textContent='Leg '+count+'/3 · '+circuitTime(run.splits[count-1])+' · Total '+circuitTime(sumSplits(run.splits));
   if(run.rivalSplits){
     const gap=sumSplits(run.splits)-sumSplits(run.rivalSplits.slice(0,count));
-    result.textContent+=gap===0?' · Level with challenger':gap<0?' · Ahead by '+circuitTime(-gap):' · Behind by '+circuitTime(gap);
+    result.textContent+=gap===0?' · Level with challenger':gap<0?' · Ahead by '+circuitGap(-gap):' · Behind by '+circuitGap(gap);
   }
   $('next').href=runURL(run.day,circuitRoute(run.day)[count],run.pace,run.rivalSplits);
   $('next').textContent=count===3?'See circuit results →':'Start leg '+(count+1)+' →';
@@ -22,9 +22,8 @@ function showPlatformResult(finished){
 function drawDaily(){
   const box=$('daily');box.replaceChildren();
   const route=circuitRoute(routeDay);
-  const saved=runState();
-  const run=saved?.day===routeDay?saved:null;
-  const best=stored(recordKey(routeDay));
+  const run=runState();
+  const best=stored(recordKey(routeDay,routeVersion));
   const total=run && sumSplits(run.splits);
   node('h2',hasPace?'Race a friend’s circuit':'Daily circuit',box);
   const date=new Date(routeDay*86400000).toISOString().slice(0,10);
@@ -36,11 +35,11 @@ function drawDaily(){
     if(i<(run?.splits.length||0))node('span',circuitTime(run.splits[i]),li);
   });
   if(hasPace)node('p','Challenger’s time · '+circuitTime(invitedTime),box,'pace');
-  if(best)node('p','Your route record · '+circuitTime(sumSplits(best)),box);
+  if(fullSplits(best))node('p','Your route record · '+circuitTime(sumSplits(best)),box);
   const actions=node('div','',box,'actions');
   if(run?.splits.length===3){
     let result='Finished in '+circuitTime(total);
-    if(hasPace)result+=total===invitedTime?' · Tie':total<invitedTime?' · Ahead by '+circuitTime(invitedTime-total):' · Behind by '+circuitTime(total-invitedTime);
+    if(hasPace)result+=total===invitedTime?' · Tie':total<invitedTime?' · Ahead by '+circuitGap(invitedTime-total):' · Behind by '+circuitGap(total-invitedTime);
     node('strong',result,box,'race-result');
     const share=button(actions,'Challenge a friend',async ()=>{
       const link=runURL(run.day,null,total,run.splits);
@@ -49,14 +48,23 @@ function drawDaily(){
   }
   const playing=run && run.splits.length<3;
   const launch=button(actions,playing?'Continue leg '+(run.splits.length+1):run?'Race again':'Start circuit',()=>{
-    const current=playing?run:{day:routeDay,id:crypto.randomUUID(),splits:[],started:null};
+    const latest=runState();
+    if(latest?.id!==run?.id || latest?.splits.length!==run?.splits.length){
+      drawDaily();
+      return;
+    }
+    // Only create a new attempt when there is no active one for this course.
+    const current=playing?latest:{day:routeDay,version:routeVersion,id:crypto.randomUUID(),splits:[],started:null};
     if(hasPace){current.pace=invitedTime;current.rivalSplits=rivalSplits}
-    if(!save(circuitKey,current)){node('p','Allow site storage to record a circuit run.',box);return}
+    if(!save(runKey(routeDay,routeVersion),current)){node('p','Allow site storage to record a circuit run.',box);return}
     location.href=runURL(routeDay,route[current.splits.length],current.pace,current.rivalSplits);
   });
   launch.className='solid-action';
-  if(saved && saved.day!==routeDay && saved.splits.length<3){
-    rescueLink(box,'Resume your earlier circuit before starting this one →',runURL(saved.day,null,saved.pace,saved.rivalSplits));
+  for(const other of unfinishedCircuits()){
+    const version=other.version??1;
+    if(other.day===routeDay && version===routeVersion)continue;
+    const date=new Date(other.day*86400000).toISOString().slice(0,10);
+    rescueLink(box,'Resume '+date+' circuit · leg '+(other.splits.length+1)+' →',runURL(other.day,null,other.pace,other.rivalSplits,version));
   }
 }
 function drawLocker(){
@@ -67,11 +75,12 @@ function drawLocker(){
   else node('p','Use “Save game” in any arcade game to pin it here.',box);
   node('h3','Flight records',box);
   const keys=[];try{keys.push(...Object.keys(localStorage))}catch{}
-  const days=keys.filter(k=>k.startsWith('psy-circuit-record-v1/')).sort().reverse();
-  if(!days.length)node('p','Finish a daily circuit to record your three split times.',box);
-  for(const key of days.slice(0,12)){
-    const day=Number(key.split('/').pop()),splits=stored(key);
-    if(Number.isInteger(day)&&Array.isArray(splits))rescueLink(box,new Date(day*86400000).toISOString().slice(0,10)+' · '+circuitTime(sumSplits(splits))+' →',runURL(day));
+  const finished=keys.map(key=>/^psy-circuit-record-v([12])\/(\d{1,6})$/.exec(key))
+    .filter(match=>match && fullSplits(stored(match[0]))).sort((a,b)=>Number(b[2])-Number(a[2]));
+  if(!finished.length)node('p','Finish a daily circuit to record your three split times.',box);
+  for(const [key,edition,date] of finished.slice(0,12)){
+    const day=Number(date),splits=stored(key);
+    rescueLink(box,new Date(day*86400000).toISOString().slice(0,10)+' · '+circuitTime(sumSplits(splits))+' →',runURL(day,null,null,null,Number(edition)));
   }
   const best=stored(bestDockKey);
   if(best!==null)rescueLink(box,'Today’s docking best · '+best+'/300 →','./#dock');

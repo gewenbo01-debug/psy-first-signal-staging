@@ -1,6 +1,13 @@
-let previewedSignal=null,radioRun=0,radioPending=false,radioSigning=false;
+let previewedSignal=null,radioRun=0,radioPending=false;
+function renderRadio(){
+ const locked=busy||radioPending;
+ for(const id of ['program','preview','read-radio'])$(id).disabled=locked;
+ $('send-radio').disabled=locked||previewedSignal===null;
+}
+window.renderRadio=renderRadio;
 function clearRadio(){
  radioRun++;
+ cachedRadio=null;
  previewedSignal=null;
  $('program').value='transmit(42);';
  $('radio-status').textContent='';
@@ -35,13 +42,11 @@ async function operate(send){
  const run=++radioRun;
  let holdsLock=true;
  radioPending=true;
- const controls=['program','preview','read-radio','send-radio'];
- controls.forEach(id=>$(id).disabled=true);
+ const current=()=>epoch===generation && run===radioRun;
+ renderRadio();
  const unlock=()=>{
    if(!holdsLock)return;
    holdsLock=false;radioPending=false;radioSigning=false;
-   controls.forEach(id=>$(id).disabled=false);
-   $('send-radio').disabled=previewedSignal===null;
    render();
  };
  const report=text=>{if(epoch===generation&&run===radioRun)$('radio-status').textContent=text};
@@ -49,11 +54,11 @@ async function operate(send){
  try{
   report('Reading the training channel…');
   const before=await readSignal(uid);
-  if(epoch!==generation)return;
+  if(!current()||airborne||!trained)return;
   if(!send){if(before.seq>0n)cachedRadio={uid,signal:before.signal};report(describe(before));return}
-  await network();
-  const active=Number(await window.psy.request({method:'psy_getUserId',params:[address]}));
-  if(airborne||epoch!==generation||active!==uid)throw Error('Your wallet changed. Reconnect to continue.');
+  const active=await walletUserId(address);
+  if(!current()||airborne||!trained)return;
+  if(active!==uid)throw Error('Your wallet changed. Reconnect to continue.');
   if(busy)throw Error('Your wallet is handling another request. Wait before sending.');
   radioSigning=true;render();
   report('Your wallet has been asked to send '+value+'. After confirmation, wait for the proof and transaction hash.');
@@ -66,7 +71,12 @@ async function operate(send){
    const now=await readSignal(uid);
    if(epoch!==generation||run!==radioRun)return;
    if(now.seq>before.seq){
-    cachedRadio={uid,signal:now.signal};report(describe(now)+' · Transaction: '+tx);return
+    if(now.seq===before.seq+1n && now.signal===value){
+      cachedRadio={uid,signal:now.signal};report(describe(now)+' · Transaction: '+tx);
+    }else{
+      report('The channel advanced to signal '+now.signal+'. Check wallet activity for your transmission. Transaction: '+tx);
+    }
+    return
    }
    await new Promise(resolve=>setTimeout(resolve,3500));
   }

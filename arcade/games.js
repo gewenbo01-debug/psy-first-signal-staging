@@ -2,7 +2,7 @@
 const crew = [['Psychonaut','psychonaut.png'],['66','66.png'],['Ghost','ghost.png']];
 const games = [
  ['dock','Docking Window',0,'Land all three clamps in the green zone. The closer you tap to the center line, the higher your score.',dock],
- ['maze','Moonwalk',0,'Guide your rover from the landing pad to the star. Rock blocks your path.',maze],
+ ['maze','Moonwalk',0,'Guide your rover to the star. Use the direction pad or arrow keys to move around rocks.',maze],
  ['lander','Soft Landing',0,'Land at speed 2 or less. Gravity adds 1 speed each turn. A burn then removes 2 speed and costs 1 fuel.',lander],
  ['hanoi','Orbital Crane',0,'Move all three rings from A to C. Pick a source and a destination. Only smaller rings can sit on larger ones.',hanoi],
  ['cargo','Cargo Manifest',1,'Choose containers whose masses add up exactly to the payload limit.',cargo],
@@ -29,43 +29,124 @@ function mixed(values){
  for(let i=list.length-1;i>0;i--){const j=Math.floor(trialRandom()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
  return list;
 }
-function win(note){complete=true;cancel();say(note);panel.querySelectorAll('button').forEach(b=>b.disabled=true);$('finish').hidden=false;recordRescueWin(game);showPlatformResult(game)}
+function win(note){
+ const advanceFocus = panel.contains(document.activeElement);
+ complete=true;
+ cancel();
+ say(note);
+ panel.querySelectorAll('button').forEach(b=>b.disabled=true);
+ $('finish').hidden=false;
+ recordRescueWin(game);
+ showPlatformResult(game);
+ if(advanceFocus)$('next').focus();
+}
 function maze(){
- const map=['..#..','#.#.#','....#','.##..','...#.'];let x=0,y=0,steps=0;
+ const map=['..#..','#.#.#','....#','.##..','...#.'];
+ const directions=[['Up',0,-1],['Left',-1,0],['Right',1,0],['Down',0,1]];
+ let x=0,y=0,steps=0;
+ const readout=line('');
+ const board=grid(5);
+ board.setAttribute('aria-hidden','true');
+ const controls=node('div','',panel,'direction-pad');
+ const cells=map.flatMap((r,j)=>[...r].map((tile,i)=>{
+   const goal=i===4 && j===4;
+   return node('span',goal?'★':tile==='#'?'▪':'·',board,'cell'+(tile==='#'?' wall':goal?' goal-cell':''));
+ }));
+ function update(){
+   readout.textContent='Steps: '+steps+' · Goal: row 5, column 5';
+   const cell=cells[y*5+x];
+   cell.classList.add('rover-cell');
+   cell.textContent='●';
+ }
+ function describe(){
+   const exits=directions.filter(([,dx,dy])=>map[y+dy]?.[x+dx]==='.').map(([name])=>name.toLowerCase());
+   return 'Row '+(y+1)+', column '+(x+1)+'. Open: '+exits.join(', ')+'.';
+ }
+ function move(dx,dy){
+   if(map[y+dy]?.[x+dx]!=='.'){say('Route blocked. '+describe());return}
+   const previous=cells[y*5+x];
+   previous.classList.remove('rover-cell');
+   previous.textContent='·';
+   x+=dx;y+=dy;steps++;
+   update();
+   if(x===4&&y===4)win('Rover at the rendezvous point in '+steps+' steps.');
+   else say(describe());
+ }
+ const keys=new Map();
+ for(const [name,dx,dy] of directions){
+   const b=button(controls,name,()=>move(dx,dy));
+   b.style.gridArea=name.toLowerCase();
+   keys.set('Arrow'+name,b);
+ }
  function steer(event){
-   const direction={ArrowUp:'Up',ArrowLeft:'Left',ArrowRight:'Right',ArrowDown:'Down'}[event.key];
-   if(!direction || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('select,input,textarea'))return;
-   const target=Array.from(panel.querySelectorAll('button')).find(b=>b.textContent===direction);
-   if(target && !target.disabled){event.preventDefault();target.click()}
+   if(event.altKey||event.ctrlKey||event.metaKey)return;
+   if(event.target!==document.body&&!panel.contains(event.target))return;
+   const target=keys.get(event.key);
+   if(target&&!target.disabled){event.preventDefault();target.click()}
  }
  window.addEventListener('keydown',steer);
  cancel=()=>window.removeEventListener('keydown',steer);
- function draw(){panel.replaceChildren();line('Steps: '+steps+' · Use arrows or tap to move');const board=grid(5);
- map.forEach((r,j)=>[...r].forEach((c,i)=>node('span',x===i&&y===j?'●':i===4&&j===4?'★':c==='#'?'▪':'·',board,c==='#'?'cell wall':'cell')));
- const controls=row();for(const [name,dx,dy] of [['Up',0,-1],['Left',-1,0],['Right',1,0],['Down',0,1]])button(controls,name,()=>{const dest=map[y+dy]?.[x+dx];if(dest!=='.'){say('Route blocked.');return}x+=dx;y+=dy;steps++;say('');draw();if(x===4&&y===4)win('Rover at the rendezvous point.')})}
- draw();
+ update();
+ say(describe());
 }
 function lander(){
  let altitude=12,speed=1,fuel=4;
- function draw(){panel.replaceChildren();line('Altitude '+altitude+' · Speed '+speed+' · Fuel '+fuel);
- const sky=node('div','',panel,'descent');sky.setAttribute('aria-hidden','true');
- const craft=node('span','✦',sky,'descent-craft');craft.style.bottom=(8+altitude*6)+'%';
- const ground=node('span','Landing pad',sky,'ground');const controls=row();
- function turn(burn){speed=Math.max(0,speed+1-(burn?2:0));if(burn)fuel--;altitude=Math.max(0,altitude-speed);draw();if(!altitude){if(speed<=2)win('Touchdown confirmed.');else{panel.querySelectorAll('button').forEach(b=>b.disabled=true);say('Hard landing. Restart and brake earlier.')}}}
- button(controls,'Coast',()=>turn(false));button(controls,'Burn thruster',()=>turn(true)).disabled=!fuel}
- draw();
+ const readout=line('');
+ readout.setAttribute('aria-live','polite');
+ const sky=node('div','',panel,'descent');
+ sky.setAttribute('aria-hidden','true');
+ const craft=node('span','✦',sky,'descent-craft');
+ node('span','Landing pad',sky,'ground');
+ const controls=row();
+ const coast=button(controls,'Coast',()=>turn(false));
+ const burn=button(controls,'Burn thruster',()=>turn(true));
+ function update(){
+   readout.textContent='Altitude '+altitude+' · Speed '+speed+' · Fuel '+fuel;
+   craft.style.bottom=(8+altitude*6)+'%';
+   if(!fuel && altitude && document.activeElement===burn)coast.focus();
+   burn.disabled=!fuel;
+ }
+ function turn(braking){
+   speed=Math.max(0,speed+1-(braking?2:0));
+   if(braking)fuel--;
+   altitude=Math.max(0,altitude-speed);
+   update();
+   if(altitude)return;
+   if(speed<=2){win('Touchdown confirmed.');return}
+   coast.disabled=true;burn.disabled=true;
+   say('Hard landing. Restart and brake earlier.');
+   $('restart').focus();
+ }
+ update();
 }
 function hanoi(){
- const stacks=[[3,2,1],[],[]];let source=null,moves=0;
- function draw(){panel.replaceChildren();line('Moves: '+moves+' · Rings shown bottom to top');const towers=grid(3);
- stacks.forEach((stack,i)=>{const b=button(towers,'ABC'[i]+' · '+(stack.join(' ')||'empty'),()=>{
- if(source===null){if(!stack.length){say('Choose a tower with a ring.');return}source=i;say('Choose the destination tower.')}
- else if(source===i){source=null;say('Selection cleared.')}
- else if(stack.length&&stack.at(-1)<stacks[source].at(-1)){say('That ring is too large. Choose another tower.');return}
- else{stack.push(stacks[source].pop());source=null;moves++;say('Ring transferred.')}
- draw();if(stacks[2].length===3)win('All rings delivered in '+moves+' moves.')});b.setAttribute('aria-pressed',source===i);
- const rings=node('span','',b,'tower-rings');rings.setAttribute('aria-hidden','true');
- for(const size of [...stack].reverse()){const ring=node('i','',rings);ring.style.width=(25+size*22)+'%'}})}
+ const stacks=[[3,2,1],[],[]];
+ let source=null,moves=0;
+ const readout=line('');
+ const towers=grid(3);
+ const buttons=stacks.map((_,i)=>button(towers,'',()=>select(i)));
+ function draw(){
+   readout.textContent='Moves: '+moves+' · Rings shown bottom to top';
+   stacks.forEach((stack,i)=>{
+     const b=buttons[i];
+     b.textContent='ABC'[i]+' · '+(stack.join(' ')||'empty');
+     b.setAttribute('aria-pressed',source===i);
+     const rings=node('span','',b,'tower-rings');
+     rings.setAttribute('aria-hidden','true');
+     for(const size of [...stack].reverse())node('i','',rings).style.width=(25+size*22)+'%';
+   });
+ }
+ function select(i){
+   const stack=stacks[i];
+   if(source===null){
+     if(!stack.length){say('Choose a tower with a ring.');return}
+     source=i;say('Choose the destination tower.');
+   }else if(source===i){source=null;say('Selection cleared.')}
+   else if(stack.length&&stack.at(-1)<stacks[source].at(-1)){say('That ring is too large. Choose another tower.');return}
+   else{stack.push(stacks[source].pop());source=null;moves++;say('Ring transferred.')}
+   draw();
+   if(stacks[2].length===3)win('All rings delivered in '+moves+' moves.');
+ }
  draw();
 }
 function cargo(){
@@ -77,8 +158,22 @@ function cargo(){
 function power(){
  const lamps=[true,true,true,true,true];
  function flip(i){for(let j=Math.max(i-1,0);j<=Math.min(i+1,4);j++)lamps[j]=!lamps[j]}
- mixed([0,1,2,3,4]).slice(0,2).forEach(flip);const board=grid(5);
- function draw(){board.replaceChildren();lamps.forEach((on,i)=>{const b=button(board,(i+1)+' '+(on?'ON':'OFF'),()=>{flip(i);draw();if(lamps.every(Boolean))win('Full power restored.')});b.setAttribute('aria-pressed',on)})}draw();
+ mixed([0,1,2,3,4]).slice(0,2).forEach(flip);
+ const board=grid(5);
+ board.classList.add('lamp-bank');
+ const buttons=lamps.map((_,i)=>button(board,'',()=>{
+   flip(i);update();
+   const count=lamps.filter(Boolean).length;
+   if(count===5)win('Full power restored.');
+   else say(count+' of 5 modules online.');
+ }));
+ function update(){
+   lamps.forEach((on,i)=>{
+     buttons[i].textContent=(i+1)+' '+(on?'ON':'OFF');
+     buttons[i].setAttribute('aria-pressed',on);
+   });
+ }
+ update();
 }
 function pixels(){
  const target=mixed(['010111010','111100110','100110111'])[0],bits=Array(9).fill(false);
@@ -89,14 +184,44 @@ function pixels(){
  button(panel,'Check star map',()=>{if(clues(bits.map(Number).join('')).every((v,i)=>v===hints[i]))win('Star map reconstructed.');else say('Check each row and column against its clue.')});
 }
 function pairs(){
- const cards=mixed([0,0,1,1,2,2]),found=new Set();let open=[],timer;
- cancel=()=>clearTimeout(timer);const board=grid(3);
- function draw(){board.replaceChildren();cards.forEach((v,i)=>{const visible=found.has(i)||open.includes(i);const b=button(board,visible?crew[v][0]:'Door '+(i+1),()=>{open.push(i);
- if(open.length===2&&cards[open[0]]===v){open.forEach(k=>found.add(k));open=[];say('Pair reunited.')}
- draw();if(found.size===6){win('All six berths accounted for.');return}
- if(open.length===2){say('Different crew members. Remember their doors.');timer=setTimeout(()=>{open=[];draw()},950)}
- });if(visible){const portrait=node('img','',b,'crew-tile');portrait.src='../'+crew[v][1];portrait.alt=''}
- b.disabled=visible||open.length===2})}draw();
+ const cards=mixed([0,0,1,1,2,2]);
+ const found=new Set();
+ let open=[],timer;
+ cancel=()=>clearTimeout(timer);
+ const board=grid(3);
+ board.classList.add('berths');
+ const doors=cards.map((value,i)=>{
+   const door=button(board,'',()=>reveal(i));
+   node('span','Door '+(i+1),door,'door-name');
+   const portrait=node('img','',door,'crew-tile');
+   portrait.src='../'+crew[value][1];portrait.alt='';
+   return door;
+ });
+ function update(){
+   doors.forEach((door,i)=>{
+     const visible=found.has(i)||open.includes(i);
+     door.setAttribute('aria-disabled',visible||open.length===2);
+     door.classList.toggle('revealed',visible);
+     door.firstChild.textContent=visible?crew[cards[i]][0]:'Door '+(i+1);
+     door.setAttribute('aria-label','Door '+(i+1)+(visible?' · '+crew[cards[i]][0]:'')+(found.has(i)?' · paired':''));
+   });
+ }
+ function reveal(i){
+   if(found.has(i)||open.includes(i)||open.length===2||complete)return;
+   open.push(i);
+   const discovery='Door '+(i+1)+' · '+crew[cards[i]][0]+'. ';
+   if(open.length===1){say(discovery+'Choose a second door.');update();return}
+   if(cards[open[0]]===cards[i]){
+     open.forEach(k=>found.add(k));open=[];
+     update();
+     if(found.size===6)win('All six berths accounted for.');
+     else say(discovery+'Pair reunited.');
+   }else{
+     update();say(discovery+'Different crew members. Remember their doors.');
+     timer=setTimeout(()=>{open=[];update()},950);
+   }
+ }
+ update();
 }
 function echo(){
  const names=['Moon','Ring','Star'];let round=1,sequence=[],index=0,timer;
@@ -106,9 +231,23 @@ function echo(){
  function begin(){cue.textContent='Round '+round+' / 3';sequence=Array.from({length:round+1},()=>Math.floor(Math.random()*3));say('Watch the sequence.');play()}begin();
 }
 function relay(){
- let cells=10;const gauge=line(''),controls=row();
- function draw(){gauge.textContent='Cells remaining: '+cells;controls.replaceChildren();for(const take of [1,2]){if(take>cells)continue;button(controls,'Take '+take,()=>{
- cells-=take;if(!cells){draw();win('You took the last cell.');return}const ghost=cells%3||1;cells-=ghost;draw();say(cells?'Ghost took '+ghost+'. Your turn.':'Ghost took the last cell. Restart to try a different opening.')})}}draw();
+ let cells=10;
+ const gauge=line('');
+ const controls=row();
+ const choices=[1,2].map(n=>button(controls,'Take '+n,()=>take(n)));
+ function update(){
+   gauge.textContent='Cells remaining: '+cells;
+   choices.forEach((b,i)=>b.disabled=i+1>cells);
+ }
+ function take(n){
+   cells-=n;
+   if(!cells){gauge.textContent='Cells remaining: 0';win('You took the last cell.');return}
+   const ghost=cells%3||1;
+   cells-=ghost;update();
+   if(cells)say('Ghost took '+ghost+'. Your turn.');
+   else{say('Ghost took the last cell. Restart to try a different opening.');$('restart').focus()}
+ }
+ update();
 }
 const game=games.find(g=>g[0]===location.hash.slice(1));
 window.addEventListener('hashchange',()=>location.reload());

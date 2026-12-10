@@ -36,14 +36,7 @@ async function beaconAction(action){
  beaconInProgress=true;busy=true;render();
  report('Checking your wallet network and account…');
  try{
-   let timeout;
-   let walletUid;
-   try{
-     walletUid=await Promise.race([
-       (async()=>{await network();return Number(await window.psy.request({method:'psy_getUserId',params:[address]}))})(),
-       new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Wallet timed out. Open and unlock Psy Wallet, handle any pending requests, then try again.')),12000)})
-     ]);
-   }finally{clearTimeout(timeout)}
+   const walletUid=await walletUserId(address);
    if(!current()||walletUid!==uid)throw Error('Your wallet account changed. Reconnect to continue.');
    if(action==='deploy'){
      if(record.hash)return;
