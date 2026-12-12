@@ -47,24 +47,27 @@ function drawDaily(){
     });
   }
   const playing=run && run.splits.length<3;
-  const launch=button(actions,playing?'Continue leg '+(run.splits.length+1):run?'Race again':'Start circuit',()=>{
+  let launchLabel=hasPace?'Start challenge':'Start circuit';
+  if(playing)launchLabel='Continue leg '+(run.splits.length+1);
+  else if(run)launchLabel=hasPace?'Rematch':'Race again';
+  const launch=button(actions,launchLabel,()=>{
     const latest=runState();
     if(latest?.id!==run?.id || latest?.splits.length!==run?.splits.length){
       drawDaily();
       return;
     }
-    // Only create a new attempt when there is no active one for this course.
     const current=playing?latest:{day:routeDay,version:routeVersion,id:crypto.randomUUID(),splits:[],started:null};
-    if(hasPace){current.pace=invitedTime;current.rivalSplits=rivalSplits}
-    if(!save(runKey(routeDay,routeVersion),current)){node('p','Allow site storage to record a circuit run.',box);return}
+    if(!playing && hasPace){current.pace=invitedTime;current.rivalSplits=rivalSplits}
+    if(!save(attemptKey(current),current)){node('p','Allow site storage to record a circuit run.',box);return}
     location.href=runURL(routeDay,route[current.splits.length],current.pace,current.rivalSplits);
   });
   launch.className='solid-action';
   for(const other of unfinishedCircuits()){
     const version=other.version??1;
-    if(other.day===routeDay && version===routeVersion)continue;
+    if(run && attemptKey(other)===attemptKey(run))continue;
     const date=new Date(other.day*86400000).toISOString().slice(0,10);
-    rescueLink(box,'Resume '+date+' circuit · leg '+(other.splits.length+1)+' →',runURL(other.day,null,other.pace,other.rivalSplits,version));
+    const race=other.pace?' challenge · target '+circuitTime(other.pace):' circuit';
+    rescueLink(box,'Resume '+date+race+' · leg '+(other.splits.length+1)+' →',runURL(other.day,null,other.pace,other.rivalSplits,version));
   }
 }
 function drawLocker(){

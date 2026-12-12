@@ -9,7 +9,7 @@ const games = [
  ['power','Power Grid',1,'Light all five modules. Each switch flips its own light and its immediate neighbors.',power],
  ['pixels','Pixel Telescope',1,'Rebuild the star map. The row and column clues give the lengths of consecutive runs of lit pixels, in order.',pixels],
  ['pairs','Crew Quarters',2,'Open two doors at a time and reunite the three matching pairs.',pairs],
- ['echo','Echo Array',2,'Watch the beacon sequence, then repeat it. Complete three rounds.',echo],
+ ['echo','Echo Array',2,'Watch the beacons, then repeat them in order. Play each sequence at full speed or step through one signal at a time. Complete three rounds.',echo],
  ['relay','Last Relay',2,'Take one or two cells each turn. Whoever takes the last cell wins. Ghost plays after you.',relay]
 ];
 const $ = id => document.getElementById(id);
@@ -224,11 +224,76 @@ function pairs(){
  update();
 }
 function echo(){
- const names=['Moon','Ring','Star'];let round=1,sequence=[],index=0,timer;
- cancel=()=>clearTimeout(timer);const cue=line('Round 1 / 3'),display=line('Ready'),controls=row();
- const pads=names.map((name,i)=>button(controls,name,()=>{if(i!==sequence[index]){say('Listen again. The sequence will repeat.');play();return}index++;if(index<sequence.length){display.textContent='Your turn · '+index+' entered';return}if(round===3){win('Echo received loud and clear.');return}round++;begin()}));
- function play(){index=0;pads.forEach(b=>b.disabled=true);let step=0;function flash(){if(step===sequence.length){display.textContent='Your turn';pads.forEach(b=>b.disabled=false);return}display.textContent=names[sequence[step++]];timer=setTimeout(()=>{display.textContent='·';timer=setTimeout(flash,190)},600)}flash()}
- function begin(){cue.textContent='Round '+round+' / 3';sequence=Array.from({length:round+1},()=>Math.floor(Math.random()*3));say('Watch the sequence.');play()}begin();
+ const names=['Moon','Ring','Star'];
+ let round=1,sequence=[],phase,shown,entered,timer;
+ cancel=()=>clearTimeout(timer);
+ const cue=line(''),display=line('');
+ display.setAttribute('aria-live','polite');
+ display.setAttribute('aria-atomic','true');
+ const playback=row();
+ const play=button(playback,'Play sequence',()=>{startPlayback('auto');showSignal()});
+ const step=button(playback,'Step through',()=>{
+   if(phase!=='step')startPlayback('step');
+   showSignal();
+ });
+ const controls=row();
+ const pads=names.map((name,i)=>button(controls,name,()=>answer(i)));
+ function ready(){
+   phase='ready';
+   if(pads.includes(document.activeElement))play.focus();
+   pads.forEach(pad=>pad.disabled=true);
+   play.textContent='Play sequence';
+   step.textContent='Step through';
+   display.textContent='Ready';
+ }
+ function beginRound(){
+   sequence=Array.from({length:round+1},()=>Math.floor(trialRandom()*names.length));
+   cue.textContent='Round '+round+' / 3 · '+sequence.length+' signals';
+   ready();
+ }
+ function startPlayback(mode){
+   clearTimeout(timer);
+   phase=mode;shown=0;entered=0;
+   pads.forEach(pad=>pad.disabled=true);
+   play.textContent='Replay sequence';
+   step.textContent='Step through';
+   say('');
+ }
+ function showSignal(){
+   if(shown===sequence.length){
+     phase='answer';
+     display.textContent='Your turn';
+     step.textContent='Step through';
+     pads.forEach(pad=>pad.disabled=false);
+     if(playback.contains(document.activeElement))pads[0].focus();
+     return;
+   }
+   const name=names[sequence[shown++]];
+   display.textContent='Signal '+shown+' of '+sequence.length+' · '+name;
+   if(phase==='auto')timer=setTimeout(showSignal,850);
+   else step.textContent=shown===sequence.length?'Enter answer':'Next signal';
+ }
+ function answer(i){
+   if(phase!=='answer')return;
+   if(i!==sequence[entered]){
+     ready();
+     say('Signal '+(entered+1)+' was '+names[sequence[entered]]+'. Try the same sequence again.');
+     return;
+   }
+   entered++;
+   if(entered<sequence.length){
+     display.textContent='Your turn · '+entered+' of '+sequence.length+' entered';
+     return;
+   }
+   if(round===3){
+     display.textContent='All '+sequence.length+' signals matched';
+     win('Echo received loud and clear.');
+     return;
+   }
+   say('Round '+round+' complete.');
+   round++;beginRound();
+ }
+ beginRound();
 }
 function relay(){
  let cells=10;
@@ -259,5 +324,9 @@ if(!game){
  $('lobby').hidden=true;$('cockpit').hidden=false;$('title').textContent=title;document.title=title+' · Psy Arcade';$('brief').textContent=brief;$('portrait').src='../'+crew[pilot][1];$('pilot').textContent=crew[pilot][0];
  $('next').href='#'+games[(games.indexOf(game)+1)%games.length][0];
  function start(){$('leg-result').hidden=true;cancel();cancel=()=>{};complete=false;panel.replaceChildren();say('');$('finish').hidden=true;startLeg(id);run()}
- $('restart').onclick=start;start();
+ $('restart').onclick=()=>{
+   start();
+   panel.querySelector('button:enabled')?.focus();
+ };
+ start();
 }

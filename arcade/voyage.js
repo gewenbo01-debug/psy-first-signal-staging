@@ -24,7 +24,11 @@ function recordRescueWin(finished) {
     const {ready, launched, cleared} = rescueState(playedWeek);
     const missing = ready.indexOf(false);
     $('rescue-result').textContent = restored[finished[2]] + ' · ' + ready.filter(Boolean).length + '/3 systems online. ' + cleared.length + '/10 games cleared this week.';
-    if (missing === -1 || weekNumber() !== playedWeek) {
+    const nextGame = launched && games.find(g => !cleared.includes(g));
+    if (weekNumber() === playedWeek && nextGame) {
+      next.href = '#' + nextGame[0];
+      next.textContent = 'Fill your flight patch · ' + nextGame[1] + ' →';
+    } else if (missing === -1 || weekNumber() !== playedWeek) {
       next.href = './?view=weekly';
       next.textContent = launched ? 'View flight patch →' : 'Return to mission control →';
     } else {
@@ -59,13 +63,17 @@ function renderRescue() {
   badge.setAttribute('aria-hidden','true');
   badge.dataset.power = String(count);
   badge.dataset.world = String(((week % 4) + 4) % 4);
+  if (launched) {
+    badge.classList.add('earned-patch');
+    badge.style.setProperty('--cleared-arc', (cleared.length / games.length) + 'turn');
+  }
   const orbit = node('div','',badge,'badge-orbit');
   ready.forEach((online,i)=>{
     const light=node('span','',orbit,'badge-light');
     light.classList.toggle('lit',online);
     light.style.setProperty('--bearing', (i*120)+'deg');
   });
-  node('p', launched ? 'Your crew brought the station home. Pass the call sign to another pilot, or fill out your flight patch by clearing all ten games.' : 'Win one game with each crew member. Then choose the call sign that the next pilot will hear.', box);
+  node('p', launched ? 'Your crew brought the station home. Send your call sign to another pilot.' : 'Win one game with each crew member. Then choose the call sign that the next pilot will hear.', box);
   const systems = node('ol','',box,'systems');
   stationSystems.forEach((name, i) => {
     const item = node('li','',systems);
@@ -99,6 +107,16 @@ function renderRescue() {
       catch {window.prompt('Copy beacon invitation',taskURL(launched))}
     });
     rescueLink(details,'Check replies in flight log →','../#journal');
+    const remaining = games.filter(g => !cleared.includes(g));
+    if (remaining.length) {
+      node('h3','Fill your flight patch',box);
+      node('p','Clear each remaining game once this week to complete your patch.',box);
+      const checklist = node('ul','',box);
+      for (const [id,title] of remaining) rescueLink(node('li','',checklist),title+' →','#'+id);
+    } else {
+      node('strong','Complete flight patch · '+cleared.length+'/'+games.length+' games cleared',details);
+      rescueLink(details,'Fly the daily circuit →','./?view=play#daily');
+    }
   }
   for(const a of $('catalog').querySelectorAll('a')){
     const won=cleared.some(g=>'#'+g[0]===a.hash);
@@ -109,7 +127,11 @@ function renderRescue() {
   const previous=completedFlights().filter(t=>t.week!==week);
   if(previous.length){
     const history=node('details','',box);node('summary','Earlier flight patches ('+previous.length+')',history);
-    for(const task of previous)node('p',world(task.week)+' · Week '+(task.week+1)+' · '+jobs[2].options[task.choice],history);
+    for(const task of previous){
+      const count = games.filter(([id]) => localStorage.getItem(clearKey(task.week,id)) === '1').length;
+      const completion = count === games.length ? ' · Complete flight patch' : '';
+      node('p',world(task.week)+' · Week '+(task.week+1)+' · '+jobs[2].options[task.choice]+' · '+count+'/'+games.length+completion,history);
+    }
   }
   node('small','Weekly routes change Mondays at 00:00 UTC. Flight patches are saved in this browser.',box);
 }

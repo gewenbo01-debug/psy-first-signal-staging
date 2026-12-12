@@ -3,6 +3,7 @@ const coordinator='https://coordinator-stg.psy-protocol.xyz';
 const realm=n=>'https://realm'+n+'-stg.psy-protocol.xyz';
 let mentor=null,trained=false,airborne=false;
 let start, catches, account, user, eligible=false, owned=false, busy=false, radioSigning=false, generation=0;
+let pilotProgress={}, announcedAccount=null;
 const crew=[
  {name:'Psychonaut',image:'psychonaut.png'},
  {name:'66',image:'66.png'},
@@ -40,8 +41,37 @@ function render(){
  window.renderRadio?.();
 }
 let payloadChoice=null;
-function reset(){payloadChoice=null;window.clearRadio?.();mentor=null;trained=false;airborne=false;$('feedback').textContent='';start=Math.floor(Math.random()*3);catches=[];saveRescue();render()}
-function saveRescue(){try{sessionStorage.setItem('psy-flight-rescue',JSON.stringify({start,catches,mentor}))}catch{}}
+function clearPilotView(){
+ trained=false;airborne=false;payloadChoice=null;flightTask=null;
+ window.clearRadio?.();
+ $('copy-task').textContent='Copy mission link';
+ $('feedback').textContent='';
+}
+function reset(){
+ pilotProgress={};clearPilotView();mentor=null;
+ start=Math.floor(Math.random()*3);catches=[];saveRescue();render()
+}
+function saveRescue(){try{sessionStorage.setItem('psy-flight-rescue',JSON.stringify({start,catches,mentor,pilots:pilotProgress}))}catch{}}
+function savePilotProgress(){
+ if(!user||!trained)return;
+ pilotProgress[user]={trained:true,choice:payloadChoice,flight:flightTask,signal:cachedRadio?.uid===user?cachedRadio.signal:null};
+ saveRescue();
+}
+function restorePilotProgress(uid){
+ const saved=pilotProgress[uid];
+ if(mentor===null||saved?.trained!==true)return;
+ trained=true;
+ payloadChoice=[0,1].includes(saved.choice)?saved.choice:null;
+ if(Number.isInteger(saved.signal)&&saved.signal>=0&&saved.signal<=255){
+   cachedRadio={uid,signal:saved.signal};
+   $('radio-status').textContent='Last confirmed signal in this tab: '+saved.signal+'.';
+ }
+ const flight=saved.flight;
+ if(!flight||payloadChoice===null||flight.choice!==payloadChoice||flight.mentor!==mentor||
+    !Number.isSafeInteger(flight.week)||!Number.isInteger(flight.signal)||flight.signal<0||flight.signal>255||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(flight.id))return;
+ flightTask=flight;airborne=true;
+}
 const courses=[
  {role:'Navigator',title:'Line up with the beacon',story:'The station is flashing a blue diamond. Pick the matching shape to line up for docking.',choices:['○ Circle','◇ Diamond','△ Triangle'],answer:1},
  {role:'Engineer',title:'Power up the engine',story:'The engine is warm, but its power light is off. Which switch do you flip?',choices:['Connect power','Turn on cabin lights','Open the hatch'],answer:0},
@@ -49,11 +79,12 @@ const courses=[
 ];
 function academy(){
  const rescued=catches.length===3, chosen=mentor!==null, identified=Boolean(user);
+ document.body.classList.toggle('launched',airborne);
  $('mentors').hidden=!rescued||chosen;
  $('identity').hidden=!rescued||!chosen||identified;
  $('lesson').hidden=!rescued||!chosen||!identified||trained;
  $('radio').hidden=!rescued||!identified||!trained||airborne;
- $('destination').textContent='This week’s destination · '+world(weekNumber());
+ $('destination').textContent=airborne?'Flight destination · '+world(flightTask.week):'This week’s destination · '+world(weekNumber());
  $('assignment').hidden=!rescued||!identified||!trained||airborne;
  if(!$('assignment').hidden){
    const job=jobs[mentor];
@@ -61,7 +92,7 @@ function academy(){
    $('assignment-brief').textContent=job.prompt;
    $('assignment-options').replaceChildren(...job.options.map((label,i)=>{
      const button=document.createElement('button');button.textContent=label;button.setAttribute('aria-pressed',String(payloadChoice===i));
-     button.onclick=()=>{payloadChoice=i;render();$('launch').focus()};return button
+     button.onclick=()=>{payloadChoice=i;savePilotProgress();render();$('launch').focus()};return button
    }));
  }
  $('beacon').hidden=!rescued||!identified||!trained||airborne;
@@ -91,12 +122,11 @@ function academy(){
  }))}
  if(!$('lesson').hidden){$('lesson').replaceChildren(...course.choices.map((choice,i)=>{
    const btn=document.createElement('button');btn.textContent=choice;btn.onclick=()=>{
-     trained=i===course.answer;$('feedback').textContent=trained?'Training complete. Your ship is ready.':'Read your mentor’s message and try again.';render()
+     trained=i===course.answer;$('feedback').textContent=trained?'Training complete. Your ship is ready.':'Read your mentor’s message and try again.';savePilotProgress();render()
    };return btn
  }))}
- document.body.classList.toggle('launched',airborne);
 }
-$('launch').onclick=()=>{try{flightTask=createMission(mentor,cachedRadio?.uid===user?cachedRadio.signal:null,payloadChoice)}catch{ $('feedback').textContent='Allow local storage so this browser can save your mission.';return}airborne=true;$('feedback').textContent='Liftoff! Your mission is in the flight log.';render()};
+$('launch').onclick=()=>{try{flightTask=createMission(mentor,cachedRadio?.uid===user?cachedRadio.signal:null,payloadChoice)}catch{ $('feedback').textContent='Allow local storage so this browser can save your mission.';return}airborne=true;savePilotProgress();$('feedback').textContent='Liftoff! Your mission is in the flight log.';render()};
 async function rpc(host,method,params){
  const res=await fetch(host,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'psy_'+method,params}),signal:AbortSignal.timeout(12000)});
  const j=await res.json();if(!res.ok||j.error||j.result==null)throw Error('Could not read the testnet. Try again.');return j.result;
@@ -131,19 +161,26 @@ async function state(uid){
  }
  return Promise.all([flag(realm(0),994800,uid),flag(realm(n),uid,16777217)]);
 }
-function clearAccount(){payloadChoice=null;window.clearRadio?.();generation++;trained=false;airborne=false;$('feedback').textContent='';eligible=false;owned=false;account=null;user=null;$('receipt').hidden=true;$('wallet').textContent='Connect your wallet to check your status.';render()}
+function clearAccount(accounts){
+ generation++;announcedAccount=Array.isArray(accounts)?accounts[0]:null;
+ clearPilotView();eligible=false;owned=false;account=null;user=null;
+ $('receipt').hidden=true;$('wallet').textContent='Connect your wallet to check your status.';render()
+}
 async function connect(){
  clearAccount();busy=true;render();
+ let current=generation;
  try{
  if(!window.psy)throw Error('Open this page in a browser with the Psy Wallet extension installed.');
  const [address]=await window.psy.requestAccounts();if(!address)throw Error('Wallet connection declined.');
- const current=generation;
+ // The extension may announce the approved account while its prompt is open.
+ if(current!==generation&&announcedAccount!==address)return;
+ current=generation;
  const uid=await walletUserId(address);if(!Number.isSafeInteger(uid)||uid<=0)throw Error('Register your wallet on Staging first.');
  const flags=await state(uid);if(current!==generation)throw Error('Your account changed. Reconnect to continue.');
- [eligible,owned]=flags;account=address;user=uid;
+ [eligible,owned]=flags;account=address;user=uid;restorePilotProgress(uid);
  $('wallet').textContent='User '+uid+' · '+(owned?'Psychonaut NFT held':eligible?'Seat confirmed':'No seat yet. Give this ID to the event organizer.');
  const last=localStorage.getItem('psy'+CONTRACT_ID+'-tx-'+uid);if(last)showReceipt(last);
- }catch(e){$('wallet').textContent=e.message}finally{busy=false;render()}
+ }catch(e){if(current===generation)$('wallet').textContent=e.message}finally{busy=false;render()}
 }
 function showReceipt(hash){if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))return;$('receipt').textContent='Transaction hash: '+hash;$('receipt').hidden=false}
 function walletTxHash(raw){
@@ -173,5 +210,7 @@ if(window.psy)bind();else window.addEventListener('psy#initialized',bind,{once:t
 try{
  const saved=JSON.parse(sessionStorage.getItem('psy-flight-rescue'));
  if(!saved||![0,1,2].includes(saved.start)||!Array.isArray(saved.catches)||saved.catches.length>3||!saved.catches.every((v,i)=>v===(saved.start+[0,2,1][i])%3))throw Error();
- start=saved.start;catches=saved.catches;mentor=[0,1,2].includes(saved.mentor)&&catches.length===3?saved.mentor:null;render()
+ start=saved.start;catches=saved.catches;mentor=[0,1,2].includes(saved.mentor)&&catches.length===3?saved.mentor:null;
+ if(saved.pilots&&typeof saved.pilots==='object'&&!Array.isArray(saved.pilots))pilotProgress=saved.pilots;
+ render()
 }catch{reset()}

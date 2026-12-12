@@ -35,6 +35,10 @@ async function readSignal(uid,contractId=RADIO_ID){
 function describe(result){
  return result.seq===0n?'This account has not sent a training signal yet.':'Checkpoint '+result.cp+' · Signal #'+result.seq+' · transmit('+result.signal+');';
 }
+function rememberSignal(uid,signal){
+ cachedRadio={uid,signal};
+ savePilotProgress();
+}
 async function operate(send){
  if(busy||radioPending||!user||!trained||airborne)return;
  const uid=user,epoch=generation,address=account,value=previewedSignal;
@@ -55,7 +59,7 @@ async function operate(send){
   report('Reading the training channel…');
   const before=await readSignal(uid);
   if(!current()||airborne||!trained)return;
-  if(!send){if(before.seq>0n)cachedRadio={uid,signal:before.signal};report(describe(before));return}
+  if(!send){if(before.seq>0n)rememberSignal(uid,before.signal);report(describe(before));return}
   const active=await walletUserId(address);
   if(!current()||airborne||!trained)return;
   if(active!==uid)throw Error('Your wallet changed. Reconnect to continue.');
@@ -72,7 +76,7 @@ async function operate(send){
    if(epoch!==generation||run!==radioRun)return;
    if(now.seq>before.seq){
     if(now.seq===before.seq+1n && now.signal===value){
-      cachedRadio={uid,signal:now.signal};report(describe(now)+' · Transaction: '+tx);
+      rememberSignal(uid,now.signal);report(describe(now)+' · Transaction: '+tx);
     }else{
       report('The channel advanced to signal '+now.signal+'. Check wallet activity for your transmission. Transaction: '+tx);
     }

@@ -1,12 +1,20 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flight Deck Arcade · Psy Space Alliance</title><link rel="stylesheet" href="../style.css?v=edbbf6de4b"><link rel="stylesheet" href="arcade.css?v=c1eff8520f"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flight Deck Arcade · Psy Space Alliance</title><link rel="stylesheet" href="../style.css?v=edbbf6de4b"><link rel="stylesheet" href="arcade.css?v=88080c9a15"></head>
 <body><header><a href="./" aria-label="Arcade home"><img src="../psy-wordmark.svg" alt="Psy"></a><span>Psy Space Alliance</span><a href="../">First Flight ↗</a></header>
 <main><section id="lobby">
-<div class="deck-heading"><h1>Flight Deck Arcade</h1><div class="deck-tabs" aria-label="Arcade sections"><button data-view="play">Play</button><button data-view="library">Games</button><button data-view="weekly">Weekly rescue</button><button data-view="locker">My locker</button></div></div>
+<div class="deck-heading"><h1>Flight Deck Arcade</h1>
+<div class="deck-tabs" role="group" aria-label="Arcade sections">
+<button data-view="play" aria-controls="deck-play">Play</button>
+<button data-view="library" aria-controls="deck-library">Games</button>
+<button data-view="weekly" aria-controls="deck-weekly">Weekly rescue</button>
+<button data-view="locker" aria-controls="deck-locker">My locker</button>
+</div></div>
 <section id="deck-play"><div class="spotlight"><div class="spot-copy"><h2>Beat Ghost<br>at the airlock.</h2><p>Three clamps. One moving target. Ghost scored 240/300. Where will you land?</p><a class="solid-action" href="./#dock">Play Docking Window →</a><p id="personal-dock" hidden></p></div><div class="ghost-art"><img src="../ghost.png" alt="Ghost in a flight suit"></div></div><section id="daily" aria-label="Daily circuit"></section></section>
-<section id="deck-library" hidden><h2>Game library</h2><div id="filters" class="deck-tabs" aria-label="Filter by crew"></div><section class="flight-feature" aria-labelledby="first-flight"><div><h2 id="first-flight">First Flight</h2><p>Rescue the crew, choose a mentor and launch with Psy Wallet on Staging.</p></div><a href="../">Play First Flight ↗</a></section><div id="catalog"></div></section>
+<section id="deck-library" hidden><h2>Game library</h2><div id="filters" class="deck-tabs" role="group" aria-label="Filter by crew"></div>
+<div id="catalog"></div>
+<section class="flight-feature" aria-labelledby="first-flight"><div><h2 id="first-flight">First Flight</h2><p>Rescue the crew, choose a mentor and launch with Psy Wallet on Staging.</p></div><a href="../">Play First Flight ↗</a></section></section>
 <section id="deck-weekly" hidden><section id="voyage" aria-labelledby="voyage-title"></section></section>
 <section id="deck-locker" hidden><h2>My locker</h2><p>Records and saved games on this browser.</p><div id="locker-list"></div></section></section>
 <section id="cockpit" hidden><a href="./?view=library">← All games</a><div class="game-layout"><aside><img id="portrait" alt=""><p id="pilot"></p><button id="save-game" aria-pressed="false">Save game</button><label class="switch-label" for="switch-game">Switch game</label><select id="switch-game"></select></aside><article><h1 id="title"></h1><p id="crew-order"></p><p id="leg-info" hidden></p><p id="brief"></p><div id="boardarea"></div><p id="status" role="status"></p><div id="finish" hidden><strong>Mission complete</strong><p id="rescue-result"></p><p id="leg-result" hidden></p><a id="next">Continue rescue →</a> <a href="../">Train with Psy Wallet ↗</a></div><button id="restart">Restart mission</button></article></div></section></main>
-<script src="../flight-records.js?v=0f82bb7755"></script><script src="docking.js?v=09e4f9e944"></script><script src="circuit.js?v=b8f7e8aa6e"></script><script src="games.js?v=ad3449031c"></script><script src="voyage.js?v=bf6f5bcd80"></script><script src="platform.js?v=a436bebd7f"></script></body></html>
+<script src="../flight-records.js?v=0f82bb7755"></script><script src="docking.js?v=09e4f9e944"></script><script src="circuit.js?v=f5dad811d5"></script><script src="games.js?v=c242f4d139"></script><script src="voyage.js?v=72fcaec04d"></script><script src="platform.js?v=40594a8282"></script></body></html>

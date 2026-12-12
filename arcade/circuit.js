@@ -2,7 +2,7 @@
 
 const legacyRunKey = 'psy-circuit-run-v1';
 const runsPrefix = 'psy-circuit-attempt/';
-const runKey = (day,version) => runsPrefix + version + '/' + day;
+const routeStorageKey = (day,version) => runsPrefix + version + '/' + day;
 const recordKey = (day,version) => 'psy-circuit-record-v' + version + '/' + day;
 const circuitQuery = new URLSearchParams(location.search);
 const dayToday = Math.floor(Date.now()/86400000);
@@ -18,6 +18,14 @@ const fullSplits = s => Array.isArray(s) && s.length===3 && s.every(validSplit);
 const sumSplits = values=>values.reduce((a,b)=>a+b,0);
 const rivalSplits=hasPace && fullSplits(receivedSplits) && sumSplits(receivedSplits)===invitedTime ? receivedSplits : null;
 const circuitPools = [['maze','lander','hanoi'],['cargo','power','pixels'],['pairs','relay']];
+
+function runKey(day,version,pace,splits){
+  const course=routeStorageKey(day,version);
+  if(!validSplit(pace))return course+'/solo';
+  const target=fullSplits(splits) && sumSplits(splits)===pace ? '/'+splits.join(',') : '';
+  return course+'/pace/'+pace+target;
+}
+function attemptKey(run){return runKey(run.day,run.version??1,run.pace,run.rivalSplits)}
 
 function circuitRoute(day,version=routeVersion){
   if(version===1)return circuitPools.map((pool,i)=>pool[(day+Math.floor(day/(i+2)))%pool.length]);
@@ -35,14 +43,14 @@ function validRun(run,day,version){
     Array.isArray(run.splits) && run.splits.length<=3 && run.splits.every(validSplit) &&
     (run.started===null || validSplit(run.started));
 }
-function runState(day=routeDay,version=routeVersion){
-  const key=runKey(day,version);
-  const run=stored(key);
-  if(validRun(run,day,version))return run;
-  // Import the matching old attempt lazily; existing links and records remain usable.
-  if(version===1){
-    const old=stored(legacyRunKey);
-    if(validRun(old,day,version))return old;
+function runState(day=routeDay,version=routeVersion,pace=hasPace?invitedTime:null,splits=rivalSplits){
+  const key=runKey(day,version,pace,splits);
+  // Old releases kept only one attempt per route. Resume it only for its own target.
+  const keys=[key,routeStorageKey(day,version)];
+  if(version===1)keys.push(legacyRunKey);
+  for(const source of keys){
+    const run=stored(source);
+    if(validRun(run,day,version) && attemptKey(run)===key)return run;
   }
   return null;
 }
@@ -56,8 +64,8 @@ function unfinishedCircuits(){
     if(!candidate || !Number.isInteger(candidate.day) || candidate.day<0 || candidate.day>999999)continue;
     const version=candidate.version??1;
     if(version!==1 && version!==2)continue;
-    const run=runState(candidate.day,version);
-    if(run && run.splits.length<3)attempts.set(runKey(run.day,version),run);
+    const run=runState(candidate.day,version,candidate.pace??null,candidate.rivalSplits??null);
+    if(run && run.splits.length<3)attempts.set(attemptKey(run),run);
   }
   return [...attempts.values()].sort((a,b)=>b.day-a.day);
 }
@@ -94,13 +102,13 @@ function startLeg(id){
   const run=trialRunFor(id);
   trialRandom=run?courseRandom(run.day,run.splits.length):Math.random;
   activeLeg=run?{id:run.id,leg:run.splits.length}:null;
-  if(run && run.started===null){run.started=Date.now();save(runKey(run.day,routeVersion),run)}
+  if(run && run.started===null){run.started=Date.now();save(attemptKey(run),run)}
 }
 function finishLeg(id){
   const run=trialRunFor(id);
   if(!run || !validSplit(run.started) || !activeLeg || activeLeg.id!==run.id || activeLeg.leg!==run.splits.length)return null;
   run.splits.push(Math.max(1,Date.now()-run.started));run.started=null;
-  if(!save(runKey(run.day,routeVersion),run))return null;
+  if(!save(attemptKey(run),run))return null;
   if(run.splits.length===3){
     const key=recordKey(run.day,routeVersion);
     const best=stored(key);
