@@ -81,7 +81,8 @@ async function readLockerNFT(){
     const otherSaved=!uid && Object.keys(localStorage).some(key=>/^psy-wings\/1\/\d+$/.test(key));
     if(!event && !saved && otherSaved)status.textContent='Flight saved. Reconnect your original wallet in First Flight to resume.';
     if (!event && saved) {
-      status.textContent='Flight saved on this device. Return to First Flight to check your claim.';
+      status.textContent='Flight saved on this device. '+(flightEnabled?'Return to First Flight to check your claim.':'NFT claims are paused.');
+      link.href='../#nft';
       link.textContent='View flight →';
     }
     if(!event && !flightEnabled)return;
@@ -102,7 +103,7 @@ async function readLockerNFT(){
     }else if(!event){
       card.dataset.status='available';
       const saved=localStorage.getItem('psy-wings/1/'+uid);
-      status.textContent='Pilot '+uid+(saved?' · Flight saved. Claim when you have World ID.':' · Complete First Flight to earn your NFT.');
+      status.textContent='Pilot '+uid+(saved?' · Flight saved. Claim when you’re ready.':' · Complete First Flight to earn your NFT.');
       link.textContent=saved?'Resume claim →':'Start First Flight →';
       link.href=saved?'../#nft':'../';
     }else if(approved){

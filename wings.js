@@ -1,9 +1,8 @@
 'use strict';
-let collection={}, verifying=null, lastApproval=null;
+let collection={};
 const flightKey=uid=>'psy-wings/1/'+(uid||'guest');
 
-// Local progress is a convenience only. World ID, an attestation and a
-// wallet-signed, confirmed contract call are required for ownership.
+// Local progress can restore a flight. Only a confirmed on-chain balance proves ownership.
 function savedFlight(uid) {
   try {
     const f=JSON.parse(localStorage.getItem(flightKey(uid)));
@@ -29,8 +28,7 @@ function claimRescueInputs(){
     [user,f.start,f.first,f.second,f.third,f.mentor,f.answer,f.mission] : null;
 }
 function forgetCollection(){
-  verifying?.abort();
-  collection={};lastApproval=null;
+  collection={};
   try{sessionStorage.removeItem('psy-flight-last')}catch{}
 }
 function applyClaimState(flags){
@@ -47,16 +45,18 @@ function renderCollection(){
   const saved=hasApplication();
   const stage=owned?'owned':pendingClaim()?'claiming':saved?(flightEnabled?'ready':'saved'):'intro';
   const copy={
-    intro:['Earn your wings',flightEnabled?'Launch first. You can verify with World ID and claim whenever you’re ready.':'Play without a wallet. Flights are saved here while NFT claims are offline.'],
-    saved:['Flight saved','NFT claims are not open yet. Return in this browser to claim with World ID when they open.'],
-    ready:['Flight saved','Claim whenever you’re ready. Verify with World ID, then approve the test PSY fee in Psy Wallet.'],
+    intro:['Earn your wings',flightEnabled?'Launch to save your flight. You can claim later.':'Launch to save your flight in this browser. You can play without a wallet.'],
+    saved:['Flight saved','Your mission is in My locker on this device. NFT claims are not open yet.'],
+    ready:['Flight saved','Claim when you’re ready. Check the fee in Psy Wallet before signing.'],
     claiming:['Confirming your flight','You can leave this page. Reconnect the same wallet to check the result.'],
     owned:['Psychonaut is yours','Your First Flight NFT is on Psy Staging. Bring your crew back for the weekly rescue.']
   };
   $('nft').dataset.stage=stage;
   const f=savedRoute();
-  $('supply').textContent=owned?'✓ Ownership confirmed · Psy Staging':f?'✓ '+courses[f.mentor].role+' · '+jobs[f.mentor].options[f.mission]:'One per verified person · No seat limit';
+  $('supply').textContent=owned?'✓ Ownership confirmed · Psy Staging':f?'✓ '+courses[f.mentor].role+' · '+jobs[f.mentor].options[f.mission]:(flightEnabled?'One per person':'NFT claims paused');
   $('claim-guide').hidden=owned||stage==='claiming';
+  $('claim-guide').textContent=stage==='saved'?'Open my locker →':'Flight & NFT details ↓';
+  $('claim-guide').href=stage==='saved'?'arcade/?view=locker':'#rules';
   $('reward-title').textContent=copy[stage][0];
   $('reward-copy').textContent=copy[stage][1];
   $('identity').hidden=Boolean(user) || (stage==='saved' && airborne);
@@ -84,7 +84,7 @@ function renderCollection(){
   $('back-arcade').textContent=owned?'Open my locker →':'Fly the weekly rescue →';
   $('reward-jump').hidden=!airborne;
   $('reward-jump').textContent=owned?'See my NFT ↓':flightEnabled?'View claim ↓':'View saved flight ↓';
-  const done=owned?4:saved||airborne?3:trained?2:catches.length===3?1:0;
+  const done=airborne || saved || owned ? 3 : trained ? 2 : catches.length===3 ? 1 : 0;
   document.querySelectorAll('.flight-path li').forEach((el,i)=>{
     el.classList.toggle('done',i<done);
     if(i===done)el.setAttribute('aria-current','step');
@@ -103,64 +103,6 @@ async function refreshCollection(){
   }catch(e){if(epoch===generation)$('wallet').textContent=e.message}
   finally{busy=false;render()}
 }
-async function verifierRequest(action,body,signal){
-  const url=new URL(FLIGHT_ISSUER+'/'+action,location.href);
-  if(url.protocol!=='https:' && !['127.0.0.1','localhost'].includes(url.hostname))throw Error('Verification is unavailable.');
-  const response=await fetch(url,{method:'POST',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.any([signal,AbortSignal.timeout(24000)])});
-  const result=await response.json();
-  if(!response.ok)throw Error(({
-    already_bound:'This World ID is already linked to another pilot. Reconnect the original wallet.',
-    invalid_proof:'Use a World ID 4.0 Proof of Human to claim. Your flight is saved.',
-    expired:'Verification expired. Your flight is saved. Try again when ready.',
-    replayed:'That verification has already been used. Start a new check with the same wallet.'
-  })[result.error]||'Verification is unavailable. Your flight is saved.');
-  return result;
-}
-async function authorizeFlight(flight){
-  const key=JSON.stringify(flight);
-  if(lastApproval?.key===key && lastApproval.value.deadline>collection.cp+2)return lastApproval.value;
-  const dialog=$('verify-dialog'),controller=new AbortController();
-  verifying=controller;
-  const signal=controller.signal;
-  $('verify-info').textContent='Confirm only for your own Psy Staging pilot '+flight.uid+'. Verification permanently links this reward to that wallet.';
-  $('verify-status').textContent='Preparing World ID…';
-  dialog.showModal();
-  try{
-    const [{collectProof},challenge]=await Promise.all([import('./vendor/world-client.js?v=8a98378d0b'),verifierRequest('challenge',flight,signal)]);
-    signal.throwIfAborted();
-    const proof=await collectProof(challenge,({url,qr})=>{
-      if(signal.aborted)return;
-      const link=new URL(url);
-      if(link.protocol!=='https:')throw Error('Unexpected verification link.');
-      $('verify-status').textContent='Scan with World App or open it on this phone. Requires an Orb-verified World ID.';
-      $('verify-qr').src=qr;$('verify-qr').hidden=false;
-      $('verify-link').href=link.href;$('verify-link').hidden=false;
-    },signal);
-    signal.throwIfAborted();
-    $('verify-qr').hidden=true;$('verify-link').hidden=true;
-    $('verify-status').textContent='Checking your proof…';
-    const address=account;
-    if(await walletUserId(address)!==flight.uid)throw Error('Reconnect the wallet you started with.');
-    await checkSelectedWallet(address);
-    signal.throwIfAborted();
-    const value=await verifierRequest('verify',{ticket:challenge.ticket,proof},signal);
-    signal.throwIfAborted();
-    if(!validApproval(value,collection.cp))throw Error('Could not confirm eligibility. Verify again.');
-    lastApproval={key,value};
-    return value;
-  }catch(error){
-    if(signal.aborted)throw Error('Claim paused. Your flight is saved. Retry with the same wallet.');
-    if(error instanceof TypeError || error instanceof SyntaxError)throw Error('Verification unavailable. Your flight is saved.');
-    throw error;
-  }finally{
-    verifying=null;controller.abort();
-    dialog.close();
-    $('verify-qr').hidden=true;$('verify-qr').removeAttribute('src');
-    $('verify-link').hidden=true;$('verify-link').removeAttribute('href');
-    $('verify-info').textContent='';
-  }
-}
 function validApproval(value,cp){
   return Number.isSafeInteger(cp) && Number.isInteger(value?.deadline) && value.deadline>cp && value.deadline<2**32 &&
     Array.isArray(value.signature) && value.signature.length===16 &&
@@ -169,10 +111,8 @@ function validApproval(value,cp){
 function bindCollection(){
   $('cid').textContent=FLIGHT_CONTRACT?'Contract '+CONTRACT_ID:'';
   $('availability').textContent=flightEnabled?'Claims are open on Psy Staging.':'Claims are not open yet. You can play and save your flight now.';
-  $('claim-guide').onclick=()=>{$('rules').open=true};
+  $('claim-guide').onclick=()=>{if($('claim-guide').hash==='#rules')$('rules').open=true};
   $('check-seat').onclick=refreshCollection;
-  $('verify-cancel').onclick=()=>verifying?.abort();
-  $('verify-dialog').oncancel=e=>{e.preventDefault();verifying?.abort()};
   $('connect').onclick=async()=>{
     const wantsClaim=flightEnabled && hasApplication();
     await connect();

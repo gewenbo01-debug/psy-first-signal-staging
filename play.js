@@ -343,10 +343,10 @@ async function claim(){
      if(!eventEdition){
        const [pilot,start,first,second,third,mentor,answer,mission]=inputs;
        const flight={cid:CONTRACT_ID,uid:pilot,start,first,second,third,mentor,answer,mission};
-       $('wallet').textContent='Confirm your World ID to claim. Your flight is saved.';
+       $('wallet').textContent='Checking eligibility. Your flight is saved.';
        const approval=await authorizeFlight(flight);
        if(!current())return;
-       // World App can keep focus for minutes. Re-read both network and owner.
+       // Recheck the network and owner after authorization.
        const [fresh,active]=await Promise.all([state(uid),walletUserId(address)]);
        if(!current())return;
        if(active!==uid)throw Error('Reconnect your original wallet.');
