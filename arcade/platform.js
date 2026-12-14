@@ -70,7 +70,37 @@ function drawDaily(){
     rescueLink(box,'Resume '+date+race+' · leg '+(other.splits.length+1)+' →',runURL(other.day,null,other.pace,other.rivalSplits,version));
   }
 }
+async function readLockerNFT(){
+  const card=$('locker-nft'), status=$('locker-status'), link=$('locker-link');
+  let uid;
+  try { uid=JSON.parse(sessionStorage.getItem('psy-flight-last'))?.uid; } catch {return}
+  if(!Number.isSafeInteger(uid) || uid<1)return;
+  status.textContent='Checking pilot '+uid+' on Psy Staging…';
+  card.dataset.status='checking';
+  link.href='../#nft';
+  link.textContent='Open First Flight →';
+  try{
+    const [approved,held,details]=await state(uid);
+    if(held){
+      card.dataset.status='owned';
+      status.textContent='Pilot '+uid+' · Owned on Psy Staging · Checkpoint '+details.cp;
+      link.textContent='Fly the weekly rescue →';
+      link.href='./?view=weekly';
+    }else if(approved){
+      status.textContent='Pilot '+uid+' · Seat confirmed. Return to First Flight with that wallet to claim.';
+      link.textContent='Go to claim →';
+    }else if(details.window!==null){
+      status.textContent='Request '+APPLICATION_ID+' / '+uid+' · '+(details.issued===SEASON_CAPACITY?'All event seats assigned.':'Waiting for event verification.');
+    }else{
+      status.textContent='Pilot '+uid+' · Launch in First Flight to request a verified event seat.';
+      link.href='../';
+    }
+  }catch{
+    status.textContent='Staging is unavailable. Reconnect in First Flight to check your NFT.';
+  }
+}
 function drawLocker(){
+  readLockerNFT();
   const box=$('locker-list');box.replaceChildren();
   const pins=games.filter(([id])=>stored(savedKey(id))===true);
   node('h3','Saved games',box);
@@ -125,6 +155,9 @@ if(game){
   }
   const best=stored(bestDockKey);
   if(best!==null){$('personal-dock').hidden=false;$('personal-dock').textContent='Your best today · '+best+'/300'}
-  if(hasPace)document.querySelector('.spotlight').hidden=true;
+  if(hasPace){
+    document.querySelector('.spotlight').hidden=true;
+    $('season-invite').hidden=true;
+  }
   showView(new URLSearchParams(location.search).get('view'));
 }

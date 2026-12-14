@@ -1,1 +1,3 @@
 const CONTRACT_ID = 568;
+const APPLICATION_ID = 1474;
+const SEASON_CAPACITY = 64;

@@ -1,13 +1,99 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>First Flight · Psy Space Alliance</title><link rel="stylesheet" href="style.css?v=edbbf6de4b"></head><body>
-<header><img src="psy-wordmark.svg" alt="Psy"><span>Psy Space Alliance</span><a href="arcade/">Flight Deck Arcade ↗</a><small>Psy Staging</small></header>
-<main><section id="incoming" class="dispatch" hidden><img id="incoming-art" alt=""><div><small>Incoming mission</small><h2 id="incoming-title"></h2><p id="incoming-status" role="status"></p><div id="visitor-actions" hidden></div><button id="ack">Acknowledge beacon</button> <button id="handback" hidden>Copy signed reply link</button> <a href="#crew">Start my flight ↓</a> <a href="arcade/?view=weekly">Fly the weekly rescue →</a></div></section><div class="hero"><img src="hands.png" alt=""></div><div class="head"><h1>First Flight<span>Psy Space Alliance</span></h1><p>Psychonaut, 66 and Ghost are waiting for pickup. Bring them aboard, choose one as your mentor and earn your first flight.</p></div>
-<div class="stage"><section class="console"><div class="hud"><span><span id="destination"></span></span><span id="moves"></span></div><ol id="crew" aria-label="Rescue crew"></ol><div id="board" aria-label="Ship windows"></div><p id="game" role="status"></p><button id="reset">Play again</button></section>
-<section class="relay"><small>Psy Space Alliance · Flight Academy</small><h2 id="chapter">Crew rescue</h2>
-<p id="brief">Tap the window where you see a crew member. Once all three are aboard, choose your mentor.</p>
-<div id="mentors" hidden></div>
-<div id="identity" hidden><p>Install the official Psy Wallet extension, create or import a wallet, select Staging and register. Then connect here. Your wallet user ID doubles as your Alliance ID.</p><a target="_blank" rel="noopener" href="https://wallet-stg.psy-protocol.xyz/">Get Psy Wallet ↗</a> <button id="connect">Connect wallet</button></div>
-<p id="wallet" role="status"></p><div id="lesson" hidden></div><p id="feedback" role="status"></p>
-<section id="radio" hidden aria-labelledby="radio-title"><h3 id="radio-title">First transmission · Training channel</h3>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Psy Protocol — First Flight · Psychonaut NFT</title>
+  <meta name="description" content="Rescue three pilots and train for launch. Verified event members can request and claim their Season One Psychonaut NFT on Psy Staging.">
+  <link rel="icon" href="psychonaut.png">
+  <link rel="canonical" href="https://gewenbo01-debug.github.io/psy-first-signal-staging/">
+  <meta property="og:title" content="First Flight · Psychonaut NFT · Psy Space Alliance">
+  <meta property="og:description" content="Rescue three pilots and train for launch. Verified event members can request and claim their Season One Psychonaut NFT on Psy Staging.">
+  <meta property="og:image" content="https://gewenbo01-debug.github.io/psy-first-signal-staging/psychonaut.png">
+  <link rel="stylesheet" href="style.css?v=edbbf6de4b">
+  <link rel="stylesheet" href="flight.css?v=91fb4768a1">
+</head>
+<body class="flight">
+<header>
+  <a href="arcade/" aria-label="Psy arcade"><img src="psy-wordmark.svg" alt="Psy"></a>
+  <span>Psy Space Alliance</span>
+  <a href="arcade/">← Arcade</a>
+  <a href="#nft">NFT status ↓</a>
+</header>
+<main>
+<section id="incoming" class="dispatch" hidden><img id="incoming-art" alt=""><div><small>Incoming mission</small><h2 id="incoming-title"></h2><p id="incoming-status" role="status"></p><div id="visitor-actions" hidden></div><button id="ack">Acknowledge beacon</button> <button id="handback" hidden>Copy signed reply link</button> <a href="#crew">Start my flight ↓</a> <a href="arcade/?view=weekly">Fly the weekly rescue →</a></div></section>
+  <div class="flight-intro">
+    <h1>First Flight</h1>
+    <p>Bring three pilots home, train with your mentor and launch. Verified event members can then claim a <a href="#nft">Psychonaut NFT</a> on Psy Staging.</p>
+  </div>
+  <ol class="flight-path" aria-label="First Flight progress">
+    <li>Rescue</li><li>Train</li><li>Launch</li><li>NFT</li>
+  </ol>
+  <div class="flight-stage">
+    <div class="course-panel">
+      <section class="console" id="rescue"><div class="hud"><span><span id="destination"></span></span><span id="moves"></span></div><ol id="crew" aria-label="Rescue crew"></ol><div id="board" aria-label="Ship windows"></div><p id="game" role="status"></p><button id="reset">Play again</button></section>
+
+      <section class="relay">
+        <h2 id="chapter" tabindex="-1">Crew rescue</h2>
+        <p id="brief">Tap the window with a pilot inside.</p>
+        <div id="mentors" hidden></div>
+        <div id="lesson" hidden></div>
+        <p id="feedback" role="status"></p>
+        <fieldset id="assignment" hidden><legend id="assignment-title"></legend><p id="assignment-brief"></p><div id="assignment-options"></div></fieldset><button id="launch" hidden>Launch ↗</button>
+        <a href="#nft" id="reward-jump" hidden>Check NFT status ↓</a>
+      </section>
+    </div>
+    <section id="nft" aria-labelledby="collectible-name" tabindex="-1">
+      <div class="collectible">
+        <div class="portrait"><img src="psychonaut.png" alt="Psychonaut in a white space suit"></div>
+        <div class="collectible-title">
+          <small>Season 01 · Psy Staging</small>
+          <h2 id="collectible-name">Psychonaut</h2>
+          <p>First Signal · Account-bound NFT</p>
+        </div>
+      </div>
+      <div class="collection-body">
+        <p id="supply">64 event seats · One per verified member</p>
+        <h3 id="reward-title">Your path to the NFT</h3>
+        <p id="reward-copy">Finish your flight and request a seat with Psy Wallet. The organizer checks the event roster before you can claim.</p>
+        <div id="identity">
+          <button class="primary" id="connect">Connect Psy Wallet</button>
+          <a target="_blank" rel="noopener" href="https://wallet-stg.psy-protocol.xyz/">Get Psy Wallet ↗</a>
+          <p>Choose Staging in Psy Wallet and register. You can check an existing request or NFT here at any time.</p>
+        </div>
+        <p id="wallet" role="status"></p>
+        <div id="request-panel" hidden>
+          <p>Only members on the event roster can be approved. Signing publishes your Staging ID and rescue route and costs test PSY. A request does not reserve a seat.</p>
+          <button class="primary" id="request-seat">Sign seat request</button>
+        </div>
+        <button id="claim" class="primary" hidden>Claim Psychonaut NFT</button>
+        <button id="claim-recover" hidden>My wallet shows a failed claim</button>
+        <button id="check-seat" hidden>Refresh NFT status</button>
+        <button id="request-recover" hidden>My wallet shows a failed request</button>
+        <p id="request-receipt" hidden></p>
+        <p id="receipt" hidden></p>
+        <div id="review-info" hidden>
+          <button id="copy-application">Copy request ID</button>
+          <a id="request-event" target="_blank" rel="noopener noreferrer">View request event ↗</a>
+        </div>
+        <a id="community" href="https://discord.gg/PsyProtocol" target="_blank" rel="noopener noreferrer">Ask about the event in Psy Discord ↗</a>
+        <div id="proof" hidden>
+          <p id="token-summary"></p>
+          <details>
+            <summary>On-chain record</summary>
+            <p id="token-detail"></p>
+            <a id="mint-event" target="_blank" rel="noopener noreferrer">View mint event ↗</a>
+            <a href="mascot.json" target="_blank" rel="noopener">View NFT metadata ↗</a>
+          </details>
+        </div>
+        <a class="next-voyage" id="back-arcade" href="arcade/?view=weekly" hidden>Fly the weekly rescue →</a>
+      </div>
+    </section>
+  </div>
+  <div class="flight-extras">
+    <section id="flight-share" hidden aria-labelledby="share-title">
+<h3 id="share-title">My first flight postcard</h3><img id="share-mentor" alt="" width="72" height="86"><p id="share-copy"></p><button id="copy-task">Copy mission link</button> <a id="share-x" target="_blank" rel="noopener noreferrer">Share on X ↗</a><a href="arcade/?view=weekly">Take your crew on the weekly rescue →</a><small>Sharing is optional and does not affect eligibility.</small></section>
+    <section id="radio" hidden aria-labelledby="radio-title"><h3 id="radio-title">First transmission · Training channel</h3>
 <p>Mission Control is listening. Choose a call sign from 0 to 255, enter it between the parentheses and preview your transmission.</p>
 <label for="program">Radio command</label><input id="program" value="transmit(42);" maxlength="40" spellcheck="false" autocomplete="off">
 <button id="preview">Preview command</button><button id="send-radio" disabled>Sign and send to Psy Staging</button><button id="read-radio">Read latest signal</button>
@@ -17,6 +103,13 @@
 <a href="cadet-beacon.psy.rs" target="_blank" rel="noopener">View template source ↗</a>
 <p>The template is already compiled. Your wallet asks you to confirm deployment and the first call separately and displays the fees. This browser saves progress for each staging user.</p>
 <button id="build-beacon">Sign and deploy beacon</button><button id="verify-beacon" hidden>Check deployment and signal</button><button id="test-beacon" hidden>Send 42 to my beacon</button>
-<p id="beacon-wait" role="status"></p><p id="beacon-record"></p><p id="beacon-status" role="status"></p></details><fieldset id="assignment" hidden><legend id="assignment-title"></legend><p id="assignment-brief"></p><div id="assignment-options"></div></fieldset><button id="launch" hidden>Launch ↗</button><section id="flight-share" hidden aria-labelledby="share-title">
-<h3 id="share-title">My first flight postcard</h3><img id="share-mentor" alt="" width="72" height="86"><p id="share-copy"></p><button id="copy-task">Copy mission link</button> <a id="share-x" target="_blank" rel="noopener noreferrer">Share on X ↗</a><a href="arcade/?view=weekly">Take your crew on the weekly rescue →</a><small>Sharing is optional. If you have a seat, you can claim your NFT now.</small></section><button id="claim" hidden>Claim astronaut NFT</button><p id="receipt" hidden></p></section></div>
-<details id="journal"><summary>Flight log</summary><p>This browser saves your last 30 missions. Open the log to check for replies. The temporary mailbox on ntfy.sh keeps them for about 12 hours. After that, open a signed reply link from your friend to log it. Friends can reply without a wallet. Replies do not affect NFT eligibility.</p><button id="refresh-log">Check for replies</button><span id="log-status" role="status"></span><ul id="log-list"></ul></details><details><summary>Who can claim the NFT?</summary><p>Anyone with a registered Psy Staging wallet can train and fly. Season One has 64 NFT seats. Give your user ID to the event organizer, who assigns at most one seat per person and wallet ID. Each seat lets its holder claim one Psychonaut keepsake. Season One offers no fungible tokens, trading, referral payouts or future redemption rights.</p><p>Reconnect here to check your NFT ownership on contract <span id="cid"></span>. <a href="mascot.json">View NFT metadata</a></p></details></main><script src="season.js?v=8730019a7b"></script><script src="radio-id.js?v=0db0aa9653"></script><script src="signal-sign.js?v=e7ccd764de"></script><script src="flight-records.js?v=0f82bb7755"></script><script src="missions.js?v=6dd21045b1"></script><script src="play.js?v=5b461d4e90"></script><script src="radio.js?v=48abe4b9b0"></script><script src="beacon.js?v=40aed33606"></script></body></html>
+<p id="beacon-wait" role="status"></p><p id="beacon-record"></p><p id="beacon-status" role="status"></p></details>
+  </div>
+  <details id="rules"><summary>How do I get the NFT?</summary>
+    <p>Rescue all three pilots, choose a mentor and connect a registered Psy Staging wallet. Pass the lesson, select a mission and launch. Radio training, contract deployment and sharing are optional.</p>
+    <p>If you already have a seat, sign the claim. Otherwise sign a seat request and verify your event membership with the organizer. A request does not reserve a seat. Come back with the same wallet to check approval and claim. Each signature costs test PSY. Use the faucet in Psy Wallet if you need funds.</p>
+    <p>Season One has 64 seats. Each verified member can receive one account-bound collectible on contract <span id="cid"></span>. Weekly flight patches are local achievements. They do not grant NFT eligibility. <a href="mascot.json">View metadata</a></p>
+  </details>
+  <details id="journal"><summary>Flight log</summary><p>This browser saves your last 30 missions. Open the log to check for replies. The temporary mailbox on ntfy.sh keeps them for about 12 hours. After that, open a signed reply link from your friend to log it. Friends can reply without a wallet. Replies do not affect NFT eligibility.</p><button id="refresh-log">Check for replies</button><span id="log-status" role="status"></span><ul id="log-list"></ul></details>
+</main>
+<script src="season.js?v=2a3ccc820c"></script><script src="radio-id.js?v=0db0aa9653"></script><script src="signal-sign.js?v=e7ccd764de"></script><script src="flight-records.js?v=0f82bb7755"></script><script src="missions.js?v=6dd21045b1"></script><script src="chain.js?v=8917871108"></script><script src="collection.js?v=2f225411dd"></script><script src="play.js?v=51165ce238"></script><script src="radio.js?v=48abe4b9b0"></script><script src="beacon.js?v=40aed33606"></script></body></html>

@@ -1,6 +1,4 @@
 const $ = id => document.getElementById(id);
-const coordinator='https://coordinator-stg.psy-protocol.xyz';
-const realm=n=>'https://realm'+n+'-stg.psy-protocol.xyz';
 let mentor=null,trained=false,airborne=false;
 let start, catches, account, user, eligible=false, owned=false, busy=false, radioSigning=false, generation=0;
 let pilotProgress={}, announcedAccount=null;
@@ -32,12 +30,14 @@ function render(){
    button.onclick=()=>{
      if(!visible){$('game').textContent='Try another window.';return}
      catches.push(i);saveRescue();render();
+     if(catches.length===3)$('chapter').focus();
+     else $('board').querySelector('button[aria-label^=Rescue]').focus({preventScroll:true});
    };
    return button;
  }));
  $('game').textContent=count===3?'All three crew members are aboard!':'Look for '+crew[count].name+' and tap their window.';
  academy();
- $('claim').disabled=!airborne||count!==3||walletBusy()||!eligible||owned;$('connect').disabled=walletBusy();
+ renderCollection();
  window.renderRadio?.();
 }
 let payloadChoice=null;
@@ -81,7 +81,7 @@ function academy(){
  const rescued=catches.length===3, chosen=mentor!==null, identified=Boolean(user);
  document.body.classList.toggle('launched',airborne);
  $('mentors').hidden=!rescued||chosen;
- $('identity').hidden=!rescued||!chosen||identified;
+ $('rescue').classList.toggle('rescued',rescued);
  $('lesson').hidden=!rescued||!chosen||!identified||trained;
  $('radio').hidden=!rescued||!identified||!trained||airborne;
  $('destination').textContent=airborne?'Flight destination · '+world(flightTask.week):'This week’s destination · '+world(weekNumber());
@@ -110,30 +110,46 @@ function academy(){
    intent.searchParams.set('url',taskURL(flightTask));
    $('share-x').href=intent.href;
  }
- $('claim').hidden=!airborne||!eligible||owned;
+
  $('reset').disabled=walletBusy();
- if(!rescued){$('chapter').textContent='Crew rescue';$('brief').textContent='Tap the window with a crew member in it. Once everyone is aboard, choose a mentor.';return}
+ if(!rescued){
+   const returning=owned || hasApplication();
+   $('chapter').textContent=returning?'Fly again':'Crew rescue';
+   $('brief').textContent=returning?'Your rescue is on record. Play again for a new flight postcard, or check your NFT status.':'Each rescue brings a new mentor aboard. Choose one after the third pickup.';
+   return;
+ }
  const course=courses[mentor];
  $('chapter').textContent=!chosen?'Choose your mentor':!identified?'Get your Alliance ID':!trained?course.title:!airborne?'Cleared for launch':'Welcome to orbit, astronaut!';
- $('brief').textContent=!chosen?'Each mentor teaches one flight skill. Pick the one you want to learn.':!identified?crew[mentor].name+' has accepted you as a cadet.':!trained?crew[mentor].name+': '+course.story:!airborne?'Mission Control has cleared you for takeoff. Choose your mission, then launch when ready.':'Alliance astronaut '+user+' · Mentor: '+crew[mentor].name+'. '+(owned?'Your wallet holds the Season One Psychonaut NFT.':eligible?'Your Season One NFT is ready to claim.':'First flight complete. You need an event seat to claim the Season One NFT.');
+ $('brief').textContent=!chosen?'Each mentor teaches one flight skill. Pick the one you want to learn.':!identified?crew[mentor].name+' has accepted you as a cadet.':!trained?crew[mentor].name+': '+course.story:!airborne?'Mission Control has cleared you for takeoff. Choose your mission, then launch when ready.':'Alliance astronaut '+user+' · Mentor: '+crew[mentor].name+'. '+(owned?'Your wallet holds the Season One Psychonaut NFT.':eligible?'Claim your NFT in the Psychonaut panel.':'Your flight is recorded. Check your NFT status for the next step.');
  if(!chosen){$('mentors').replaceChildren(...crew.map((member,i)=>{
    const btn=document.createElement('button'),img=document.createElement('img');img.src=member.image;img.alt='';btn.append(img,member.name+' · '+courses[i].role);
-   btn.onclick=()=>{mentor=i;saveRescue();render()};return btn
+   btn.onclick=()=>{mentor=i;saveRescue();render();if(!user)$('connect').focus();else $('chapter').focus()};return btn
  }))}
  if(!$('lesson').hidden){$('lesson').replaceChildren(...course.choices.map((choice,i)=>{
    const btn=document.createElement('button');btn.textContent=choice;btn.onclick=()=>{
-     trained=i===course.answer;$('feedback').textContent=trained?'Training complete. Your ship is ready.':'Read your mentor’s message and try again.';savePilotProgress();render()
+     trained=i===course.answer;$('feedback').textContent=trained?'Training complete. Your ship is ready.':'Read your mentor’s message and try again.';savePilotProgress();render();if(trained)$('assignment-options').querySelector('button').focus()
    };return btn
  }))}
 }
-$('launch').onclick=()=>{try{flightTask=createMission(mentor,cachedRadio?.uid===user?cachedRadio.signal:null,payloadChoice)}catch{ $('feedback').textContent='Allow local storage so this browser can save your mission.';return}airborne=true;savePilotProgress();$('feedback').textContent='Liftoff! Your mission is in the flight log.';render()};
-async function rpc(host,method,params){
- const res=await fetch(host,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'psy_'+method,params}),signal:AbortSignal.timeout(12000)});
- const j=await res.json();if(!res.ok||j.error||j.result==null)throw Error('Could not read the testnet. Try again.');return j.result;
-}
+$('launch').onclick=()=>{try{flightTask=createMission(mentor,cachedRadio?.uid===user?cachedRadio.signal:null,payloadChoice)}catch{ $('feedback').textContent='Allow local storage so this browser can save your mission.';return}airborne=true;savePilotProgress();$('feedback').textContent='Liftoff! Your mission is in the flight log.';render();$('nft').focus()};
 async function network(){
  const cfg=await window.psy.request({method:'psy_getNetworkConfig'});
  if(!cfg.coordinator_configs?.some(c=>[].concat(c.rpc_url).some(url=>new URL(url).origin===coordinator)))throw Error('Switch Psy Wallet to Staging and reconnect.');
+}
+async function checkSelectedWallet(address){
+ if(typeof window.psy?.accounts!=='function')return;
+ const epoch=generation;
+ let timer;
+ try{
+   const selected=await Promise.race([
+     window.psy.accounts(),
+     new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Unlock Psy Wallet and try again.')),12000)})
+   ]);
+   if(epoch!==generation || selected?.[0]!==address){
+     if(epoch===generation)clearAccount();
+     throw Error('Reconnect the active Psy Wallet account.');
+   }
+ }finally{clearTimeout(timer)}
 }
 async function walletUserId(address){
  let timer;
@@ -149,21 +165,9 @@ async function walletUserId(address){
    ]);
  }finally{clearTimeout(timer)}
 }
-async function state(uid){
- const cp=await rpc(coordinator,'get_latest_checkpoint_id',[]);
- const hosts=await Promise.all([0,1].map(n=>rpc(realm(n),'check_user_id_in_realm',[uid])));
- const n=hosts.indexOf(true);if(n<0)throw Error('Could not find the realm for this account.');
- async function flag(host,who,slot){
-   const packed=await rpc(host,'get_user_contract_state_tree_leaf_hash',[cp,who,CONTRACT_ID,Math.floor(slot/4)]);
-   if(typeof packed!=='string'||!/^[a-f0-9]{64}$/i.test(packed))throw Error('Could not read the on-chain state.');
-   const offset=(3-slot%4)*16;
-   return BigInt('0x'+packed.slice(offset,offset+16))===1n;
- }
- return Promise.all([flag(realm(0),994800,uid),flag(realm(n),uid,16777217)]);
-}
 function clearAccount(accounts){
  generation++;announcedAccount=Array.isArray(accounts)?accounts[0]:null;
- clearPilotView();eligible=false;owned=false;account=null;user=null;
+ clearPilotView();forgetCollection();eligible=false;owned=false;account=null;user=null;
  $('receipt').hidden=true;$('wallet').textContent='Connect your wallet to check your status.';render()
 }
 async function connect(){
@@ -177,12 +181,18 @@ async function connect(){
  current=generation;
  const uid=await walletUserId(address);if(!Number.isSafeInteger(uid)||uid<=0)throw Error('Register your wallet on Staging first.');
  const flags=await state(uid);if(current!==generation)throw Error('Your account changed. Reconnect to continue.');
- [eligible,owned]=flags;account=address;user=uid;restorePilotProgress(uid);
- $('wallet').textContent='User '+uid+' · '+(owned?'Psychonaut NFT held':eligible?'Seat confirmed':'No seat yet. Give this ID to the event organizer.');
- const last=localStorage.getItem('psy'+CONTRACT_ID+'-tx-'+uid);if(last)showReceipt(last);
- }catch(e){if(current===generation)$('wallet').textContent=e.message}finally{busy=false;render()}
+ await checkSelectedWallet(address);
+ if(current!==generation)return;
+ account=address;user=uid;applyClaimState(flags);restorePilotProgress(uid);
+ $('wallet').textContent=checkInText();
+ restoreClaim();
+ watchRequest();
+ }catch(e){if(current===generation)$('wallet').textContent=e.message}finally{
+   busy=false;render();
+   if(user&&mentor!==null&&!trained&&!owned&&!hasApplication()&&!pendingClaim())$('chapter').focus();
+ }
 }
-function showReceipt(hash){if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))return;$('receipt').textContent='Transaction hash: '+hash;$('receipt').hidden=false}
+function showReceipt(hash){if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))return;$('receipt').textContent='Claim transaction · '+hash;$('receipt').hidden=false}
 function walletTxHash(raw){
  if(typeof raw==='string'){
    const value=raw.trim().replace(/^0x/i,'');
@@ -192,18 +202,165 @@ function walletTxHash(raw){
  if(!raw||typeof raw!=='object')return null;
  return walletTxHash(raw.content_hash??raw.tx_hash??raw.txHash??raw.sendTxHash??raw.transaction_hash??raw.hash??raw.result);
 }
-async function claim(){
- if($('claim').disabled)return;const current=generation,uid=user;busy=true;render();
- try{const id=await walletUserId(account);if(id!==uid||current!==generation)throw Error('Reconnect your current account.');
- $('wallet').textContent='Confirm in your wallet and wait for the proof.';
- const hash=walletTxHash(await window.psy.sendTransaction(account,{contract_id:BigInt(CONTRACT_ID),method_name:'claim',inputs:[start,...catches].map(BigInt)}));
- if(!/^(0x)?[a-f0-9]{64}$/i.test(hash))throw Error('No transaction hash returned. Check your NFT ownership again.');
- localStorage.setItem('psy'+CONTRACT_ID+'-tx-'+uid,hash);
- if(current!==generation)return;showReceipt(hash);$('wallet').textContent='Transaction submitted. Waiting for on-chain confirmation.';
- for(let i=0;i<24;i++){await new Promise(r=>setTimeout(r,2500));if(current!==generation)return;const [,held]=await state(uid);if(current!==generation)return;if(held){owned=true;$('wallet').textContent='User '+uid+' · Psychonaut ownership confirmed';return}}
- $('wallet').textContent='Confirmation pending. Reconnect later to check ownership.';
- }catch(e){if(current===generation)$('wallet').textContent=e.message}finally{busy=false;render()}
+// Keep legacy transaction hashes readable. The marker also survives a reload
+// between opening the wallet and receiving its response.
+const claimKey=uid=>'psy'+CONTRACT_ID+'-tx-'+uid;
+const awaitingWallet='awaiting-wallet';
+const signingClaims=new Set();
+let claimWatch=null;
+function claimRecord(uid=user){
+ if(!uid)return null;
+ try{
+   const saved=localStorage.getItem(claimKey(uid));
+   return saved===awaitingWallet?saved:walletTxHash(saved);
+ }catch{return null}
 }
+function pendingClaim(){return !owned&&Boolean(claimRecord())}
+function canRecoverClaim(){
+ return Boolean(claimWatch?.recover&&claimWatch.current()&&!owned&&!signingClaims.has(user));
+}
+function showClaimOwnership(uid){
+ claimWatch=null;
+ $('wallet').textContent='Pilot '+uid+' · Psychonaut ownership confirmed.';
+ render();
+}
+async function watchClaim(record,once=false){
+ const uid=user,epoch=generation;
+ const current=()=>claimWatch===watch&&generation===epoch&&user===uid&&claimRecord(uid)===record;
+ const watch=claimWatch={current,recover:false};
+ const deadline=Date.now()+60000;
+ // A confirmed contract call can still return HTTP 404 from the deployment
+ // receipt service. Only this pilot's on-chain balance proves ownership.
+ $('wallet').textContent=record===awaitingWallet?'No claim hash yet. Check Psy Wallet activity while we check ownership.':'Claim submitted. Checking on-chain ownership…';
+ let unavailable=false;
+ do{
+   let flags;
+   try{flags=await state(uid)}catch{ /* Retry transient RPC failures. */ }
+   if(!current()||owned)return;
+   unavailable=!flags;
+   if(flags){
+     applyClaimState(flags);
+     if(owned){showClaimOwnership(uid);return}
+   }
+   if(once||Date.now()>=deadline)break;
+   await new Promise(resolve=>setTimeout(resolve,2500));
+ }while(current());
+ if(!current())return;
+ watch.recover=true;
+ $('wallet').textContent=(unavailable?'Could not read Staging.':'Confirmation pending.')+' Check Psy Wallet activity. Select “Check claim” to check ownership again without signing.';
+ render();
+}
+function restoreClaim(){
+ claimWatch=null;
+ const record=claimRecord();
+ $('receipt').hidden=true;
+ if(record&&record!==awaitingWallet)showReceipt(record);
+ if(record&&!owned)void watchClaim(record);
+}
+// Serialize submissions and recovery across tabs. Recheck the record inside
+// the lock because another tab may have started while the wallet was opening.
+async function withClaimLock(uid,action){
+ if(!navigator.locks)return action();
+ return navigator.locks.request(claimKey(uid),{ifAvailable:true},lock=>{
+   if(!lock)throw Error('Another tab is handling this claim. Check Psy Wallet activity before continuing.');
+   return action();
+ });
+}
+async function recoverClaim(){
+ if(walletBusy()||!canRecoverClaim())return;
+ const watch=claimWatch,uid=user;
+ if(!window.confirm('Only continue if Psy Wallet shows this claim failed or was cancelled. If it is pending, keep waiting. Clear the saved attempt and check ownership?'))return;
+ busy=true;render();
+ try{
+   await withClaimLock(uid,async()=>{
+     const flags=await state(uid);
+     if(!watch.current())return;
+     applyClaimState(flags);
+     if(owned){showClaimOwnership(uid);return}
+     localStorage.removeItem(claimKey(uid));
+     claimWatch=null;$('receipt').hidden=true;
+     $('wallet').textContent='Saved attempt cleared. No new transaction was sent.';
+   });
+ }catch(e){if(watch.current())$('wallet').textContent=e.message}
+ finally{busy=false;render()}
+}
+async function claim(){
+ if(!user||owned||walletBusy()||$('claim').disabled)return;
+ const epoch=generation,uid=user,address=account,record=claimRecord();
+ // The storage event from a second tab can arrive after the click. A
+ // visible “Check claim” must stay read-only even if its marker just vanished.
+ if(!record&&$('nft').dataset.stage==='claiming'){
+   restoreClaim();
+   return refreshCollection();
+ }
+ const current=()=>generation===epoch&&uid===user;
+ let holdingWallet=true;
+ busy=true;render();
+ try{
+   if(record){await watchClaim(record,true);return}
+   if(!eligible||!claimRescueInputs()||signingClaims.has(uid))return;
+   $('wallet').textContent='Checking your wallet, seat and NFT ownership…';
+   const id=await walletUserId(address);
+   if(!current()||id!==uid)throw Error('Reconnect your current account.');
+   const flags=await state(uid);
+   if(!current())return;
+   applyClaimState(flags);
+   if(owned){showClaimOwnership(uid);return}
+   if(!eligible)throw Error('Your seat is not confirmed. Check your seat before claiming.');
+   await checkSelectedWallet(address);
+   if(!current())return;
+   const inputs=claimRescueInputs();
+   if(!inputs)throw Error('Could not verify your rescue. Refresh NFT status before claiming.');
+   await withClaimLock(uid,async()=>{
+     if(!current())return;
+     if(claimRecord(uid)){restoreClaim();return}
+     const key=claimKey(uid);
+     try{localStorage.setItem(key,awaitingWallet)}
+     catch{throw Error('Allow site storage to save your claim before signing.')}
+     $('wallet').textContent='Confirm the claim in Psy Wallet and wait for the proof.';
+     // A proof can outlast the popup. Allow read-only checks while keeping
+     // the submission lock until this wallet request actually settles.
+     signingClaims.add(uid);
+     const slowWallet=setTimeout(()=>{
+       holdingWallet=false;busy=false;
+       if(current())restoreClaim();
+       render();
+     },90000);
+     let result;
+     try{
+       result=await window.psy.sendTransaction(address,{contract_id:BigInt(CONTRACT_ID),method_name:'claim',inputs:inputs.map(BigInt)});
+     }catch(e){
+       // Timeouts and malformed responses do not prove that submission failed.
+       const reason=String(e?.message||e);
+       const rejected=Number(e?.code)===4001||/^(?:(?:user|wallet|request|transaction) )?(?:reject(?:ed)?|declined|cancelled|canceled|denied)\b/i.test(reason);
+       const unsent=/^failed to send request to wallet|^insufficient (?:funds|balance|gas)|^wallet not found/i.test(reason);
+       if(rejected||unsent){
+         localStorage.removeItem(key);
+         throw Error(rejected?'Claim cancelled in Psy Wallet.':reason);
+       }
+     }finally{clearTimeout(slowWallet);signingClaims.delete(uid)}
+     const hash=walletTxHash(result);
+     if(!hash&&result?.success===false){
+       localStorage.removeItem(key);
+       throw Error(result.message||'The wallet could not submit your claim.');
+     }
+     if(hash){
+       try{localStorage.setItem(key,hash)}catch{ /* Keep the pre-approval marker. */ }
+     }
+     if(user!==uid)return;
+     restoreClaim();
+     if(hash&&$('receipt').hidden)showReceipt(hash);
+   });
+ }catch(e){if(current()&&!owned)$('wallet').textContent=e?.message||'Could not complete the claim. Check Psy Wallet activity.'}
+ finally{if(holdingWallet)busy=false;render()}
+}
+window.addEventListener('storage',event=>{
+ if(!user||event.key!==claimKey(user))return;
+ restoreClaim();
+ if(!owned&&!claimRecord())$('wallet').textContent='The saved claim was cleared in another tab. Check Psy Wallet activity before claiming.';
+ render();
+});
+$('claim-recover').onclick=recoverClaim;
 $('cid').textContent=CONTRACT_ID;$('reset').onclick=reset;$('connect').onclick=connect;$('claim').onclick=claim;
 function bind(){window.psy?.on?.('accountsChanged',clearAccount);window.psy?.on?.('chainChanged',clearAccount)}
 if(window.psy)bind();else window.addEventListener('psy#initialized',bind,{once:true});
@@ -214,3 +371,5 @@ try{
  if(saved.pilots&&typeof saved.pilots==='object'&&!Array.isArray(saved.pilots))pilotProgress=saved.pilots;
  render()
 }catch{reset()}
+
+bindCollection();

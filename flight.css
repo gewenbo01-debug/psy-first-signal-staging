@@ -1,0 +1,110 @@
+[hidden]{display:none!important}
+header img{width:66px;display:block}
+header a{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+header span{margin-right:auto;margin-left:2rem}
+header a:last-child{margin-left:1.8rem}
+.flight h1,.flight h2{font-weight:500;line-height:1.04}
+.flight :is(a,button,summary):focus-visible{outline:3px solid #1077d7;outline-offset:3px}
+.flight button,.flight a{touch-action:manipulation}
+.flight button{min-height:44px}
+.flight button:hover:enabled{border-color:var(--ink)}
+.flight-intro{display:flex;gap:32px;align-items:center;justify-content:space-between;padding:clamp(22px,3vw,46px) 0}
+.flight-intro h1{font-size:clamp(44px,6.5vw,96px);letter-spacing:-.065em;white-space:nowrap}
+.flight-intro p{max-width:52ch;line-height:1.5}
+.flight-path{display:grid;grid-template-columns:repeat(4,1fr);padding:0;margin:0 0 20px;gap:6px;list-style:none;font:14px var(--mono)}
+.flight-path li{border-top:3px solid var(--line);color:#455f87;padding:9px 0}
+.flight-path .done{border-color:#167256;color:#115b46}
+.flight-path .done:before{content:'✓ ';font-weight:bold}
+.flight-path [aria-current]{border-color:#207be2;color:var(--ink);font-weight:bold}
+.flight-stage{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:start}
+.course-panel,#nft{min-width:0;border:1px solid var(--line);background:#fff}
+.console{background-color:#eaf3ff;padding:clamp(15px,2vw,32px)}
+.hud{background:none;gap:.5rem;flex-wrap:wrap;letter-spacing:.03em}
+#crew{justify-content:space-between;gap:6px;margin-top:22px}
+#board{margin:20px auto}
+#game{display:inline-block;font-size:15px;margin:0}
+#reset{display:none}
+.rescued #board{display:none}
+.rescued #reset{display:inline-block;margin:10px 0 0 16px}
+.rescued #crew{margin:12px 0 6px}
+.flight .relay{border:none;border-top:1px solid var(--line);padding:clamp(16px,2.2vw,32px)}
+.flight .relay h2{font-size:clamp(25px,2.6vw,40px)}
+.flight .relay p{font-size:16px;line-height:1.5;margin-bottom:0}
+.flight .relay #feedback:empty{display:none}
+#mentors,#lesson{margin-top:16px}
+#mentors button{margin:0;overflow-wrap:anywhere}
+#assignment{min-width:0;padding:16px;margin:22px 0 14px}
+#assignment legend{font-weight:bold}
+#assignment #assignment-brief{margin:2px 0 12px}
+#assignment button{margin:2px}
+#reward-jump{display:inline-block;margin-top:16px}
+#nft{scroll-margin:18px}
+#nft:focus,#chapter:focus{outline:none}
+.collectible{display:flex;align-items:center;gap:clamp(12px,2vw,28px);background:linear-gradient(115deg,#c7e0ff,#eaf4ff);padding:clamp(16px,2vw,36px);overflow:hidden;position:relative}
+.collectible-title{position:relative}
+.collectible-title h2{font-size:clamp(26px,3.2vw,52px);margin:8px 0}
+.collectible-title small{letter-spacing:.05em}
+.collectible-title p{font-size:14px}
+.portrait{flex:none;width:32%;max-width:162px;aspect-ratio:1;position:relative}
+.portrait:before,.portrait:after{content:"";position:absolute;border:1px solid #4a78ae55;border-radius:50%;inset:-14%}
+.portrait:after{inset:-5%}
+.portrait img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.collection-body{padding:clamp(18px,2.2vw,34px);font-size:15px;line-height:1.48}
+.collection-body h3,.flight-extras h3{font-size:clamp(21px,2vw,30px);letter-spacing:-.04em;line-height:1.16;margin:16px 0 8px;font-weight:500}
+.collection-body button,.collection-body a{margin:10px 8px 0 0}
+.collection-body button{font-size:14px}
+#supply{font:13px/1.5 var(--mono);border-bottom:1px solid var(--line);padding-bottom:14px}
+#identity p,#request-panel p{font-size:14px;color:#3e587d;margin-top:10px}
+#identity,#request-panel{margin-top:8px}
+#nft .primary,#launch,.next-voyage{background:var(--ink);color:white;padding:12px 18px;font-weight:600;border:0}
+#nft .primary:hover:enabled,#launch:hover:enabled,.next-voyage:hover{background:#285999}
+#nft[data-stage="owned"] .collectible{background:linear-gradient(115deg,#b7e9e2,#e5f6fb)}
+#nft[data-stage="owned"] h3,#nft[data-stage="ready"] h3{color:#125f4b}
+#nft[data-stage="owned"] .portrait:after{border:2px solid #278467}
+#nft[data-stage="owned"] .portrait img{animation:arrive .4s ease-out}
+#proof{margin:14px 0;border-block:1px solid var(--line);padding:14px 0}
+#proof details{padding:8px 0 0}
+#proof p,#wallet:not(:empty),#receipt,#request-receipt{overflow-wrap:anywhere;font:13px/1.6 var(--mono)}
+#wallet:not(:empty),#receipt,#request-receipt{margin-top:12px}
+.next-voyage{display:inline-block;text-decoration:none}
+#review-info a,#community{display:inline-block}
+#community{display:block;font-size:14px}
+.flight-extras{display:flow-root}
+#flight-share a{margin:8px 10px 4px 0;display:inline-block}
+#radio,#beacon{padding:20px;background:#edf5ff;border:1px solid var(--line);margin:18px 0}
+#radio label{margin:12px 0 6px}
+#radio p{margin:.6rem 0}
+#rules,#journal{border-top:1px solid var(--line);padding:18px 0;font-size:15px}
+#rules{margin-top:24px}
+#journal{margin-bottom:40px}
+#rules summary,#journal summary{font-size:18px}
+@media(max-width:1020px){
+  .flight-stage{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .collectible-title small{letter-spacing:0}
+  .collectible-title h2{font-size:clamp(24px,3.4vw,36px)}
+  .collectible-title p{font-size:13px}
+}
+@media(max-width:760px){
+  header{height:56px}
+  header img{width:54px}
+  header span{display:none}
+  header a{font-size:14px}
+  header a:first-child{margin-right:auto}
+  header a:last-child{margin-left:16px}
+  .flight-intro{display:block}
+  .flight-intro p{margin-top:12px;font-size:15px}
+  .flight-stage{display:block}
+  .flight-path{font-size:12px;margin-bottom:10px}
+  #nft{margin-top:16px}
+  .collectible-title h2{font-size:clamp(23px,7vw,38px)}
+  .collectible-title p{line-height:1.35}
+  .portrait{width:29%}
+  #crew{font-size:12px}
+  .dispatch:not([hidden]){align-items:start;padding:14px;gap:8px}
+  .dispatch img{width:15%}
+  #board{max-width:380px;margin:14px auto}
+  .flight .relay p{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){
+  #nft[data-stage="owned"] .portrait img{animation:none}
+}

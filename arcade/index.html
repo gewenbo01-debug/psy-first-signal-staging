@@ -1,7 +1,14 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flight Deck Arcade · Psy Space Alliance</title><link rel="stylesheet" href="../style.css?v=edbbf6de4b"><link rel="stylesheet" href="arcade.css?v=88080c9a15"></head>
-<body><header><a href="./" aria-label="Arcade home"><img src="../psy-wordmark.svg" alt="Psy"></a><span>Psy Space Alliance</span><a href="../">First Flight ↗</a></header>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Psy Protocol — Flight Deck Arcade</title>
+  <meta name="description" content="Play ten arcade games, race a friend and try the First Flight NFT mission on Psy Staging.">
+  <link rel="icon" href="../ghost.png">
+  <link rel="canonical" href="https://gewenbo01-debug.github.io/psy-first-signal-staging/arcade/">
+  <meta property="og:title" content="Flight Deck Arcade · Psy Space Alliance">
+  <meta property="og:description" content="Play ten arcade games, race a friend and try the First Flight NFT mission on Psy Staging.">
+  <meta property="og:image" content="https://gewenbo01-debug.github.io/psy-first-signal-staging/ghost.png">
+  <link rel="stylesheet" href="../style.css?v=edbbf6de4b"><link rel="stylesheet" href="arcade.css?v=4d21887149"></head>
+<body><header><a href="./" aria-label="Arcade home"><img src="../psy-wordmark.svg" alt="Psy"></a><span>Psy Space Alliance</span><a href="../" class="nft-entry">First Flight · NFT ↗</a></header>
 <main><section id="lobby">
 <div class="deck-heading"><h1>Flight Deck Arcade</h1>
 <div class="deck-tabs" role="group" aria-label="Arcade sections">
@@ -10,11 +17,22 @@
 <button data-view="weekly" aria-controls="deck-weekly">Weekly rescue</button>
 <button data-view="locker" aria-controls="deck-locker">My locker</button>
 </div></div>
-<section id="deck-play"><div class="spotlight"><div class="spot-copy"><h2>Beat Ghost<br>at the airlock.</h2><p>Three clamps. One moving target. Ghost scored 240/300. Where will you land?</p><a class="solid-action" href="./#dock">Play Docking Window →</a><p id="personal-dock" hidden></p></div><div class="ghost-art"><img src="../ghost.png" alt="Ghost in a flight suit"></div></div><section id="daily" aria-label="Daily circuit"></section></section>
+<section id="deck-play"><div class="spotlight"><div class="spot-copy"><h2>Beat Ghost<br>at the airlock.</h2><p>Three clamps. One moving target. Ghost scored 240/300. Where will you land?</p><a class="solid-action" href="./#dock">Play Docking Window →</a><p id="personal-dock" hidden></p></div><div class="ghost-art"><img src="../ghost.png" alt="Ghost in a flight suit"></div></div><a href="../" class="flight-invite" id="season-invite">
+  <img src="../psychonaut.png" alt="">
+  <span><strong>Psychonaut NFT</strong><span>Finish First Flight and request one of 64 seats for verified event members.</span></span>
+  <b>Start First Flight →</b>
+</a>
+<section id="daily" aria-label="Daily circuit"></section></section>
 <section id="deck-library" hidden><h2>Game library</h2><div id="filters" class="deck-tabs" role="group" aria-label="Filter by crew"></div>
 <div id="catalog"></div>
-<section class="flight-feature" aria-labelledby="first-flight"><div><h2 id="first-flight">First Flight</h2><p>Rescue the crew, choose a mentor and launch with Psy Wallet on Staging.</p></div><a href="../">Play First Flight ↗</a></section></section>
-<section id="deck-weekly" hidden><section id="voyage" aria-labelledby="voyage-title"></section></section>
-<section id="deck-locker" hidden><h2>My locker</h2><p>Records and saved games on this browser.</p><div id="locker-list"></div></section></section>
-<section id="cockpit" hidden><a href="./?view=library">← All games</a><div class="game-layout"><aside><img id="portrait" alt=""><p id="pilot"></p><button id="save-game" aria-pressed="false">Save game</button><label class="switch-label" for="switch-game">Switch game</label><select id="switch-game"></select></aside><article><h1 id="title"></h1><p id="crew-order"></p><p id="leg-info" hidden></p><p id="brief"></p><div id="boardarea"></div><p id="status" role="status"></p><div id="finish" hidden><strong>Mission complete</strong><p id="rescue-result"></p><p id="leg-result" hidden></p><a id="next">Continue rescue →</a> <a href="../">Train with Psy Wallet ↗</a></div><button id="restart">Restart mission</button></article></div></section></main>
-<script src="../flight-records.js?v=0f82bb7755"></script><script src="docking.js?v=09e4f9e944"></script><script src="circuit.js?v=f5dad811d5"></script><script src="games.js?v=c242f4d139"></script><script src="voyage.js?v=72fcaec04d"></script><script src="platform.js?v=40594a8282"></script></body></html>
+<section class="flight-feature" aria-labelledby="first-flight"><div><h2 id="first-flight">First Flight</h2><p>Rescue the crew, train and launch. Verified event members can claim the Psychonaut NFT on Psy Staging.</p></div><a href="../">Play First Flight ↗</a></section></section>
+<section id="deck-weekly" hidden><section id="voyage" aria-labelledby="voyage-title"></section>
+<a class="flight-invite" href="../"><img src="../psychonaut.png" alt=""><span><strong>First Flight · Psychonaut NFT</strong><span>Weekly patches stay in this browser. The Season One NFT requires a verified event seat.</span></span><b>View NFT mission →</b></a></section>
+<section id="deck-locker" hidden><h2>My locker</h2><p>Records and saved games on this browser.</p><section class="flight-invite" id="locker-nft">
+  <img src="../psychonaut.png" alt="">
+  <span><strong>Psychonaut NFT · Season One</strong><span id="locker-status">Connect Psy Wallet in First Flight to check your seat or collectible.</span></span>
+  <a id="locker-link" href="../#nft">Check NFT status →</a>
+</section>
+<div id="locker-list"></div></section></section>
+<section id="cockpit" hidden><a href="./?view=library">← All games</a><div class="game-layout"><aside><img id="portrait" alt=""><p id="pilot"></p><button id="save-game" aria-pressed="false">Save game</button><label class="switch-label" for="switch-game">Switch game</label><select id="switch-game"></select></aside><article><h1 id="title"></h1><p id="crew-order"></p><p id="leg-info" hidden></p><p id="brief"></p><div id="boardarea"></div><p id="status" role="status"></p><div id="finish" hidden><strong>Mission complete</strong><p id="rescue-result"></p><p id="leg-result" hidden></p><a id="next">Continue rescue →</a> <a href="../">First Flight · NFT mission ↗</a></div><button id="restart">Restart mission</button></article></div></section></main>
+<script src="../season.js?v=2a3ccc820c"></script><script src="../chain.js?v=8917871108"></script><script src="../flight-records.js?v=0f82bb7755"></script><script src="docking.js?v=09e4f9e944"></script><script src="circuit.js?v=f5dad811d5"></script><script src="games.js?v=c242f4d139"></script><script src="voyage.js?v=72fcaec04d"></script><script src="platform.js?v=348cd02b4a"></script></body></html>
