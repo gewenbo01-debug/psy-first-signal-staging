@@ -32,7 +32,7 @@ function applyClaimState(flags) {
   }
   // Only a last-seen hint for the arcade. The claim always reads Staging.
   try {
-    sessionStorage.setItem('psy-flight-last',JSON.stringify({uid:user}));
+    sessionStorage.setItem('psy-flight-last',JSON.stringify({uid:user,event:true}));
   } catch {}
 }
 

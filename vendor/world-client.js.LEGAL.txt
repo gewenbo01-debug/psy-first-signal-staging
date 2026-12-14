@@ -1,0 +1,63 @@
+/*!
+ * Browser bundle third-party notices (MIT)
+ *
+ * @worldcoin/idkit-core 4.6.0 and @worldcoin/idkit-server 1.2.0, Tools for Humanity
+ * https://github.com/worldcoin/idkit
+ * qrcode 1.5.4, Copyright (c) 2011, 2012 Ryan Day and (c) 2009 Kazuhiko Arase
+ * dijkstrajs 1.0.3, Copyright (c) 2008 Wyatt Baldwin, All rights reserved
+ * @stablelib/utf8, Copyright (c) 2016 Dmitry Chestnykh
+ * whatwg-url and tr46, Copyright (c) Sebastian Mayr
+ * punycode, Copyright Mathias Bynens <https://mathiasbynens.be/>
+ * @noble/hashes, @noble/ciphers and @scure/base, Copyright (c) 2022, 2023 Paul Miller
+ * @noble/ciphers, Copyright (c) 2016 Thomas Pornin <pornin@bolet.org>
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+
+Bundled license information:
+
+@worldcoin/idkit-server/dist/index.js:
+  /*! Bundled license information:
+
+  @noble/hashes/esm/utils.js:
+    (*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+
+  @noble/secp256k1/index.js:
+    (*! noble-secp256k1 - MIT License (c) 2019 Paul Miller (paulmillr.com) *)
+  */
+
+@worldcoin/idkit-core/dist/index.js:
+  /*! Bundled license information:
+
+  @noble/hashes/esm/utils.js:
+    (*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+
+  @noble/ciphers/esm/utils.js:
+    (*! noble-ciphers - MIT License (c) 2023 Paul Miller (paulmillr.com) *)
+
+  @scure/base/lib/esm/index.js:
+    (*! scure-base - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+  */
+
+@worldcoin/idkit-core/dist/hashing.js:
+  /*! Bundled license information:
+
+  @noble/hashes/esm/utils.js:
+    (*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+  */

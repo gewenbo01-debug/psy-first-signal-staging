@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Psy Protocol — First Flight · Psychonaut NFT</title>
-  <meta name="description" content="Rescue three pilots and train for launch. Verified event members can request and claim their Season One Psychonaut NFT on Psy Staging.">
+  <meta name="description" content="Rescue three pilots and train for launch. Save your flight without a wallet. Claim your Psychonaut NFT with World ID when available.">
   <link rel="icon" href="psychonaut.png">
   <link rel="canonical" href="https://gewenbo01-debug.github.io/psy-first-signal-staging/">
   <meta property="og:title" content="First Flight · Psychonaut NFT · Psy Space Alliance">
-  <meta property="og:description" content="Rescue three pilots and train for launch. Verified event members can request and claim their Season One Psychonaut NFT on Psy Staging.">
+  <meta property="og:description" content="Rescue three pilots and train for launch. Save your flight without a wallet. Claim your Psychonaut NFT with World ID when available.">
   <meta property="og:image" content="https://gewenbo01-debug.github.io/psy-first-signal-staging/psychonaut.png">
   <link rel="stylesheet" href="style.css?v=edbbf6de4b">
-  <link rel="stylesheet" href="flight.css?v=91fb4768a1">
+  <link rel="stylesheet" href="flight.css?v=1c0930a9d5">
 </head>
 <body class="flight">
 <header>
@@ -24,7 +24,7 @@
 <section id="incoming" class="dispatch" hidden><img id="incoming-art" alt=""><div><small>Incoming mission</small><h2 id="incoming-title"></h2><p id="incoming-status" role="status"></p><div id="visitor-actions" hidden></div><button id="ack">Acknowledge beacon</button> <button id="handback" hidden>Copy signed reply link</button> <a href="#crew">Start my flight ↓</a> <a href="arcade/?view=weekly">Fly the weekly rescue →</a></div></section>
   <div class="flight-intro">
     <h1>First Flight</h1>
-    <p>Bring three pilots home, train with your mentor and launch. Verified event members can then claim a <a href="#nft">Psychonaut NFT</a> on Psy Staging.</p>
+    <p>Bring three pilots home, train with a mentor and launch. Play now and claim your <a href="#nft">Psychonaut NFT</a> later.</p>
   </div>
   <ol class="flight-path" aria-label="First Flight progress">
     <li>Rescue</li><li>Train</li><li>Launch</li><li>NFT</li>
@@ -37,7 +37,7 @@
         <h2 id="chapter" tabindex="-1">Crew rescue</h2>
         <p id="brief">Tap the window with a pilot inside.</p>
         <div id="mentors" hidden></div>
-        <div id="lesson" hidden></div>
+        <button id="guest" hidden>Play without a wallet →</button><div id="lesson" hidden></div>
         <p id="feedback" role="status"></p>
         <fieldset id="assignment" hidden><legend id="assignment-title"></legend><p id="assignment-brief"></p><div id="assignment-options"></div></fieldset><button id="launch" hidden>Launch ↗</button>
         <a href="#nft" id="reward-jump" hidden>Check NFT status ↓</a>
@@ -47,43 +47,40 @@
       <div class="collectible">
         <div class="portrait"><img src="psychonaut.png" alt="Psychonaut in a white space suit"></div>
         <div class="collectible-title">
-          <small>Season 01 · Psy Staging</small>
+          <small>First Flight · Psy Staging</small>
           <h2 id="collectible-name">Psychonaut</h2>
-          <p>First Signal · Account-bound NFT</p>
+          <p>Account-bound NFT</p>
         </div>
       </div>
       <div class="collection-body">
-        <p id="supply">64 event seats · One per verified member</p>
-        <h3 id="reward-title">Your path to the NFT</h3>
-        <p id="reward-copy">Finish your flight and request a seat with Psy Wallet. The organizer checks the event roster before you can claim.</p>
+        <p id="supply">One per verified person · No seat limit</p>
+        <h3 id="reward-title" aria-live="polite">Earn your wings</h3>
+        <p id="reward-copy">Play without a wallet. Your flight is saved on this device.</p>
+        <a id="claim-guide" href="#rules">How to claim later ↓</a>
         <div id="identity">
-          <button class="primary" id="connect">Connect Psy Wallet</button>
+          <button id="connect">Connect Psy Wallet</button>
           <a target="_blank" rel="noopener" href="https://wallet-stg.psy-protocol.xyz/">Get Psy Wallet ↗</a>
-          <p>Choose Staging in Psy Wallet and register. You can check an existing request or NFT here at any time.</p>
         </div>
         <p id="wallet" role="status"></p>
-        <div id="request-panel" hidden>
-          <p>Only members on the event roster can be approved. Signing publishes your Staging ID and rescue route and costs test PSY. A request does not reserve a seat.</p>
-          <button class="primary" id="request-seat">Sign seat request</button>
-        </div>
-        <button id="claim" class="primary" hidden>Claim Psychonaut NFT</button>
+        <button id="claim" class="primary" hidden>Claim NFT</button>
         <button id="claim-recover" hidden>My wallet shows a failed claim</button>
         <button id="check-seat" hidden>Refresh NFT status</button>
-        <button id="request-recover" hidden>My wallet shows a failed request</button>
-        <p id="request-receipt" hidden></p>
         <p id="receipt" hidden></p>
-        <div id="review-info" hidden>
-          <button id="copy-application">Copy request ID</button>
-          <a id="request-event" target="_blank" rel="noopener noreferrer">View request event ↗</a>
-        </div>
-        <a id="community" href="https://discord.gg/PsyProtocol" target="_blank" rel="noopener noreferrer">Ask about the event in Psy Discord ↗</a>
+        <dialog id="verify-dialog" aria-labelledby="verify-title">
+          <h3 id="verify-title">Verify with World ID</h3>
+          <p id="verify-info"></p>
+          <p id="verify-status" role="status">Preparing your code…</p>
+          <img id="verify-qr" hidden alt="Scan with World App to verify your World ID">
+          <a class="primary" id="verify-link" hidden target="_blank" rel="noopener noreferrer">Open World App ↗</a>
+          <button id="verify-cancel">Claim later</button>
+        </dialog>
         <div id="proof" hidden>
           <p id="token-summary"></p>
           <details>
             <summary>On-chain record</summary>
             <p id="token-detail"></p>
             <a id="mint-event" target="_blank" rel="noopener noreferrer">View mint event ↗</a>
-            <a href="mascot.json" target="_blank" rel="noopener">View NFT metadata ↗</a>
+            <a href="wings.json" target="_blank" rel="noopener">View NFT metadata ↗</a>
           </details>
         </div>
         <a class="next-voyage" id="back-arcade" href="arcade/?view=weekly" hidden>Fly the weekly rescue →</a>
@@ -106,10 +103,13 @@
 <p id="beacon-wait" role="status"></p><p id="beacon-record"></p><p id="beacon-status" role="status"></p></details>
   </div>
   <details id="rules"><summary>How do I get the NFT?</summary>
-    <p>Rescue all three pilots, choose a mentor and connect a registered Psy Staging wallet. Pass the lesson, select a mission and launch. Radio training, contract deployment and sharing are optional.</p>
-    <p>If you already have a seat, sign the claim. Otherwise sign a seat request and verify your event membership with the organizer. A request does not reserve a seat. Come back with the same wallet to check approval and claim. Each signature costs test PSY. Use the faucet in Psy Wallet if you need funds.</p>
-    <p>Season One has 64 seats. Each verified member can receive one account-bound collectible on contract <span id="cid"></span>. Weekly flight patches are local achievements. They do not grant NFT eligibility. <a href="mascot.json">View metadata</a></p>
+    <p>Play as a guest. Tap the three pilots, learn one skill and choose a mission. Launch saves the flight in this browser. Keep your browser data until you claim. Sharing, radio and beacon deployment are optional.</p>
+    <p id="availability"></p>
+    <p>To claim, connect a registered Psy Staging wallet, confirm your World ID and approve the transaction in Psy Wallet. The wallet shows the test PSY fee. Use its faucet if needed. A verified person can claim once, with the same wallet even after a cancelled signature.</p>
+    <p>World ID 4.0 Proof of Human requires a one-time visit to an <a href="https://world.org/find-orb" target="_blank" rel="noopener noreferrer">Orb location ↗</a> for iris verification. The game receives a proof, not your iris images. The verifier stores a pseudonymous identifier linked to your Psy ID. This binding is permanent once verified. Your ID and flight choices are public on Staging.</p>
+    <p>First Flight has no supply limit. Its NFT cannot be transferred. <a href="wings.json">View metadata</a> <span id="cid"></span></p>
+    <p>Already have a First Signal event seat or request? <a href="event.html#nft">Open the separate event edition →</a></p>
   </details>
   <details id="journal"><summary>Flight log</summary><p>This browser saves your last 30 missions. Open the log to check for replies. The temporary mailbox on ntfy.sh keeps them for about 12 hours. After that, open a signed reply link from your friend to log it. Friends can reply without a wallet. Replies do not affect NFT eligibility.</p><button id="refresh-log">Check for replies</button><span id="log-status" role="status"></span><ul id="log-list"></ul></details>
 </main>
-<script src="season.js?v=2a3ccc820c"></script><script src="radio-id.js?v=0db0aa9653"></script><script src="signal-sign.js?v=e7ccd764de"></script><script src="flight-records.js?v=0f82bb7755"></script><script src="missions.js?v=6dd21045b1"></script><script src="chain.js?v=8917871108"></script><script src="collection.js?v=2f225411dd"></script><script src="play.js?v=51165ce238"></script><script src="radio.js?v=48abe4b9b0"></script><script src="beacon.js?v=40aed33606"></script></body></html>
+<script src="flight-config.js?v=0270e53bf4"></script><script src="season.js?v=fb02a4db7b"></script><script src="radio-id.js?v=0db0aa9653"></script><script src="signal-sign.js?v=e7ccd764de"></script><script src="flight-records.js?v=0f82bb7755"></script><script src="missions.js?v=6dd21045b1"></script><script src="chain.js?v=dd4e92f825"></script><script src="wings.js?v=94b58f7554"></script><script src="play.js?v=22fd15b3af"></script><script src="radio.js?v=48abe4b9b0"></script><script src="beacon.js?v=40aed33606"></script></body></html>

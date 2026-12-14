@@ -21,13 +21,14 @@ async function readFields(host, checkpoint, uid, contract, leaf) {
 }
 
 async function issuedSeats(cp) {
-  const [issued] = await readFields(realm(0), cp, seatIssuer, CONTRACT_ID, supplyLeaf);
+  const [issued] = await readFields(realm(0), cp, seatIssuer, EVENT_CONTRACT, supplyLeaf);
   if (issued > BigInt(SEASON_CAPACITY)) throw Error('Could not verify the season capacity.');
   return Number(issued);
 }
 
-async function state(uid) {
+async function state(uid, event=eventEdition) {
   if (!Number.isSafeInteger(uid) || uid <= 0 || uid >= 16777216) throw Error('Invalid Season One wallet ID.');
+  if (!event && !flightEnabled) return [false,false,{}];
   const [cp,hosts] = await Promise.all([
     rpc(coordinator,'get_latest_checkpoint_id',[]),
     Promise.all([0,1].map(n => rpc(realm(n),'check_user_id_in_realm',[uid])))
@@ -35,9 +36,24 @@ async function state(uid) {
   const n = hosts.indexOf(true);
   if (n < 0) throw Error('This wallet is outside the supported Staging realms.');
   const host = realm(n);
+  if (!Number.isSafeInteger(cp) || cp <= 0) throw Error('Check Psy Staging again.');
+  if (!event) {
+    const [balance,teacher,mission,at] = await readFields(host,cp,uid,FLIGHT_CONTRACT,0);
+    if (balance > 1n || teacher > 2n || mission > 1n || at > BigInt(cp)) {
+      throw Error('Unexpected NFT record. Check Psy Staging again.');
+    }
+    const details={cp,mentor:Number(teacher),mission:Number(mission),at:Number(at)};
+    if (balance===1n) {
+      try {
+        const token=await readFields(host,cp,uid,FLIGHT_CONTRACT,1);
+        details.token=token.slice().reverse().map(x=>x.toString(16).padStart(16,'0')).join('');
+      } catch { /* A failed detail read must not trigger a duplicate mint. */ }
+    }
+    return [true,balance===1n,details];
+  }
   const [invites,head,issued,request] = await Promise.all([
-    readFields(realm(0),cp,seatIssuer,CONTRACT_ID,Math.floor(uid/4)),
-    readFields(host,cp,uid,CONTRACT_ID,supplyLeaf),
+    readFields(realm(0),cp,seatIssuer,EVENT_CONTRACT,Math.floor(uid/4)),
+    readFields(host,cp,uid,EVENT_CONTRACT,supplyLeaf),
     issuedSeats(cp),
     readFields(host,cp,uid,APPLICATION_ID,0)
   ]);
@@ -51,7 +67,7 @@ async function state(uid) {
     // Ownership is in the balance slot. An unavailable token detail must never
     // cause a second claim prompt for an existing owner.
     try {
-      const tail = await readFields(host,cp,uid,CONTRACT_ID,supplyLeaf+1);
+      const tail = await readFields(host,cp,uid,EVENT_CONTRACT,supplyLeaf+1);
       details.token = [...head.slice(2),...tail.slice(0,2)].map(word => word.toString(16).padStart(16,'0')).join('');
     } catch { /* Refresh NFT status can retry the token lookup. */ }
   }

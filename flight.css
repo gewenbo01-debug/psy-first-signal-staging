@@ -108,3 +108,19 @@ header a:last-child{margin-left:1.8rem}
 @media(prefers-reduced-motion:reduce){
   #nft[data-stage="owned"] .portrait img{animation:none}
 }
+#verify-dialog{color:var(--ink);border:1px solid var(--line);padding:clamp(18px,4vw,32px);max-width:min(420px,90vw);text-align:center}
+#verify-dialog::backdrop{background:#1127539e}
+#verify-dialog h3{margin:0 0 12px}
+#verify-dialog p{margin:8px 0}
+#verify-qr{display:block;width:min(100%,240px);margin:auto}
+#verify-link{display:inline-block;text-decoration:none}
+#verify-dialog button{margin:12px 4px}
+#nft[data-stage="saved"] .collectible{background:linear-gradient(115deg,#bee4f7,#dff6e7)}
+#nft[data-stage="saved"] #supply{color:#115b46}
+#availability{font-weight:600}
+
+#guest{background:var(--ink);color:#fff;padding:12px 18px;margin:12px 0 0}
+#claim-guide{display:block;font-size:14px}
+#identity #connect.primary{font-size:16px}
+#nft #verify-dialog a{margin-left:0}
+#supply{overflow-wrap:anywhere}

@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
-let mentor=null,trained=false,airborne=false;
+let mentor=null,trained=false,airborne=false,guest=false;
+const rescueKey=eventEdition?'psy-flight-rescue':'psy-first-flight-rescue';
 let start, catches, account, user, eligible=false, owned=false, busy=false, radioSigning=false, generation=0;
 let pilotProgress={}, announcedAccount=null;
 const crew=[
@@ -42,7 +43,7 @@ function render(){
 }
 let payloadChoice=null;
 function clearPilotView(){
- trained=false;airborne=false;payloadChoice=null;flightTask=null;
+ guest=false;trained=false;airborne=false;payloadChoice=null;flightTask=null;
  window.clearRadio?.();
  $('copy-task').textContent='Copy mission link';
  $('feedback').textContent='';
@@ -51,10 +52,10 @@ function reset(){
  pilotProgress={};clearPilotView();mentor=null;
  start=Math.floor(Math.random()*3);catches=[];saveRescue();render()
 }
-function saveRescue(){try{sessionStorage.setItem('psy-flight-rescue',JSON.stringify({start,catches,mentor,pilots:pilotProgress}))}catch{}}
+function saveRescue(){try{sessionStorage.setItem(rescueKey,JSON.stringify({start,catches,mentor,guest,pilots:pilotProgress}))}catch{}}
 function savePilotProgress(){
- if(!user||!trained)return;
- pilotProgress[user]={trained:true,choice:payloadChoice,flight:flightTask,signal:cachedRadio?.uid===user?cachedRadio.signal:null};
+ if((!user&&!guest)||!trained)return;
+ pilotProgress[user||'guest']={trained:true,choice:payloadChoice,flight:flightTask,signal:user&&cachedRadio?.uid===user?cachedRadio.signal:null};
  saveRescue();
 }
 function restorePilotProgress(uid){
@@ -78,12 +79,13 @@ const courses=[
  {role:'Radio operator',title:'Answer Mission Control',story:'Mission Control calls, “Echo, are you in position?” Choose your reply.',choices:['Stay silent','Send a distress call','Echo, in position'],answer:2}
 ];
 function academy(){
- const rescued=catches.length===3, chosen=mentor!==null, identified=Boolean(user);
+ const rescued=catches.length===3, chosen=mentor!==null, identified=Boolean(user)||guest;
+ if(!eventEdition){$('guest').hidden=!rescued||!chosen||identified;$('guest').disabled=walletBusy()}
  document.body.classList.toggle('launched',airborne);
  $('mentors').hidden=!rescued||chosen;
  $('rescue').classList.toggle('rescued',rescued);
  $('lesson').hidden=!rescued||!chosen||!identified||trained;
- $('radio').hidden=!rescued||!identified||!trained||airborne;
+ $('radio').hidden=!rescued||!user||!trained||airborne;
  $('destination').textContent=airborne?'Flight destination · '+world(flightTask.week):'This week’s destination · '+world(weekNumber());
  $('assignment').hidden=!rescued||!identified||!trained||airborne;
  if(!$('assignment').hidden){
@@ -95,7 +97,7 @@ function academy(){
      button.onclick=()=>{payloadChoice=i;savePilotProgress();render();$('launch').focus()};return button
    }));
  }
- $('beacon').hidden=!rescued||!identified||!trained||airborne;
+ $('beacon').hidden=!rescued||!user||!trained||airborne;
  window.renderBeacon?.();
  $('launch').disabled=walletBusy()||payloadChoice===null;
  $('launch').hidden=!rescued||!identified||!trained||airborne;
@@ -119,11 +121,14 @@ function academy(){
    return;
  }
  const course=courses[mentor];
- $('chapter').textContent=!chosen?'Choose your mentor':!identified?'Get your Alliance ID':!trained?course.title:!airborne?'Cleared for launch':'Welcome to orbit, astronaut!';
- $('brief').textContent=!chosen?'Each mentor teaches one flight skill. Pick the one you want to learn.':!identified?crew[mentor].name+' has accepted you as a cadet.':!trained?crew[mentor].name+': '+course.story:!airborne?'Mission Control has cleared you for takeoff. Choose your mission, then launch when ready.':'Alliance astronaut '+user+' · Mentor: '+crew[mentor].name+'. '+(owned?'Your wallet holds the Season One Psychonaut NFT.':eligible?'Claim your NFT in the Psychonaut panel.':'Your flight is recorded. Check your NFT status for the next step.');
+ $('chapter').textContent=!chosen?'Choose your mentor':!identified?(eventEdition?'Get your Alliance ID':'Ready for training?'):!trained?course.title:!airborne?'Cleared for launch':'Welcome to orbit, astronaut!';
+ $('brief').textContent=!chosen?'Each mentor teaches one flight skill. Pick the one you want to learn.':!identified?crew[mentor].name+' has accepted you as a cadet.'+(eventEdition?'':' Start now or connect Psy Wallet for the optional radio and beacon labs.'):!trained?crew[mentor].name+': '+course.story:!airborne?'Mission Control has cleared you for takeoff. Choose your mission, then launch when ready.':'Alliance astronaut '+user+' · Mentor: '+crew[mentor].name+'. '+(owned?'Your wallet holds the Season One Psychonaut NFT.':eligible?'Claim your NFT in the Psychonaut panel.':'Your flight is recorded. Check your NFT status for the next step.');
+ if(!eventEdition && airborne){
+   $('brief').textContent=crew[mentor].name+' guided you to '+world(flightTask.week)+'. Your mission for the next pilot is “'+jobs[mentor].options[flightTask.choice]+'”.';
+ }
  if(!chosen){$('mentors').replaceChildren(...crew.map((member,i)=>{
    const btn=document.createElement('button'),img=document.createElement('img');img.src=member.image;img.alt='';btn.append(img,member.name+' · '+courses[i].role);
-   btn.onclick=()=>{mentor=i;saveRescue();render();if(!user)$('connect').focus();else $('chapter').focus()};return btn
+   btn.onclick=()=>{mentor=i;saveRescue();render();if(!user)$(eventEdition?'connect':'guest').focus();else $('chapter').focus()};return btn
  }))}
  if(!$('lesson').hidden){$('lesson').replaceChildren(...course.choices.map((choice,i)=>{
    const btn=document.createElement('button');btn.textContent=choice;btn.onclick=()=>{
@@ -131,7 +136,19 @@ function academy(){
    };return btn
  }))}
 }
-$('launch').onclick=()=>{try{flightTask=createMission(mentor,cachedRadio?.uid===user?cachedRadio.signal:null,payloadChoice)}catch{ $('feedback').textContent='Allow local storage so this browser can save your mission.';return}airborne=true;savePilotProgress();$('feedback').textContent='Liftoff! Your mission is in the flight log.';render();$('nft').focus()};
+if(!eventEdition)$('guest').onclick=()=>{guest=true;saveRescue();render();$('lesson').querySelector('button').focus()};
+$('launch').onclick=()=>{
+ if(!trained||airborne||walletBusy()||(!user&&!guest)||payloadChoice===null)return;
+ try{
+   flightTask=createMission(mentor,user&&cachedRadio?.uid===user?cachedRadio.signal:null,payloadChoice);
+   if(!eventEdition)saveWings();
+ }catch{
+   $('feedback').textContent='Allow local storage so this browser can save your mission.';return;
+ }
+ airborne=true;savePilotProgress();
+ $('feedback').textContent=eventEdition?'Liftoff! Your mission is in the flight log.':'';
+ render();$('nft').focus();
+};
 async function network(){
  const cfg=await window.psy.request({method:'psy_getNetworkConfig'});
  if(!cfg.coordinator_configs?.some(c=>[].concat(c.rpc_url).some(url=>new URL(url).origin===coordinator)))throw Error('Switch Psy Wallet to Staging and reconnect.');
@@ -171,6 +188,7 @@ function clearAccount(accounts){
  $('receipt').hidden=true;$('wallet').textContent='Connect your wallet to check your status.';render()
 }
 async function connect(){
+ const fromGuest=guest;
  clearAccount();busy=true;render();
  let current=generation;
  try{
@@ -183,12 +201,20 @@ async function connect(){
  const flags=await state(uid);if(current!==generation)throw Error('Your account changed. Reconnect to continue.');
  await checkSelectedWallet(address);
  if(current!==generation)return;
- account=address;user=uid;applyClaimState(flags);restorePilotProgress(uid);
+ account=address;user=uid;applyClaimState(flags);
+ if(fromGuest && !pilotProgress[uid] && pilotProgress.guest){
+   pilotProgress[uid]=pilotProgress.guest;delete pilotProgress.guest;
+ }
+ restorePilotProgress(uid);saveRescue();
  $('wallet').textContent=checkInText();
  restoreClaim();
- watchRequest();
+ if(eventEdition)watchRequest();
  }catch(e){if(current===generation)$('wallet').textContent=e.message}finally{
-   busy=false;render();
+   busy=false;
+   if(!user && fromGuest && current===generation){
+     guest=true;restorePilotProgress('guest');
+   }
+   render();
    if(user&&mentor!==null&&!trained&&!owned&&!hasApplication()&&!pendingClaim())$('chapter').focus();
  }
 }
@@ -299,21 +325,42 @@ async function claim(){
  try{
    if(record){await watchClaim(record,true);return}
    if(!eligible||!claimRescueInputs()||signingClaims.has(uid))return;
-   $('wallet').textContent='Checking your wallet, seat and NFT ownership…';
+   $('wallet').textContent='Checking your wallet and NFT ownership…';
    const id=await walletUserId(address);
    if(!current()||id!==uid)throw Error('Reconnect your current account.');
    const flags=await state(uid);
    if(!current())return;
    applyClaimState(flags);
    if(owned){showClaimOwnership(uid);return}
-   if(!eligible)throw Error('Your seat is not confirmed. Check your seat before claiming.');
+   if(!eligible)throw Error(eventEdition?'Your seat is not confirmed. Check your seat before claiming.':'NFT claims are not open yet.');
    await checkSelectedWallet(address);
    if(!current())return;
-   const inputs=claimRescueInputs();
+   let inputs=claimRescueInputs();
    if(!inputs)throw Error('Could not verify your rescue. Refresh NFT status before claiming.');
    await withClaimLock(uid,async()=>{
      if(!current())return;
      if(claimRecord(uid)){restoreClaim();return}
+     if(!eventEdition){
+       const [pilot,start,first,second,third,mentor,answer,mission]=inputs;
+       const flight={cid:CONTRACT_ID,uid:pilot,start,first,second,third,mentor,answer,mission};
+       $('wallet').textContent='Confirm your World ID to claim. Your flight is saved.';
+       const approval=await authorizeFlight(flight);
+       if(!current())return;
+       // World App can keep focus for minutes. Re-read both network and owner.
+       const [fresh,active]=await Promise.all([state(uid),walletUserId(address)]);
+       if(!current())return;
+       if(active!==uid)throw Error('Reconnect your original wallet.');
+       applyClaimState(fresh);
+       if(owned){showClaimOwnership(uid);return}
+       if(!eligible || !validApproval(approval,collection.cp))throw Error('Verification expired. Retry with this wallet.');
+       await checkSelectedWallet(address);
+       if(!current()||claimRecord(uid))return;
+       inputs=[...inputs,approval.deadline,...approval.signature];
+       // Preserve the verified route if the player declines the wallet popup.
+       const {cid,uid:boundUid,...route}=flight;
+       localStorage.setItem(flightKey(boundUid),JSON.stringify(route));
+       if(JSON.stringify(savedFlight(null))===JSON.stringify(route))localStorage.removeItem(flightKey(null));
+     }
      const key=claimKey(uid);
      try{localStorage.setItem(key,awaitingWallet)}
      catch{throw Error('Allow site storage to save your claim before signing.')}
@@ -365,7 +412,7 @@ $('cid').textContent=CONTRACT_ID;$('reset').onclick=reset;$('connect').onclick=c
 function bind(){window.psy?.on?.('accountsChanged',clearAccount);window.psy?.on?.('chainChanged',clearAccount)}
 if(window.psy)bind();else window.addEventListener('psy#initialized',bind,{once:true});
 try{
- const saved=JSON.parse(sessionStorage.getItem('psy-flight-rescue'));
+ const saved=JSON.parse(sessionStorage.getItem(rescueKey));
  if(!saved||![0,1,2].includes(saved.start)||!Array.isArray(saved.catches)||saved.catches.length>3||!saved.catches.every((v,i)=>v===(saved.start+[0,2,1][i])%3))throw Error();
  start=saved.start;catches=saved.catches;mentor=[0,1,2].includes(saved.mentor)&&catches.length===3?saved.mentor:null;
  if(saved.pilots&&typeof saved.pilots==='object'&&!Array.isArray(saved.pilots))pilotProgress=saved.pilots;

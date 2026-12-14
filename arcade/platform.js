@@ -72,20 +72,39 @@ function drawDaily(){
 }
 async function readLockerNFT(){
   const card=$('locker-nft'), status=$('locker-status'), link=$('locker-link');
-  let uid;
-  try { uid=JSON.parse(sessionStorage.getItem('psy-flight-last'))?.uid; } catch {return}
+  let uid,event=false;
+  try {
+    const last=JSON.parse(sessionStorage.getItem('psy-flight-last'));
+    uid=last?.uid;
+    event=last?.event===true;
+    const saved=localStorage.getItem('psy-wings/1/'+(uid||'guest'));
+    const otherSaved=!uid && Object.keys(localStorage).some(key=>/^psy-wings\/1\/\d+$/.test(key));
+    if(!event && !saved && otherSaved)status.textContent='Flight saved. Reconnect your original wallet in First Flight to resume.';
+    if (!event && saved) {
+      status.textContent='Flight saved on this device. Return to First Flight to check your claim.';
+      link.textContent='View flight →';
+    }
+    if(!event && !flightEnabled)return;
+  } catch {return}
+  card.querySelector('strong').textContent='Psychonaut NFT · '+(event?'First Signal event':'First Flight');
   if(!Number.isSafeInteger(uid) || uid<1)return;
   status.textContent='Checking pilot '+uid+' on Psy Staging…';
   card.dataset.status='checking';
-  link.href='../#nft';
+  link.href=event?'../event.html#nft':'../#nft';
   link.textContent='Open First Flight →';
   try{
-    const [approved,held,details]=await state(uid);
+    const [approved,held,details]=await state(uid,event);
     if(held){
       card.dataset.status='owned';
       status.textContent='Pilot '+uid+' · Owned on Psy Staging · Checkpoint '+details.cp;
       link.textContent='Fly the weekly rescue →';
       link.href='./?view=weekly';
+    }else if(!event){
+      card.dataset.status='available';
+      const saved=localStorage.getItem('psy-wings/1/'+uid);
+      status.textContent='Pilot '+uid+(saved?' · Flight saved. Claim when you have World ID.':' · Complete First Flight to earn your NFT.');
+      link.textContent=saved?'Resume claim →':'Start First Flight →';
+      link.href=saved?'../#nft':'../';
     }else if(approved){
       status.textContent='Pilot '+uid+' · Seat confirmed. Return to First Flight with that wallet to claim.';
       link.textContent='Go to claim →';
@@ -93,7 +112,7 @@ async function readLockerNFT(){
       status.textContent='Request '+APPLICATION_ID+' / '+uid+' · '+(details.issued===SEASON_CAPACITY?'All event seats assigned.':'Waiting for event verification.');
     }else{
       status.textContent='Pilot '+uid+' · Launch in First Flight to request a verified event seat.';
-      link.href='../';
+      link.href='../event.html';
     }
   }catch{
     status.textContent='Staging is unavailable. Reconnect in First Flight to check your NFT.';
