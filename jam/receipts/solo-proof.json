@@ -1,0 +1,46 @@
+{
+  "network": "Psy Staging",
+  "contract_id": 1579,
+  "owner": 994800,
+  "deployment": {
+    "hash": "38cd449f01b6c9b817d2eea5b30dea787b1b83652713361dd821501a7d6a1adb",
+    "checkpoint": 413585,
+    "status": "included",
+    "receipt": "https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/38cd449f01b6c9b817d2eea5b30dea787b1b83652713361dd821501a7d6a1adb"
+  },
+  "artifact_sha256": "b4afebccab5b54ae83231329b53fe168312cb2d2e0b9d622557a742f853a194e",
+  "read_checkpoint": 413625,
+  "methods": [
+    {
+      "method_id": 2127440940,
+      "num_inputs": 22,
+      "num_outputs": 0,
+      "vm_type": 1,
+      "name": "open_session",
+      "code_sha256": "965eb4a1fd562df964bdd56a7ad96f8c053692ef60e5eaf83365768aa74c0016"
+    },
+    {
+      "method_id": 142181694,
+      "num_inputs": 26,
+      "num_outputs": 0,
+      "vm_type": 1,
+      "name": "settle",
+      "code_sha256": "1e3fc09c123fdae169333b9f9ed5bd815119ddbcc1beb0294a394e8740cc0aea"
+    }
+  ],
+  "opening": {
+    "method": "open_session",
+    "hash": "b6a151e42aef8077647072d6d4e7317360d932f995029cc98432e6cec4d689b8",
+    "checkpoint": 414633,
+    "status": "confirmed"
+  },
+  "settlement": {
+    "method": "settle",
+    "hash": "9c9c0d7d8264f6f9efa7d962eb6f37d22d55c8eff1b52ae59af22c297c04a5c2",
+    "checkpoint": 414648,
+    "status": "confirmed"
+  },
+  "round": 1,
+  "packed_moves": 18065,
+  "score": 8
+}

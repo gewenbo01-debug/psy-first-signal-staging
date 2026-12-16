@@ -14,11 +14,13 @@ function sources() {
   const names = [
     'index.html', 'style.css', 'GAME_JAM.md', 'package.json', 'package-lock.json',
     'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/sky-flight.jpg', 'src/poseidon.LICENSE.txt',
-    'contract/main.psy.rs', 'tests/contract.py', 'tests/browser.py', 'scripts/simulate.py', 'tools/deploy.html',
+    'duo-contract/main.psy.rs', 'duo-contract/test_contract.py', 'duo-contract/vectors.json',
+    ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'duo-contract/build/' + name),
+    'tests/duo-browser.py', 'tests/duo-provider.py', 'contract/main.psy.rs', 'tests/contract.py', 'tests/browser.py', 'scripts/simulate.py', 'tools/deploy.html',
     ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']
       .map(name => 'contract/build/' + name),
   ];
-  for (const name of ['contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json']) {
+  for (const name of ['contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json', 'receipts/duo.json', 'receipts/duo-proof.json', 'receipts/solo-staging.json', 'receipts/solo-proof.json']) {
     if (existsSync(join(root, name))) names.push(name);
   }
   for (const [dir, suffix] of [['src', '.js'], ['tests', '.test.js'], ['scripts', '.mjs']]) {
@@ -95,6 +97,9 @@ function guide(markdown) {
   const article = marked.parse(markdown, { renderer, gfm:true }).replace(
     '<h2 id="verify-a-practice-replay-and-live-code">Verify a practice replay and live code</h2>',
     heading => heading + '<div class="audit"><button class="zip" id="verify-sample">Verify replay and live code</button><p id="verification" role="status">Read-only. No wallet required.</p></div>'
+  ).replace(
+    '<h2 id="verify-the-co-signed-flight">Verify the co-signed flight</h2>',
+    heading => heading + '<div class="audit"><button class="zip" id="verify-duo">Verify both pilots on Staging</button><p id="duo-check" role="status">Read-only. No wallet required.</p></div>'
   );
   const links = sections.join('\n');
   return `<!doctype html>

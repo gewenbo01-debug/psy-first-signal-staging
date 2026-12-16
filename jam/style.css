@@ -160,3 +160,59 @@ dialog a{color:#185ac6}
 
 #networkNote{font:500 13px/1.5 var(--mono);color:#ffe1b9;border-left:2px solid #ffb370;padding-left:12px;text-align:left}
 #networkNote a{display:inline;text-decoration:underline;text-underline-offset:3px}
+#startHint{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#online{min-height:31px;font-weight:500;gap:5px;border-bottom:1px solid #ffffff69}
+#online:hover{border-color:white}
+#online svg{width:15px;height:15px}
+#duo svg{width:23px;height:23px}
+#team{width:min(485px,46%);padding:25px 31px;scrollbar-width:thin}
+#team h2{font-size:clamp(36px,3.5vw,52px);margin:5px 0 16px;outline:0;word-spacing:.09em}
+.team-header,.fieldRow,#match,.splitMeta{display:flex;align-items:center;justify-content:space-between}
+#duoExit{width:34px;height:34px;font-size:28px;font-weight:400;margin-right:-6px}
+#teamStrip{margin:12px 0 20px}
+.splitMeta{font:500 12px var(--mono);letter-spacing:.04em;display:grid;grid-template-columns:1fr 1fr auto;color:#c5ddff}
+.splitMeta span:first-child{color:#97fff2}
+.splitMeta span:nth-child(2){color:#ffd399;padding-left:10px}
+#duoGates{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:7px}
+#duoGates span{display:grid;place-items:center;border:1px solid #8ffff663;background:#13769242;color:#adfff6;font:500 14px var(--mono);height:35px;border-radius:5px}
+#duoGates span:nth-child(n+5){color:#ffe2b6;background:#89483450;border-color:#ffc69073}
+#duoGates span.hit{color:#003053;background:#7efde4}
+#duoGates span.hit:nth-child(n+5){background:#ffcc83;color:#341034}
+#duoGates span.miss{background:#481e52;color:#ffa3b6;border-color:#ff6996}
+#duoScore{font:600 16px Space,Arial,sans-serif}
+#team p{font-size:16px;line-height:1.45;letter-spacing:-.018em;margin:14px 0}
+#team #duoNotice{font:500 13px/1.5 var(--mono);color:#b3fff1;overflow-wrap:anywhere}
+#team #duoNotice.error{color:#ffd4c2}
+#team label,#match span{display:block;font:500 12px/1.5 var(--mono);color:#d5e8ff}
+#match{padding:10px 13px;background:#ffffff13;border:1px solid #a5c5ff5c;border-radius:9px;margin:10px 0}
+#matchCode{font:500 20px var(--mono);letter-spacing:.06em;color:#9bffed}
+#inbox,#outbox{margin-top:14px;text-align:left}
+.fieldRow{gap:8px;margin-top:5px}
+.fieldRow button{border:1px solid #ffffff7a;color:white;border-radius:9px;padding:0 15px;height:44px;min-width:92px;font-size:15px}
+.fieldRow button:hover{background:#d9f9ff26}
+.fieldRow input{flex:1;min-width:0;width:100%;border:1px solid #b4d2ff77;color:#fff;background:#041f5c85;border-radius:9px;height:44px;font:500 14px var(--mono);padding:0 11px}
+.fieldRow input::placeholder{color:#acc3ea}
+.teamButtons{margin-top:18px;gap:9px}
+.teamButtons:empty{display:none}
+.teamButtons button{height:50px;font-size:16px;padding:0 19px;gap:13px}
+.teamLinks{gap:3px 17px}
+.teamLinks .text{font-size:14px;text-align:left;margin:10px 0 0}
+@media(max-aspect-ratio:1/1),(max-width:740px){
+ #team{width:min(92%,460px);max-width:none;padding:19px 21px}
+ #startHint{justify-content:center;gap:6px}
+ .splitMeta{text-align:left}
+ #team p{font-size:15px}
+ #team .actions{justify-content:center}
+ #team h2{font-size:36px}
+ .teamButtons button{font-size:15px;padding:0 15px;gap:8px}
+ .fieldRow input{font-size:16px}
+ #team label{font-size:11px}
+}
+@media(max-height:600px) and (min-aspect-ratio:3/2){
+ #team{width:min(94%,480px);max-width:none;padding:12px 20px}
+ #team h2{font-size:31px;margin-bottom:9px}
+ #team p{font-size:14px;margin:7px 0}
+ #teamStrip{margin-bottom:9px}
+ .teamButtons button{height:40px}
+ #startHint{justify-content:flex-start}
+}

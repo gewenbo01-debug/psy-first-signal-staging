@@ -220,7 +220,7 @@ export function createWorld(canvas){
    transparent:true,depthWrite:false}),scene);
  shadow.rotation.x=-Math.PI/2;
  let w=0,h=0,menu=1,elapsed=0;
- return function draw({dt,travel,position,turn,course,active,hit,gateIndex,speed=0,reduced=false}){
+ return function draw({dt,travel,position,turn,course,active,hit,gateIndex,firstGate=0,speed=0,reduced=false}){
    const width=canvas.clientWidth,heightPx=canvas.clientHeight;
    if(width!==w||heightPx!==h){
      w=width;h=heightPx;
@@ -252,7 +252,7 @@ export function createWorld(canvas){
    shadow.position.set(x,.028,.5);
    for(let i=0;i<8;i++){
      const g=gates[i],dist=active?(i+1-travel)*gap:13+i*gap;
-     g.visible=dist>-3.8&&dist<150;
+     g.visible=i>=firstGate&&dist>-3.8&&dist<150;
      if(!g.visible)continue;
      g.position.set((laneAt(course,i)-1)*dx,height+.37*menu,-dist);
      const passed=i<gateIndex;

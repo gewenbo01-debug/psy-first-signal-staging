@@ -48,3 +48,31 @@ button?.addEventListener('click', async () => {
   catch (error) { message.textContent = error.message; }
   finally { button.disabled = false; }
 });
+
+import { verifyDuo, transcriptHash } from './duo.js';
+import { verifySettledAt } from './duo-chain.js';
+
+const duoButton = document.getElementById('verify-duo');
+const duoMessage = document.getElementById('duo-check');
+duoButton?.addEventListener('click', async () => {
+  duoButton.disabled = true;
+  duoMessage.textContent = 'Checking the handoff and both pilots’ signatures…';
+  try {
+    const [flight, proof] = await Promise.all([sample('duo.json'), sample('duo-proof.json')]);
+    if (!verifyDuo(flight) || transcriptHash(flight) !== proof.transcript_sha256) {
+      throw Error('The two-pilot replay failed local verification.');
+    }
+    const {cid, uid, round} = flight.handoff.context;
+    if (cid !== 1580 || uid !== 994800 || round !== 1 || proof.contract_id !== cid ||
+        proof.owner !== uid || proof.settlement.status !== 'confirmed') throw Error('Unexpected reference flight.');
+    duoMessage.textContent = 'Both signatures verified locally. Reading five contract leaves on Staging…';
+    const result = await verifySettledAt(flight, proof.settlement.checkpoint);
+    const code = transcriptHash(flight).slice(0,10).toUpperCase().replace(/^(.{5})/,'$1 ');
+    duoMessage.textContent = 'Both pilots verified · ' + result.hits + '/8 · ' + code +
+      ' · Contract ' + cid + ', round ' + round + ' settled at checkpoint ' + result.cp + '.';
+  } catch (error) {
+    duoMessage.textContent = error.message;
+  } finally {
+    duoButton.disabled = false;
+  }
+});

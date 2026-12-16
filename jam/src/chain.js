@@ -104,7 +104,7 @@ function decodeLeaf(hex, isRouteKey) {
   if (typeof hex !== 'string' || !/^[0-9a-f]{64}$/i.test(hex)) throw Error('Invalid Staging leaf.');
   return hex.match(/.{16}/g).reverse().map(word => {
     const value = BigInt('0x' + word);
-    // Slot 24 onward uses full Goldilocks field elements, never JS numbers.
+    // Route keys use full Goldilocks field elements, never JS numbers.
     if (isRouteKey) {
       if (value >= 0xffffffff00000001n) throw Error('Invalid Staging route key.');
       return value.toString();
@@ -114,17 +114,23 @@ function decodeLeaf(hex, isRouteKey) {
   });
 }
 
-export async function readRun(cid, uid) {
+export async function readLeaves(cid, uid, count, firstKeyLeaf, checkpoint) {
   if (!Number.isSafeInteger(cid) || cid <= 0 || !validUid(uid)) throw Error('Invalid contract or pilot ID.');
-  const [cp, ...hosts] = await Promise.all([
+  const [latest, ...hosts] = await Promise.all([
     rpc(coordinator, 'get_latest_checkpoint_id', []),
     ...realms.map(host => rpc(host, 'check_user_id_in_realm', [uid])),
   ]);
-  if (!Number.isSafeInteger(cp) || cp <= 0) throw Error('Invalid Staging checkpoint.');
+  const cp = checkpoint ?? latest;
+  if (!Number.isSafeInteger(latest) || !Number.isSafeInteger(cp) || cp <= 0 || cp > latest) throw Error('Invalid Staging checkpoint.');
   if (hosts.filter(value => value === true).length !== 1) throw Error('Could not locate this Staging pilot.');
   const host = realms[hosts.indexOf(true)];
-  const leaves = await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async i =>
-    decodeLeaf(await rpc(host, 'get_user_contract_state_tree_leaf_hash', [cp, uid, cid, i]), i === 6)));
+  const leaves = await Promise.all(Array.from({ length: count }, async (_, i) =>
+    decodeLeaf(await rpc(host, 'get_user_contract_state_tree_leaf_hash', [cp, uid, cid, i]), i >= firstKeyLeaf)));
+  return { cp, leaves };
+}
+
+export async function readRun(cid, uid) {
+  const { cp, leaves } = await readLeaves(cid, uid, 7, 6);
   const routeKey = leaves[6];
   const fields = leaves.slice(0, 6).flat();
   const [round, course, deadline, status, moves, hits, best, finished, ...publicKey] = fields;
@@ -159,10 +165,16 @@ function pending(hash, message = 'Confirmation pending. Check Psy Wallet activit
 // A marker survives a reload while the wallet is proving. Store only public
 // identifiers and an optional transaction hash, never session secrets.
 const attempts = new Map();
+const pilotLock = (cid, uid) => `sky-relay:stg:${cid}:${uid}`;
 function load(key) {
   if (attempts.has(key)) return attempts.get(key);
   try { return JSON.parse(window.localStorage.getItem(key)); }
   catch { return null; }
+}
+
+function checkAttempt(cid, uid, method, id) {
+  const attempt = load(pilotLock(cid, uid) + ':' + method);
+  if (attempt?.id === id) throw pending(txHash(attempt.hash));
 }
 
 function save(key, record) {
@@ -221,15 +233,15 @@ async function send(wallet, address, call, key, id) {
 
 // The plan checks the current round, then either returns its confirmed result
 // or describes one wallet call and the exact state change to wait for.
-function transact(cid, { uid, address }, method, id, plan, report = () => {}) {
-  const lock = `sky-relay:stg:${cid}:${uid}`;
+export function transact(cid, { uid, address }, method, id, plan, report = () => {}, read = readRun) {
+  const lock = pilotLock(cid, uid);
   const key = lock + ':' + method;
   return exclusive(lock, async () => {
     report('Checking the round on Psy Staging…');
     const previous = load(key);
     const known = previous?.id === id;
     let hash = known ? txHash(previous.hash) : null;
-    const before = await readRun(cid, uid).catch(error => {
+    const before = await read(cid, uid).catch(error => {
       if (known) throw pending(hash);
       throw error;
     });
@@ -242,19 +254,19 @@ function transact(cid, { uid, address }, method, id, plan, report = () => {}) {
     if (await activeUid(wallet, address) !== uid) throw Error('Pilot ID changed. Reconnect your wallet.');
     // Also check here for browsers without Web Locks. A second tab may have
     // submitted while this tab was checking the wallet.
-    const latest = load(key);
-    if (latest?.id === id) throw pending(txHash(latest.hash));
+    checkAttempt(cid, uid, method, id);
     const call = { contract_id: BigInt(cid), method_name: method, inputs: inputs.map(BigInt) };
-    report(method === 'settle' ? 'Confirm your score in Psy Wallet…' : 'Approve the session in Psy Wallet…');
-    hash = await within(send(wallet, address, call, key, id), 90000, pending(null));
+    report((method.startsWith('settle') ? 'Confirm your score' : 'Approve the session') +
+      ' in Psy Wallet. Proof generation can take several minutes.');
+    hash = await within(send(wallet, address, call, key, id), 240000, pending(null));
 
-    report('Waiting for Staging confirmation…');
-    const until = Date.now() + 60000;
-    for (let i = 0; i < 20 && Date.now() < until; i++) {
+    report('Waiting for Staging confirmation. This can take several minutes.');
+    const until = Date.now() + 180000;
+    for (let i = 0; i < 72 && Date.now() < until; i++) {
       if (i) await sleep(2500);
       // Only repeat reads. The wallet may have sent the transaction even if
       // no hash came back or the RPC was temporarily unavailable.
-      const state = await readRun(cid, uid).catch(() => null);
+      const state = await read(cid, uid).catch(() => null);
       if (!state || state.cp < before.cp) continue;
       const result = check(state);
       if (result) return { ...result, hash };
@@ -263,7 +275,7 @@ function transact(cid, { uid, address }, method, id, plan, report = () => {}) {
   });
 }
 
-export async function openRun(cid, pilot, course, publicKey, routeKey, onStatus) {
+function sessionPlan(cid, uid, course, publicKey, routeKey) {
   const pk = Array.isArray(publicKey) ? [...publicKey] : [];
   const route = decodeRouteKey(routeKey).map(String);
   if (route.every(word => word === '0')) throw Error('Empty route key.');
@@ -271,7 +283,6 @@ export async function openRun(cid, pilot, course, publicKey, routeKey, onStatus)
       pk.some(word => !Number.isInteger(word) || word < 0 || word >= maxWord)) {
     throw Error('Invalid course or session key.');
   }
-  const uid = pilot.uid;
   function opened(state) {
     const { cp, round, deadline } = state;
     if (state.status !== 1 || state.course !== course || !sameKey(pk, state.publicKey) ||
@@ -282,7 +293,7 @@ export async function openRun(cid, pilot, course, publicKey, routeKey, onStatus)
     return { cp, context: { cid, uid, round, course, deadline } };
   }
   const id = [...pk, ...route].join(',');
-  return transact(cid, pilot, 'open_session', id, before => {
+  function plan(before) {
     // A one-time key must never be paired with a different session.
     if (sameKey(pk, before.publicKey) || sameKey(route, before.routeKey)) {
       return { confirmed: opened(before) };
@@ -296,7 +307,23 @@ export async function openRun(cid, pilot, course, publicKey, routeKey, onStatus)
         return opened(state);
       },
     };
-  }, onStatus);
+  }
+  return { id, plan };
+}
+
+// A lock conflict can leave no saved attempt. In that case a check must
+// still be read-only, even when the other tab has just opened a round.
+export async function inspectSession(cid, uid, course, publicKey, routeKey) {
+  const { id, plan } = sessionPlan(cid, uid, course, publicKey, routeKey);
+  const { confirmed } = plan(await readRun(cid, uid));
+  if (confirmed) return confirmed;
+  checkAttempt(cid, uid, 'open_session', id);
+  return null;
+}
+
+export async function openRun(cid, pilot, course, publicKey, routeKey, onStatus) {
+  const { id, plan } = sessionPlan(cid, pilot.uid, course, publicKey, routeKey);
+  return transact(cid, pilot, 'open_session', id, plan, onStatus);
 }
 
 // Keep the verified data stable while waiting for RPC and wallet responses.
@@ -324,20 +351,23 @@ function checkResult(run, state) {
   return null;
 }
 
+const settlementId = run => [run.round, run.course, run.deadline, ...run.publicKey, ...run.routeKey].join(',');
+
 // A recovery check never needs a wallet permission or a signature.
 export async function inspectRun(replay) {
   const run = verifiedRun(replay);
-  return checkResult(run, await readRun(run.cid, run.uid));
+  const result = checkResult(run, await readRun(run.cid, run.uid));
+  if (!result) checkAttempt(run.cid, run.uid, 'settle', settlementId(run));
+  return result;
 }
 
 export async function settleRun(pilot, replay, onStatus) {
   const run = verifiedRun(replay);
-  const { cid, uid, round, course, deadline, publicKey, routeKey, moves, routeSignature } = run;
+  const { cid, uid, round, moves, routeSignature } = run;
   if (uid !== pilot.uid) throw Error('Reconnect the pilot who opened this round.');
   const inputs = [round, moves, ...routeSignature];
   const settled = state => checkResult(run, state);
-  const id = [round, course, deadline, ...publicKey, ...routeKey].join(',');
-  return transact(cid, pilot, 'settle', id, before => ({
+  return transact(cid, pilot, 'settle', settlementId(run), before => ({
     confirmed: settled(before), inputs, check: settled,
   }), onStatus);
 }

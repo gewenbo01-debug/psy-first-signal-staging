@@ -39,13 +39,62 @@
         <button id="next" class="icon" aria-label="Next course"><svg><use href="#chevron"/></svg></button>
       </div>
       <h1>Sky Relay</h1>
-      <p>Steer through eight rings. Each crossing signs a move on your device.</p>
+      <p>Race through eight rings solo or pass the flight to a friend halfway through.</p>
       <div class="actions">
         <button id="fly" class="primary">Fly now <svg><use href="#arrow"/></svg></button>
-        <button id="online" class="outline">Psy Staging</button>
+        <button id="duo" class="outline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.3"/><path d="M2 20v-1a6 6 0 0112 0v1M15 5a3.3 3.3 0 010 6.5M17 14a5.5 5.5 0 015 5v1"/></svg>Two pilots</button>
       </div>
-      <div id="startHint">Practice without a wallet</div>
+      <div id="startHint">No wallet needed <span>·</span> <button id="online">Fly on Psy Staging <svg><use href="#arrow"/></svg></button></div>
       <button class="text" id="recover" hidden>Review saved run</button>
+    </section>
+    <section id="team" class="card" hidden aria-labelledby="duoTitle">
+      <div class="team-header"><small id="duoLabel">Two pilots</small>
+        <button class="icon" id="duoExit" aria-label="Leave relay">×</button>
+      </div>
+      <h2 id="duoTitle" tabindex="-1">Fly together</h2>
+      <div id="teamStrip">
+        <div class="splitMeta">
+          <span id="captainName">Captain</span><span id="wingName">Wing</span>
+          <strong id="duoScore"></strong>
+        </div>
+        <div id="duoGates"></div>
+      </div>
+      <p id="duoHelp"></p>
+      <div id="match" hidden><span>Match code</span><strong id="matchCode"></strong></div>
+      <div id="outbox" hidden>
+        <label for="packet" id="sendLabel">Invite link</label>
+        <div class="fieldRow"><input id="packet" readonly spellcheck="false"><button id="copyPacket">Copy link</button></div>
+      </div>
+      <div id="inbox" hidden>
+        <label for="incoming" id="receiveLabel">Return link</label>
+        <div class="fieldRow"><input id="incoming" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Paste a link here"><button id="readPacket">Verify</button></div>
+      </div>
+      <p id="duoNotice" role="status"></p>
+      <div class="actions teamButtons">
+        <button class="primary" id="lead">Fly first <svg><use href="#arrow"/></svg></button>
+        <button class="outline" id="duoLive">Psy Staging</button>
+        <button class="primary" id="join">Fly rings 5–8 <svg><use href="#arrow"/></svg></button>
+        <button class="primary" id="pass">Sign &amp; pass <svg><use href="#arrow"/></svg></button>
+        <button class="primary" id="signWing">Sign result</button>
+        <button class="primary" id="signCaptain">Co-sign result</button>
+        <button class="primary" id="duoSubmit">Check Staging</button>
+        <button class="primary" id="duoExport">Export replay</button>
+        <button class="outline" id="another">New relay</button>
+        <button class="outline" id="leavePair">Leave relay</button>
+        <button class="primary" id="stayPair">Keep flying</button>
+      </div>
+      <div class="actions teamLinks">
+        <a class="text" id="duoWallet" href="https://wallet-stg.psy-protocol.xyz/" target="_blank" rel="noopener noreferrer">Get Psy Wallet <svg><use href="#ext"/></svg></a>
+        <a class="text" id="otherTab" href="#" target="_blank" rel="noopener noreferrer">Play as wing in a new tab <svg><use href="#ext"/></svg></a>
+        <button class="text" id="switchPartner">Try a different reply</button>
+        <button class="text" id="reviewLiveDuo">My last Staging relay</button>
+        <button class="text" id="reviewDuo">My last practice relay</button>
+        <button class="text" id="importDuo">Use a relay link</button>
+        <button class="text" id="fileDuo">Load replay file</button>
+        <a class="text" id="exampleDuo" href="guide.html#verify-the-co-signed-flight" target="_blank" rel="noopener">Verify a real flight <svg><use href="#ext"/></svg></a>
+        <input hidden type="file" id="fileField" accept=".json,application/json">
+        <button class="text" id="duoDone">Home</button>
+      </div>
     </section>
     <section id="hud" hidden>
       <div id="scoreboard">
@@ -66,7 +115,7 @@
       <small>Psy Staging</small><h2>Fly on-chain</h2>
       <p id="details">Register two temporary keys for this flight. Your device signs eight moves and a final route. Confirm the result in your wallet within 90 checkpoints.</p>
       <p id="terms">Two wallet approvals cost test PSY. Opening a session replaces your unfinished run.</p>
-      <p id="networkNote">Staging writes are currently blocked on the public RPC configuration. Use practice or <a target="_blank" rel="noopener" href="guide.html#verify-a-practice-replay-and-live-code">verify the deployed code</a>.</p>
+      <p id="networkNote">Use an up-to-date Staging wallet. You can also <a target="_blank" rel="noopener" href="guide.html#verify-a-practice-replay-and-live-code">verify the deployed code</a>.</p>
       <p id="progress" role="status"></p>
       <div class="actions">
         <button id="open" class="primary">Connect wallet</button>

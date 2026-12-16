@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { connectPilot, readRun, openRun, settleRun, inspectRun } from '../src/chain.js';
+import { connectPilot, readRun, openRun, settleRun, inspectRun, inspectSession } from '../src/chain.js';
 import { createSession } from '../src/session.js';
 
 const cid = 93, uid = 1048582, course = 18065;
@@ -247,7 +247,10 @@ test('a pending score survives a reload and late confirmation needs no new promp
   await assert.rejects(settleRun(pilot, replay), { pending: true, hash });
   const reloaded = await import('../src/chain.js?reload');
   await assert.rejects(reloaded.settleRun(pilot, replay), { pending: true, hash });
+  delete window.psy;
+  await assert.rejects(reloaded.inspectRun(replay), { pending: true, hash });
   chain.settle();
+  assert.deepEqual(await reloaded.inspectRun(replay), { cp: 102, hits: 8, best: 8, finished: 1 });
   assert.deepEqual(await reloaded.settleRun(pilot, replay), { cp: 102, hash, hits: 8, best: 8, finished: 1 });
   assert.equal(chain.calls.length, 1);
 });
@@ -315,9 +318,46 @@ test('Web Locks reject a second tab before either wallet or RPC requests start',
     },
   };
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { locks } });
-  await assert.rejects(open(play()), { pending: true });
+  const other = play();
+  await assert.rejects(open(other), { pending: true });
   assert.equal(chain.calls.length, 0);
   assert.equal(chain.reads.length, 0);
+  // The first tab opens a different key and releases the lock. Checking
+  // the losing tab must not prompt for a replacement transaction.
+  delete globalThis.navigator.locks;
+  chain.open(play());
+  delete window.psy;
+  assert.equal(await inspectSession(cid, uid, course, other.publicKey, other.routeKey), null);
+  assert.equal(chain.calls.length, 0);
+});
+
+test('a pending session can be checked without a wallet and resumes only when both keys match', async t => {
+  const chain = fixture(t);
+  const keys = play();
+  const check = () => inspectSession(cid, uid, course, keys.publicKey, keys.routeKey);
+  chain.submit = () => hash;
+  await assert.rejects(open(keys), { pending: true, hash });
+  delete window.psy;
+  await assert.rejects(check(), { pending: true, hash });
+  chain.open(keys);
+  assert.deepEqual(await check(), { context, cp: 101 });
+  chain.routeKey = wideKey;
+  await assert.rejects(check(), /Another round/);
+  assert.equal(chain.calls.length, 1);
+});
+
+test('late Staging confirmation after 160 seconds of polling never repeats the wallet call', async t => {
+  const chain = fixture(t);
+  const keys = play();
+  let reads = 0;
+  chain.submit = () => {
+    chain.onCheckpoint = () => { if (++reads === 65) chain.open(keys); };
+    return hash;
+  };
+  const updates = [];
+  assert.deepEqual(await open(keys, msg => updates.push(msg)), { context, cp: 101, hash });
+  assert.ok(updates.at(-1).includes('several minutes'));
+  assert.equal(chain.calls.length, 1);
 });
 
 test('when storage fills up, identical pending calls remain read-only in the current tab', async t => {

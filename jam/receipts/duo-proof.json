@@ -1,0 +1,47 @@
+{
+  "network": "Psy Staging",
+  "contract_id": 1580,
+  "owner": 994800,
+  "deployment": {
+    "hash": "b992a3e865e4fa2c5ee54be358cfc8ea360fd0e854bb02f4c26004600031e8d1",
+    "checkpoint": 414528,
+    "status": "included",
+    "receipt": "https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/b992a3e865e4fa2c5ee54be358cfc8ea360fd0e854bb02f4c26004600031e8d1"
+  },
+  "artifact_sha256": "45d45ec3b7479cf0f7e0bbb9a66f73354b389c52ff8651350e30bdb3020af01c",
+  "read_checkpoint": 414617,
+  "methods": [
+    {
+      "method_id": 788934269,
+      "num_inputs": 14,
+      "num_outputs": 0,
+      "vm_type": 1,
+      "code_sha256": "3603ae50d6896f1db4eb6eb0018de42a0040c5e2519051d2e9ba6a7904a87edb",
+      "name": "open_duo"
+    },
+    {
+      "method_id": 2711772114,
+      "num_inputs": 50,
+      "num_outputs": 0,
+      "vm_type": 1,
+      "code_sha256": "04b512918de749f8df86826d24f284c6e05c23ecbdee35ead2aa36247b975770",
+      "name": "settle_duo"
+    }
+  ],
+  "opening": {
+    "method": "open_duo",
+    "hash": "10ec5f3d575914c919bd52933985b6e72a2f958bd4f05b5b926a8461291e622c",
+    "checkpoint": 414598,
+    "status": "confirmed"
+  },
+  "settlement": {
+    "method": "settle_duo",
+    "hash": "bb26048f19a1ba17b1dd9f4e8aa3fe5efcb334e7c1b9fdaa32cc009400ac72ab",
+    "checkpoint": 414617,
+    "status": "confirmed"
+  },
+  "transcript_sha256": "521e30c96e938f7c244c200fbceed2e6e7546c4c817171ef72bfc735e7925bf0",
+  "round": 1,
+  "packed_moves": 18065,
+  "score": 8
+}
