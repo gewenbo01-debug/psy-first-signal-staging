@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import wordmark from '../assets/psy-wordmark.svg'
 
 // Build directly into one indexed mesh per finish. Each strip has continuous
 // normals along the hull and a crisp seam where it meets its neighbour.
@@ -92,23 +93,44 @@ function fuselage(hull, lights) {
     [-.83, 1, graphite], [.83, 1, steel], [1, .075, graphite],
     [.68, -1, silver], [-.68, -1, graphite], [-1, .075, steel]
   ], 1, black)
-  // A flat, sloping deck behind the glass carries a small luminous psi.
-  const deck = (x, z) => [x, .189 - .243 * (z - .82) / .74, z]
-  lights.strip([[deck(-.025, .924), deck(.025, .924)],
-    [deck(-.025, 1.458), deck(.025, 1.458)]], hot)
   for (const side of [-1, 1]) {
-    const arm = [
-      [.128, .962, .172, .962], [.122, 1.11, .166, 1.12],
-      [.103, 1.19, .142, 1.225], [.065, 1.233, .09, 1.291],
-      [.025, 1.25, .025, 1.314]
-    ]
-    lights.strip(arm.map(([x, z, u, v]) => [deck(side * x, z), deck(side * u, v)]),
-      hot, side < 0)
     lights.strip([
       [[side * .022, -.173, 1.594], [side * .022, -.221, 1.594]],
       [[side * .284, -.183, 1.594], [side * .233, -.231, 1.594]]
     ], cyan, side > 0)
   }
+}
+
+// Use the same vector as the header. Its two overlapping contours must
+// stay together so the center stroke is solid where it crosses the bowl.
+function deckMark() {
+  const svg = new DOMParser().parseFromString(wordmark, 'image/svg+xml')
+  const path = new Path2D(svg.querySelector('path').getAttribute('d'))
+  const mask = document.createElement('canvas')
+  // Tight SVG bounds (181 × 273), with a transparent margin on every edge.
+  mask.width = 193 * 3
+  mask.height = 285 * 3
+  const ctx = mask.getContext('2d')
+  ctx.scale(3, 3)
+  ctx.translate(6, 6)
+  ctx.fillStyle = 'white'
+  ctx.fill(path, 'nonzero')
+  const texture = new THREE.CanvasTexture(mask)
+  const material = new THREE.MeshBasicMaterial({
+    alphaMap: texture, transparent: true, depthWrite: false, toneMapped: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+  })
+  // Follow the sloped blue panel. Compensate for foreshortening from the
+  // chase camera so the projected mark keeps the proportions of the SVG.
+  const slope = .243 / .74
+  const depth = .658
+  const height = depth * Math.hypot(1, slope)
+  const width = depth * .77 * mask.width / mask.height
+  const decal = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material)
+  decal.name = 'Psy deck mark'
+  decal.rotation.x = -Math.atan2(1, slope)
+  decal.position.set(0, .184 - slope * .37 + .002, 1.19)
+  return decal
 }
 
 function cockpit(group, hull) {
@@ -304,6 +326,7 @@ export function makeCraft() {
   const hull = meshBuilder(), lights = meshBuilder()
   fuselage(hull, lights)
   cockpit(group, hull)
+  group.add(deckMark())
   for (const side of [-1, 1]) nacelle(hull, lights, side)
   hull.finish(group, 'Ceramic fairings', new THREE.MeshPhongMaterial({
     vertexColors: true, specular: 0x243655, shininess: 38

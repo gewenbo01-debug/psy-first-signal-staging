@@ -215,7 +215,7 @@ for (const pkg of ['three', '@noble/curves', '@noble/hashes']) {
   site.set('assets/' + name + '.LICENSE.txt', readFileSync(join(root, 'node_modules', pkg, 'LICENSE')));
 }
 const bundle = await build({
-  absWorkingDir:root, entryPoints:['src/main.js'], bundle:true, write:false, format:'iife',
+  absWorkingDir:root, entryPoints:['src/main.js'], loader:{'.svg':'text'}, bundle:true, write:false, format:'iife',
   platform:'browser', target:'es2022', minify:true, legalComments:'eof',
 });
 site.set('sky-relay.js', bundle.outputFiles[0].contents);
