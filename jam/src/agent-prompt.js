@@ -21,7 +21,9 @@ function agentTask(brief, release) {
       'If working remotely, add --no-open and give me the public game.psy.json containing only {game, html} to drop on ' + base + 'launch.html',
       'I will authorize the site in my funded Psy Wallet Staging extension and confirm deployment and the first settle_game call. Both cost test PSY. Leave both buttons and wallet confirmations to me.',
       'If interrupted, I will check status on the same launch page and review wallet activity. Never resend an uncertain transaction.',
-      'After on-chain verification I can download release.json. Use the CID from my #community-<cid> link to check public play and the listing, then report the URL, score and any pending steps.',
+      'Set PACKAGE to the package path in the browser command output. Watch the exact game and confirmed first win without a wallet. Use the returned contractId as CID. Report the owner and use --uid if I supplied a public user ID. Matching source alone cannot identify me.',
+      'node scripts/watch-game.mjs "$PACKAGE"',
+      'After verification I can download release.json. If discovery is ambiguous, use my #community-<cid> link. Check public play and the listing, then report the URL, score and any pending steps.',
       'python3 -B scripts/play_game.py ' + base + ' "$GAME/game.json" --community-id "$CID"'
     ] : [
       'Local only. Do not open the release page, connect a wallet, sign, deploy, settle, publish or list the game. From the kit root run both commands and return the playable local URL.',

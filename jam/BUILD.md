@@ -10,9 +10,9 @@ Omit the last sentence for local play without a wallet. For a public release, in
 
 1. Review the tested game on the [Arcade launch page](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html). Your agent opens it with the game loaded. If the agent works on another machine, drop its exported `game.psy.json` onto that page. The package contains only `{game, html}`, including the winning solution. Treat all of it as public.
 2. Authorize the Arcade site in Psy Wallet on first use. Check the site address, Staging network, account and fees. Site access is separate from the two transaction confirmations.
-3. Choose **Deploy** and confirm the deployment in the extension. The browser's JavaScript compiler builds a contract that binds a SHA-256 digest of the game and scene. Keep the tab open while Arcade registers the public package with Psy Services and verifies the indexed deployment.
-4. When deployment is confirmed, choose the first-round settlement button. Review the `settle_game` call for the new contract in the same wallet and confirm the winning solution. This spends a second test fee.
-5. Wait for automatic verification of the on-chain result. Save the [Community](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community) link ending in `#community-<cid>` and download `release.json`. Give the link to the agent for a final play test. Community discovers verified releases separately from the curated catalog.
+3. Choose **Deploy in Psy Wallet** and confirm the deployment in the extension. The browser's JavaScript compiler builds a contract that binds a SHA-256 digest of the game and scene. Keep the tab open while Arcade registers the public package with Psy Services and verifies the indexed deployment.
+4. When deployment is confirmed, choose **Settle in Psy Wallet**. Review the `settle_game` call for the new contract in the same wallet and confirm the winning solution. This spends a second test fee.
+5. Wait for automatic verification of the on-chain result. Save the [Community](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community) link ending in `#community-<cid>` and download `release.json`. The agent can find the game and run a final play test automatically. Community discovers verified releases separately from the curated catalog.
 
 **After an interruption**, reopen the same launch page in the same browser profile with the same game and account. Use its status check and review wallet activity before taking any other action. A transaction hash alone cannot confirm a result. Never resubmit an uncertain transaction or deploy again to fix a delayed listing.
 
@@ -42,7 +42,7 @@ The JSON must have exactly these fields. The following tiny example demonstrates
 ```
 
 - Use an unused slug of 3–30 lowercase letters, digits and single hyphens, starting with a letter. Use 2–28 characters for the title and 8–76 for the pitch. Pick a genre from `Strategy`, `Puzzle`, `Memory`, `Timing`, `Adventure` and a crew member from `Psychonaut`, `Ghost`, `66`. Provide two or three distinct short button labels of up to 14 characters each.
-- A game has 2–15 turns and 1–32 states. Each state is a row. Each column is one action. Column 0 is reserved for a timeout and must give zero points. Playable buttons use columns 1 through `actions` in order. Each entry is `[nextState, pointsGained]` with a zero-based state and gain from 0 to 999. The score starts at zero. The game ends after exactly `turns` choices and a score at or above `target` wins. Use a reachable, positive target. Provide a winning `solution` with one valid button number per turn. Include a losing path too, but keep it out of the JSON. Avoid a trivial solution that repeats one button. The system checks every reachable branch.
+- A game has 2–15 turns and 1–32 states. Each state is a row. Each column is one action. Column 0 is reserved for a timeout and must give zero points. Playable buttons use columns 1 through `actions` in order. Each entry is `[nextState, pointsGained]` with a zero-based state and gain from 0 to 999. The score starts at zero. The game ends after exactly `turns` choices and a score at or above `target` wins. Use a reachable, positive target. Provide a winning `solution` with one valid button number per turn. Include a losing path too, but keep it out of the JSON. Avoid a trivial solution that repeats one button. The agent tests a winning path and searches the rules for a losing path.
 - Each state can encode a position, inventory, puzzle layout or a phase of play. Use meaningful tradeoffs. For gameplay that needs more state, physics, hidden information, real-time or other custom contracts, explain the unsupported part and propose a faithful turn-based interpretation before sending a transaction. Never claim that unverified actions were checked on-chain.
 
 ## Paint the scene
@@ -82,7 +82,13 @@ The default work folder is `~/.psy-arcade/<id>/`. To override it, append the sam
 
 ## Verify a public release
 
-After the developer confirms both transactions, set `CID` to the numeric contract ID in the Community link. Run the following from the SDK root with the original `GAME` folder. Use the game's source `game.json` as the rules file.
+For a requested release, set `PACKAGE` to the `package` path from the browser command. Let the read-only watcher look for the exact game while the developer reviews the wallet prompts.
+
+```sh
+node scripts/watch-game.mjs "$PACKAGE"
+```
+
+The watcher compares the public game, deployed code and first confirmed score. Set `CID` to the returned `contractId` for the browser tests below. Check the reported owner before attributing a release to a particular account. If the developer supplied their public user ID, add `--uid` and that number to filter by owner. Other people can deploy identical source. If discovery times out or several matches exist, use the developer's verified Community link. Never redeploy to resolve a lookup.
 
 ```sh
 python3 -B scripts/play_game.py https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/ "$GAME/game.json" --community-id "$CID"

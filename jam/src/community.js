@@ -1,5 +1,6 @@
 // The index is a discovery mechanism. Treat every package as untrusted until
 // its entire independently generated contract and author's first round match.
+import {bindingHash} from './browser-compiler.js'
 import {authorHistory} from './chain.js'
 import {codeAt,sha256} from './creator-chain.js'
 import {evaluate,validateGame,validateEntry} from './creator-rules.js'
@@ -11,7 +12,6 @@ const size=12
 const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=0xffffffff
 const cache=new Map()
 function require(ok){if(!ok)throw Error('Unverified Psy Arcade release.')}
-import {bindingHash} from './browser-compiler.js'
 export {bindingHash}
 async function query(path,limit){
   const response=await fetch(services+path,{redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(18000)})

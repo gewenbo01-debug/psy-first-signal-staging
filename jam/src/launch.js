@@ -10,6 +10,29 @@ const messages=['Use the Staging browser extension with test PSY.',
   'Confirm one winning replay to unlock Community listing.']
 const cache='psy-arcade:launch-source'
 let release,pilot,verified,finished,busy=false,stored={}
+const warnLeaving=event=>{
+  event.preventDefault()
+  event.returnValue=true
+}
+// Wallet proof generation can take several minutes. Show time actually spent
+// instead of estimating proof progress or constructing a second request.
+async function sign(kind){
+  const start=Date.now()
+  const tick=()=>{
+    const elapsed=Math.floor((Date.now()-start)/1000)
+    const time=Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0')
+    $('go').textContent=(kind===1?'Deployment':'Settlement')+' · '+time
+  }
+  window.addEventListener('beforeunload',warnLeaving)
+  const timer=setInterval(tick,1000)
+  try{
+    tick()
+    await (kind===1?deploy:settle)(release,pilot,note)
+  }finally{
+    clearInterval(timer)
+    window.removeEventListener('beforeunload',warnLeaving)
+  }
+}
 const note=(text,error=false)=>{
   $('status').textContent=text
   $('status').classList.toggle('error',error)
@@ -88,6 +111,14 @@ async function load(text){
 function select(files){
   if(!files.length)return
   run(async()=>{
+    // Invalidate the earlier choice even when parsing the new file fails.
+    pilot=verified=release=null
+    finished=false
+    $('summary').hidden=true
+    $('genre').textContent='Creator tools'
+    $('title').textContent='Bring your game'
+    $('pitch').textContent='Open the launcher your agent built or drop game.psy.json here.'
+    try{sessionStorage.removeItem(cache)}catch{}
     if(files.length!==1||files[0].size>maxBytes)throw Error('Choose one game.psy.json file up to 160 KiB.')
     await load(new TextDecoder('utf-8',{fatal:true}).decode(await files[0].arrayBuffer()))
   })
@@ -118,7 +149,7 @@ async function check(wait=false,recoveryHash){
         return
       }
       if(!stored.settlement){
-        note('Contract verified. Approve settle_game for '+verified.points+' points to list your game.')
+        note('Approve settle_game on #'+verified.cid+' with inputs [0, '+verified.moves+'] to record '+verified.points+' points. Proving can take several minutes.')
         return
       }
       note('Waiting for the winning replay to appear on Psy Staging…')
@@ -148,8 +179,7 @@ $('go').onclick=()=>{
       note('Review the game data, then confirm deployment in Psy Wallet. Keep this tab open.')
       return
     }
-    if(intent===1)await deploy(release,pilot,note)
-    if(intent===2)await settle(release,pilot,note)
+    if(intent===1||intent===2)await sign(intent)
     await check(intent!==3)
   })
 }
@@ -161,6 +191,7 @@ if(self!==top||!window.isSecureContext){
   if(hash)history.replaceState(null,'',location.pathname)
   run(async()=>{
     if(hash){
+      try{sessionStorage.removeItem(cache)}catch{}
       if(hash.length>maxBytes*1.4||!/^#game=[A-Za-z0-9_-]+$/.test(hash))throw Error('Invalid launch link. Choose game.psy.json.')
       const binary=atob(hash.slice(6).replace(/-/g,'+').replace(/_/g,'/'))
       await load(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(binary,c=>c.charCodeAt(0))))

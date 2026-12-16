@@ -91,7 +91,7 @@ export function deploy(r,p,report=()=>{}){
     require(!progress(r,p).deployment,'Deployment already requested. Check Staging instead.')
     const wallet=await correctWallet(p)
     const {circuit_definitions,abi}=r.artifact
-    const phases={approved:'Approved. Preparing your proof…',proving:'Generating a proof in Psy Wallet…',submitting:'Submitting the deployment to Staging…'}
+    const phases={approved:'Approved. Preparing your proof…',proving:'Generating a proof in Psy Wallet. This can take several minutes. Keep this tab open.',submitting:'Submitting the deployment to Staging…'}
     report('Confirm deployment in Psy Wallet. Keep this tab open during proving.')
     return request(r,p,'deployment',()=>wallet.request({
       method:'psy_deployContract',params:[p.address,circuit_definitions,abi],
@@ -154,7 +154,7 @@ export function settle(r,p,report=()=>{}){
     const wallet=await correctWallet(p)
     require(typeof wallet.sendTransaction==='function','Update Psy Wallet to sign transactions.')
     const {cid,moves}=entry.proof
-    report('Confirm settle_game in Psy Wallet. Keep this tab open during proving.')
+    report('Confirm settle_game in Psy Wallet. Keep this tab open. Proving can take several minutes.')
     return request(r,p,'settlement',()=>wallet.sendTransaction(p.address,{
       contract_id:BigInt(cid),method_name:'settle_game',inputs:[0n,BigInt(moves)]
     }),report)

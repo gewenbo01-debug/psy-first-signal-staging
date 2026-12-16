@@ -35,7 +35,13 @@ The developer authorizes the site in the extension on first use. Leave both tran
 
 After verification, the developer can download `release.json` and share the `#community-<cid>` link. If interrupted, reopen the same launch page with the original game in the same browser profile and check status and wallet activity. Never resend an uncertain transaction.
 
-Set `CID` to the confirmed contract ID and test the public link and Community listing without a wallet.
+For a requested release, set `PACKAGE` to the `package` path from the browser command. Let the read-only watcher look for the exact game while the developer reviews the wallet prompts.
+
+```sh
+node scripts/watch-game.mjs "$PACKAGE"
+```
+
+The watcher compares the public game, deployed code and first confirmed score. Set `CID` to the returned `contractId` for the browser tests below. Check the reported owner before attributing a release to a particular account. If the developer supplied their public user ID, add `--uid` and that number to filter by owner. Other people can deploy identical source. If discovery times out or several matches exist, use the developer's verified Community link. Never redeploy to resolve a lookup.
 
 ```sh
 python3 -B scripts/play_game.py https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/ "$GAME/game.json" --community-id "$CID"

@@ -12,7 +12,7 @@ function assertLocal(task) {
   assert.ok(task.split('\n').includes(browser + ' --no-open'))
   assert.ok(task.split('\n').includes('python3 -B scripts/arcade.py preview "$GAME"'))
   assert.ok(!task.split('\n').includes(browser))
-  assert.doesNotMatch(task, /launch\.html|--community-id|--send|--publish|I authorize/)
+  assert.doesNotMatch(task, /launch\.html|watch-game|--community-id|--send|--publish|I authorize/)
 }
 
 function guide({ checkbox = true, writeText } = {}) {
@@ -76,6 +76,7 @@ test('opt-in opens the browser handoff and leaves deployment and first round to 
   assert.match(task, /Leave both buttons and wallet confirmations to me/)
   assert.match(task, /Never request private keys or recovery words/)
   assert.match(task, /check status on the same launch page.*Never resend an uncertain transaction/)
+  assert.ok(task.includes('node scripts/watch-game.mjs "$PACKAGE"'))
   assert.match(task, /download release\.json.*#community-<cid>/)
   assert.ok(task.includes('python3 -B scripts/play_game.py ' + base + ' "$GAME/game.json" --community-id "$CID"'))
   assert.doesNotMatch(task, /arcade\.py (check|launch|ship|publish)|--send|--publish|publisher|GitHub CLI|PSY_ARCADE_UID|PSY_STAGING_CLI/i)

@@ -126,7 +126,7 @@ article img{max-width:100%;height:auto}
 <a href="#ship-a-jam-entry">Ship a jam entry</a></nav></details>
     <div class="tag">Psy Arcade / Developer guide</div>
     <h1 id="build-a-game-on-psy">Build a game on Psy</h1>
-<p>Give <a href="./BUILD.md">BUILD.md</a> and one game idea to a coding agent. Try the result locally, then release it to <strong>Psy Arcade Community</strong> with the Psy Wallet Staging browser extension. The <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip">full source kit</a> includes Duskseed and Tango Tow.</p>
+<p>Give <a href="./BUILD.md">BUILD.md</a> and one game idea to a coding agent. Try the result locally, then release it to <strong>Psy Arcade Community</strong> with the Psy Wallet Staging browser extension. The <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip">full source kit</a> includes Starweave, Duskseed and Tango Tow.</p>
 <p><a href="#build-with-an-agent">Build with an agent</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/">Play Sky Relay</a> · <a href="#run-the-starter">Run the starter</a> · <a href="#add-a-game">Add a built-in game</a> · <a href="#moon-mirror-on-staging">Moon Mirror settlement</a> · <a href="#verify-the-co-signed-flight">Verify a settled flight</a></p>
 <p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/"><img src="./assets/rush-flight.jpg" alt="A Sky Relay ghost race at sunset. The gold ring marks the boost window."></a></p>
 <h2 id="build-with-an-agent">Build with an agent</h2><div class="agentKit">
@@ -147,9 +147,9 @@ article img{max-width:100%;height:auto}
 <ol>
 <li>Review your game on the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html">Arcade launch page</a>. If the agent runs remotely or opens another browser, drop its <code>game.psy.json</code> there. The export contains only <code>{game, html}</code>. The rules, winning solution and scene will be public.</li>
 <li>Authorize the site in the wallet on first use. Check that the account and network are correct. Each of the following buttons requires its own confirmation and test PSY fee.</li>
-<li>Choose <strong>Deploy</strong>. The browser&#39;s JavaScript compiler builds the contract. Review the deployment in the extension and confirm it. Keep the tab open while the page registers the public game with Psy Services and checks the indexed deployment.</li>
-<li>After deployment verification, choose the first-round settlement button. Review the <code>settle_game</code> call on your new contract and confirm the winning solution with the same wallet.</li>
-<li>Wait for the page to verify the on-chain score. Download <code>release.json</code> and save the link ending in <code>#community-&lt;cid&gt;</code>. Send that link to your agent for the final desktop and mobile checks. Arcade automatically discovers verified releases in <strong>Community</strong>, separate from the curated catalog.</li>
+<li>Choose <strong>Deploy in Psy Wallet</strong>. The browser&#39;s JavaScript compiler builds the contract. Review the deployment in the extension and confirm it. Keep the tab open while the page registers the public game with Psy Services and checks the indexed deployment.</li>
+<li>After deployment verification, choose <strong>Settle in Psy Wallet</strong>. Review the <code>settle_game</code> call on your new contract and confirm the winning solution with the same wallet.</li>
+<li>Wait for the page to verify the on-chain score. Download <code>release.json</code> and save the link ending in <code>#community-&lt;cid&gt;</code>. The agent can discover the release and test desktop and mobile play automatically. Arcade automatically discovers verified releases in <strong>Community</strong>, separate from the curated catalog.</li>
 </ol>
 <p>If interrupted, return to the same launch page with the original game, browser profile and wallet. Use the status check and review wallet activity. Never repeat an uncertain transaction. A delayed listing alone is no reason to deploy again.</p>
 <h3 id="what-the-coding-agent-runs">What the coding agent runs</h3>
@@ -157,7 +157,10 @@ article img{max-width:100%;height:auto}
 <pre><code class="language-sh">python3 -B scripts/arcade.py browser &quot;$GAME&quot;
 </code></pre>
 <p>This tests wins, losses, replay and exit on desktop and touch screens. It opens a generated local <code>launch.html</code> that redirects to the Arcade launch page with the game in the URL fragment. The command cannot approve a transaction. Add <code>--no-open</code> for local testing or remote delivery. Use <code>python3 -B scripts/arcade.py preview &quot;$GAME&quot;</code> for a playable local link.</p>
-<p>After both confirmations, set <code>CID</code> to the numeric contract ID. Test the public game and Community listing without a wallet.</p>
+<p>For a requested release, set <code>PACKAGE</code> to the <code>package</code> path from the browser command. Let the read-only watcher look for the exact game while the developer reviews the wallet prompts.</p>
+<pre><code class="language-sh">node scripts/watch-game.mjs &quot;$PACKAGE&quot;
+</code></pre>
+<p>The watcher compares the public game, deployed code and first confirmed score. Set <code>CID</code> to the returned <code>contractId</code> for the browser tests below. Check the reported owner before attributing a release to a particular account. If the developer supplied their public user ID, add <code>--uid</code> and that number to filter by owner. Other people can deploy identical source. If discovery times out or several matches exist, use the developer&#39;s verified Community link. Never redeploy to resolve a lookup.</p>
 <pre><code class="language-sh">python3 -B scripts/play_game.py https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/ &quot;$GAME/game.json&quot; --community-id &quot;$CID&quot;
 </code></pre>
 <h3 id="verify-a-community-launch">Verify a Community launch</h3>
@@ -708,7 +711,7 @@ digest = poseidon_two_to_one(prefix, route_key)
 <p>The browser deployment tool targets solo. The extension popup has not been tested end to end. An earlier WebAssembly prover ran out of memory. If that happens, check for a submitted transaction before switching to the native flow.</p>
 <ol>
 <li>Open <a href="./tools/deploy.html">Deploy Sky Relay</a> from the local dev server or the hosted guide. Connect your registered Staging wallet.</li>
-<li>Review the methods and digest. Choose <strong>Deploy</strong> and confirm the fee in the wallet. This is a separate developer transaction. Players do not deploy a contract to play.</li>
+<li>Review the methods and digest. Choose <strong>Deploy in Psy Wallet</strong> and confirm the fee in the wallet. This is a separate developer transaction. Players do not deploy a contract to play.</li>
 <li>Wait for an included deployment receipt. Copy the assigned contract ID into <code>src/config.js</code> in your local source. Restart the server and confirm the new ID on the connection screen.</li>
 <li>Fly and settle one round. Verify its exported JSON with <code>--staging</code>. Change one move in a copy and ensure verification fails.</li>
 </ol>
