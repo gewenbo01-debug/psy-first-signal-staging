@@ -157,3 +157,6 @@ dialog a{color:#185ac6}
  .route{margin-bottom:7px}
  #startHint{margin-top:6px}
 }
+
+#networkNote{font:500 13px/1.5 var(--mono);color:#ffe1b9;border-left:2px solid #ffb370;padding-left:12px;text-align:left}
+#networkNote a{display:inline;text-decoration:underline;text-underline-offset:3px}

@@ -18,7 +18,7 @@ function decide({ gate, target }) {
 
 const session = createSession();
 const context = practiceContext(course.code);
-const replay = { context, publicKey: session.publicKey, receipts: [] };
+const replay = { context, publicKey: session.publicKey, routeKey: session.routeKey, receipts: [] };
 session.bind(context);
 try {
   for (let gate = 0; gate < COUNT; gate++) {

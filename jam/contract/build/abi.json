@@ -89,13 +89,27 @@
         },
         "offset": 8,
         "felt_size": 16
+      },
+      {
+        "name": "route_key",
+        "type": {
+          "kind": "array",
+          "item": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "length": 4,
+          "item_felt_size": 1
+        },
+        "offset": 24,
+        "felt_size": 4
       }
     ],
     "state_layout": {
       "layout_version": 1,
       "encoding_version": 1,
-      "field_count": 9,
-      "slot_count": 24,
+      "field_count": 10,
+      "slot_count": 28,
       "fields": [
         {
           "field_id": 1,
@@ -200,6 +214,22 @@
           "start_slot": 8,
           "payload_offset": 0,
           "slot_count": 16
+        },
+        {
+          "field_id": 10,
+          "name": "route_key",
+          "type": {
+            "kind": "array",
+            "item": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "length": 4,
+            "item_felt_size": 1
+          },
+          "start_slot": 24,
+          "payload_offset": 0,
+          "slot_count": 4
         }
       ],
       "type_proof_plan": {
@@ -220,6 +250,15 @@
               0
             ],
             "cache_key_material": "state-layout:v1:FixedArray:array:16:primitive:Felt"
+          },
+          {
+            "node_id": 2,
+            "type_key": "array:4:primitive:Felt",
+            "circuit_kind": "fixed_array",
+            "dependencies": [
+              0
+            ],
+            "cache_key_material": "state-layout:v1:FixedArray:array:4:primitive:Felt"
           }
         ],
         "field_nodes": [
@@ -231,14 +270,15 @@
           0,
           0,
           0,
-          1
+          1,
+          2
         ]
       }
     },
     "methods": [
       {
         "name": "open_session",
-        "method_id": 2518630453,
+        "method_id": 2127440940,
         "state_mutability": "external",
         "inputs": [
           {
@@ -269,15 +309,28 @@
               "item_felt_size": 1
             },
             "felt_size": 16
+          },
+          {
+            "name": "key",
+            "type": {
+              "kind": "array",
+              "item": {
+                "kind": "primitive",
+                "name": "Felt"
+              },
+              "length": 4,
+              "item_felt_size": 1
+            },
+            "felt_size": 4
           }
         ],
         "outputs": [],
-        "input_felt_count": 18,
+        "input_felt_count": 22,
         "output_felt_count": 0
       },
       {
         "name": "settle",
-        "method_id": 2227331213,
+        "method_id": 142181694,
         "state_mutability": "external",
         "inputs": [
           {
@@ -304,14 +357,14 @@
                 "kind": "primitive",
                 "name": "Felt"
               },
-              "length": 16,
+              "length": 24,
               "item_felt_size": 1
             },
-            "felt_size": 16
+            "felt_size": 24
           }
         ],
         "outputs": [],
-        "input_felt_count": 18,
+        "input_felt_count": 26,
         "output_felt_count": 0
       }
     ]

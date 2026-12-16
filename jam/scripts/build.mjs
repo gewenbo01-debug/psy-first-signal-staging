@@ -14,7 +14,7 @@ function sources() {
   const names = [
     'index.html', 'style.css', 'GAME_JAM.md', 'package.json', 'package-lock.json',
     'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/sky-flight.jpg', 'src/poseidon.LICENSE.txt',
-    'contract/main.psy.rs', 'tests/contract.py', 'tests/browser.py', 'tools/deploy.html',
+    'contract/main.psy.rs', 'tests/contract.py', 'tests/browser.py', 'scripts/simulate.py', 'tools/deploy.html',
     ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']
       .map(name => 'contract/build/' + name),
   ];
@@ -93,8 +93,8 @@ function guide(markdown) {
     return `<h${depth} id="${id}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
   };
   const article = marked.parse(markdown, { renderer, gfm:true }).replace(
-    '<h2 id="inspect-a-real-round">Inspect a real round</h2>',
-    heading => heading + '<div class="audit"><button class="zip" id="verify-sample">Check the Staging replay</button><p id="verification" role="status">Read-only. No wallet required.</p></div>'
+    '<h2 id="verify-a-practice-replay-and-live-code">Verify a practice replay and live code</h2>',
+    heading => heading + '<div class="audit"><button class="zip" id="verify-sample">Verify replay and live code</button><p id="verification" role="status">Read-only. No wallet required.</p></div>'
   );
   const links = sections.join('\n');
   return `<!doctype html>
@@ -103,7 +103,7 @@ function guide(markdown) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Sky Relay developer guide · Psy Game Jam</title>
 <script defer src="verify-sample.js"></script>
 <link rel="icon" href="assets/psychonaut.png">

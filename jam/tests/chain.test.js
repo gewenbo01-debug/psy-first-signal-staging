@@ -9,12 +9,17 @@ const coordinator = 'https://coordinator-stg.psy-protocol.xyz';
 const realm = n => 'https://realm' + n + '-stg.psy-protocol.xyz';
 const hash = 'a3'.repeat(32);
 const context = { cid, uid, round: 1, course, deadline: 190 };
+const goldilocks = 0xffffffff00000001n;
+const wideKey = ['0', '9007199254740993', '9223372036854775809', String(goldilocks - 1n)];
+const nextFelt = word => String((BigInt(word) + 1n) % goldilocks);
 
 function play(session = createSession()) {
   session.bind(context);
   const receipts = [1, 0, 1, 2, 2, 1, 0, 1].map(session.record);
-  return { context, publicKey: session.publicKey, receipts };
+  return { context, publicKey: session.publicKey, routeKey: session.routeKey, receipts };
 }
+
+const open = (keys, report) => openRun(cid, pilot, course, keys.publicKey, keys.routeKey, report);
 
 // A completely local, checkpoint-addressed RPC and injected wallet. Any
 // unknown call fails here, without delegating to a real browser or network.
@@ -27,10 +32,11 @@ function fixture(t) {
   };
   const chain = {
     cp: 100, meta: [0, 0, 0, 0], score: [0, 0, 0, 0], pk: Array(16).fill(0),
-    reads: [], calls: [], current: { ...pilot },
+    routeKey: Array(4).fill('0'), reads: [], calls: [], current: { ...pilot },
     config: { coordinator_configs: [{ rpc_url: [coordinator] }] },
-    open(key) {
-      this.pk = key;
+    open({ publicKey, routeKey }) {
+      this.pk = publicKey;
+      this.routeKey = routeKey;
       this.meta = [this.meta[0] + 1, course, this.cp + 90, 1];
       this.cp++;
     },
@@ -75,8 +81,8 @@ function fixture(t) {
     if (method !== 'psy_get_user_contract_state_tree_leaf_hash') throw Error('Unexpected RPC');
     const i = params[3];
     chain.reads.push([host, ...params]);
-    const words = [...chain.meta, ...chain.score, ...chain.pk].slice(i * 4, i * 4 + 4);
-    return reply(chain.badLeaf ?? words.reverse().map(n => n.toString(16).padStart(16, '0')).join(''));
+    const words = [...chain.meta, ...chain.score, ...chain.pk, ...chain.routeKey].slice(i * 4, i * 4 + 4);
+    return reply(chain.badLeaf ?? words.reverse().map(n => BigInt(n).toString(16).padStart(16, '0')).join(''));
   });
   return chain;
 }
@@ -94,15 +100,17 @@ test('connect requires the selected account, a registered ID and Staging endpoin
   await assert.rejects(connectPilot(), /Install/);
 });
 
-test('all six leaves come from the matching realm at a single checkpoint', async t => {
+test('seven leaves share a checkpoint and the route key keeps all 64 bits', async t => {
   const chain = fixture(t);
   const pk = Array.from({ length: 16 }, (_, i) => 0xfffffffe - i);
-  chain.open(pk);
+  chain.open({ publicKey: pk, routeKey: wideKey });
   assert.deepEqual(await readRun(cid, uid), {
     cp: 101, round: 1, course, deadline: 190, status: 1,
-    moves: 0, hits: 0, best: 0, finished: 0, publicKey: pk,
+    moves: 0, hits: 0, best: 0, finished: 0, publicKey: pk, routeKey: wideKey,
   });
-  assert.deepEqual(chain.reads, [0, 1, 2, 3, 4, 5].map(i => [realm(1), 101, uid, cid, i]));
+  assert.deepEqual(chain.reads, [0, 1, 2, 3, 4, 5, 6].map(i => [realm(1), 101, uid, cid, i]));
+  chain.routeKey = [String(goldilocks), '0', '0', '0'];
+  await assert.rejects(readRun(cid, uid), /Invalid Staging route key/);
   for (const malformed of ['0'.repeat(63), 'zz'.repeat(32), 'f'.repeat(64)]) {
     chain.badLeaf = malformed;
     await assert.rejects(readRun(cid, uid), /Invalid Staging/);
@@ -119,14 +127,14 @@ test('wallet calls use the exact flat ABI, retry only reads and trust the confir
     let polls = 0;
     chain.onCheckpoint = () => {
       if (++polls === 1) throw Error('Temporary network failure');
-      if (polls === 3) chain.open(session.publicKey);
+      if (polls === 3) chain.open(session);
     };
     return JSON.stringify({ result: { content_hash: '0x' + hash.toUpperCase() } });
   };
-  const start = await openRun(cid, pilot, course, session.publicKey, msg => progress.push(msg));
+  const start = await open(session, msg => progress.push(msg));
   assert.deepEqual(start, { context, cp: 101, hash });
   assert.ok(progress.some(msg => msg.includes('Wallet')));
-  assert.deepEqual(await openRun(cid, pilot, course, session.publicKey), start);
+  assert.deepEqual(await open(session), start);
 
   const replay = play(session);
   chain.cp = context.deadline;
@@ -139,18 +147,60 @@ test('wallet calls use the exact flat ABI, retry only reads and trust the confir
   assert.deepEqual(await settleRun(pilot, replay), result);
   assert.deepEqual(chain.calls, [
     { address: pilot.address, contract_id: BigInt(cid), method_name: 'open_session',
-      inputs: [0, course, ...session.publicKey].map(BigInt) },
+      inputs: [0, course, ...session.publicKey, ...session.routeKey].map(BigInt) },
     { address: pilot.address, contract_id: BigInt(cid), method_name: 'settle',
-      inputs: [1, course, ...replay.receipts[7].signature].map(BigInt) },
+      inputs: [1, course, ...replay.receipts[7].routeSignature].map(BigInt) },
   ]);
+});
+
+test('opening keeps canonical Goldilocks values as BigInts and rejects malformed or empty keys', async t => {
+  const chain = fixture(t);
+  const { publicKey } = play();
+  const start = routeKey => open({ publicKey, routeKey });
+  assert.deepEqual((await readRun(cid, uid)).routeKey, ['0', '0', '0', '0']);
+  for (const invalid of [null, undefined, [], Array(4), Array(4).fill('0'),
+      ...['01', '-1', '0x01', '1e3', '2 ', 1, 1n, String(goldilocks)].map(n => ['1', '2', '3', n])]) {
+    await assert.rejects(start(invalid));
+  }
+  assert.equal(chain.calls.length, 0);
+  chain.submit = () => chain.open({ publicKey, routeKey: wideKey });
+  assert.deepEqual((await start(wideKey)).context, context);
+  assert.deepEqual(chain.calls[0].inputs.slice(-4), [0n, 9007199254740993n, 9223372036854775809n, goldilocks-1n]);
+});
+
+test('a single mismatched route felt blocks opening confirmation, inspection and settlement', async t => {
+  const chain = fixture(t);
+  const replay = play();
+  const changed = [...replay.routeKey];
+  changed[1] = nextFelt(changed[1]);
+  chain.submit = () => chain.open({ ...replay, routeKey: changed });
+  await assert.rejects(open(replay), /Another round/);
+  await assert.rejects(inspectRun(replay), /current round/);
+  await assert.rejects(settleRun(pilot, replay), /current round/);
+  chain.settle();
+  await assert.rejects(inspectRun(replay), /current round/);
+  await assert.rejects(settleRun(pilot, replay), /current round/);
+  assert.equal(chain.calls.length, 1);
+});
+
+test('a malformed or modified final route signature cannot trigger any RPC or wallet prompt', async t => {
+  const chain = fixture(t);
+  const replay = play();
+  for (const value of ['01', String(goldilocks), nextFelt(replay.receipts[7].routeSignature[0]), 4]) {
+    const copy = structuredClone(replay);
+    copy.receipts[7].routeSignature[0] = value;
+    await assert.rejects(settleRun(pilot, copy), /verify/);
+  }
+  assert.deepEqual(chain.reads, []);
+  assert.deepEqual(chain.calls, []);
 });
 
 test('both writes recheck network, active address and UID just before signing', async t => {
   const chain = fixture(t);
   const replay = play();
-  chain.open(replay.publicKey);
+  chain.open(replay);
   const fresh = play();
-  for (const sign of [() => openRun(cid, pilot, course, fresh.publicKey), () => settleRun(pilot, replay)]) {
+  for (const sign of [() => open(fresh), () => settleRun(pilot, replay)]) {
     Object.assign(chain.current, pilot);
     await connectPilot();
     chain.config.coordinator_configs[0].rpc_url = 'https://wrong.example';
@@ -167,7 +217,7 @@ test('both writes recheck network, active address and UID just before signing', 
 test('invalid or stale replays never reach the wallet', async t => {
   const chain = fixture(t);
   const replay = play();
-  chain.open(replay.publicKey);
+  chain.open(replay);
   const tampered = structuredClone(replay);
   tampered.receipts[1].signature[0]++;
   await assert.rejects(settleRun(pilot, tampered), /verify/);
@@ -192,7 +242,7 @@ test('invalid or stale replays never reach the wallet', async t => {
 test('a pending score survives a reload and late confirmation needs no new prompt', async t => {
   const chain = fixture(t);
   const replay = play();
-  chain.open(replay.publicKey);
+  chain.open(replay);
   chain.submit = () => ({ sendTxHash: hash });
   await assert.rejects(settleRun(pilot, replay), { pending: true, hash });
   const reloaded = await import('../src/chain.js?reload');
@@ -204,8 +254,8 @@ test('a pending score survives a reload and late confirmation needs no new promp
 
 test('declines allow an explicit retry, uncertain sends do not, and fresh keys can replace old rounds', async t => {
   const chain = fixture(t);
-  const first = play().publicKey;
-  const start = () => openRun(cid, pilot, course, first);
+  const first = play();
+  const start = () => open(first);
   chain.submit = () => { throw Error('User rejected'); };
   await assert.rejects(start(), /Cancelled/);
   chain.submit = () => { throw Error('Request timed out'); };
@@ -214,9 +264,9 @@ test('declines allow an explicit retry, uncertain sends do not, and fresh keys c
   assert.equal(chain.calls.length, 2);
   chain.open(first);
   assert.deepEqual(await start(), { context, cp: 101, hash: null });
-  const second = play().publicKey;
+  const second = play();
   chain.submit = () => chain.open(second);
-  const fresh = await openRun(cid, pilot, course, second);
+  const fresh = await open(second);
   assert.equal(fresh.context.round, 2);
   assert.equal(chain.calls.at(-1).inputs[0], 1n);
   assert.equal(chain.calls.length, 3);
@@ -224,11 +274,11 @@ test('declines allow an explicit retry, uncertain sends do not, and fresh keys c
 
 test('overlapping calls share a lock and mismatched readback is never success', async t => {
   const chain = fixture(t);
-  const key = play().publicKey;
-  const other = play().publicKey;
+  const key = play();
+  const other = play();
   chain.submit = () => chain.open(other);
-  const first = openRun(cid, pilot, course, key);
-  await assert.rejects(openRun(cid, pilot, course, key), { pending: true });
+  const first = open(key);
+  await assert.rejects(open(key), { pending: true });
   await assert.rejects(first, /Another round/);
   assert.equal(chain.calls.length, 1);
 });
@@ -245,7 +295,7 @@ test('a chain switch during wallet verification cancels the write and removes li
     handlers.get('chainChanged')();
     return [pilot.address];
   };
-  await assert.rejects(openRun(cid, pilot, course, play().publicKey), /Wallet changed/);
+  await assert.rejects(open(play()), /Wallet changed/);
   assert.equal(handlers.size, 0);
   assert.equal(chain.calls.length, 0);
 });
@@ -265,7 +315,7 @@ test('Web Locks reject a second tab before either wallet or RPC requests start',
     },
   };
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { locks } });
-  await assert.rejects(openRun(cid, pilot, course, play().publicKey), { pending: true });
+  await assert.rejects(open(play()), { pending: true });
   assert.equal(chain.calls.length, 0);
   assert.equal(chain.reads.length, 0);
 });
@@ -273,7 +323,7 @@ test('Web Locks reject a second tab before either wallet or RPC requests start',
 test('when storage fills up, identical pending calls remain read-only in the current tab', async t => {
   const chain = fixture(t);
   const replay = play();
-  chain.open(replay.publicKey);
+  chain.open(replay);
   window.localStorage.setItem = () => { throw Error('Quota exceeded'); };
   chain.submit = () => hash;
   await assert.rejects(settleRun(pilot, replay), { pending: true, hash });
@@ -284,12 +334,12 @@ test('when storage fills up, identical pending calls remain read-only in the cur
 test('recovery inspects a saved round without an injected wallet or any write', async t => {
   const chain = fixture(t);
   const replay = play();
-  chain.open(replay.publicKey);
+  chain.open(replay);
   delete window.psy;
   assert.equal(await inspectRun(replay), null);
   chain.settle();
   assert.deepEqual(await inspectRun(replay), { cp: 102, hits: 8, best: 8, finished: 1 });
-  chain.open(replay.publicKey);
+  chain.open(replay);
   await assert.rejects(inspectRun(replay), /current round/);
   assert.deepEqual(chain.calls, []);
 });

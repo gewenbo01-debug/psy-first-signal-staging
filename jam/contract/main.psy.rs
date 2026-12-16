@@ -10,13 +10,14 @@ pub struct SkyRelay {
     pub best_hits: Felt,
     pub finished: Felt,
     pub pk: [Felt; 16],
+    pub route_key: [Felt; 4],
 }
 
 #[contract_implementation]
 impl SkyRelay {
     #[contract_method]
     pub fn open_session(
-        &mut self, ctx: &mut ChainContext, expected_round: Felt, course: Felt, pk: [Felt; 16],
+        &mut self, ctx: &mut ChainContext, expected_round: Felt, course: Felt, pk: [Felt; 16], key: [Felt; 4],
     ) {
         // Psy's DEFAULT_CALLER_CONTRACT_ID_U64 marks a direct account call.
         require(ctx.calling_contract == 4294967296, "direct wallet call required");
@@ -43,12 +44,14 @@ impl SkyRelay {
         self.course = course;
         self.deadline = deadline;
         self.status = 1;
+        require(key[0] != 0 || key[1] != 0 || key[2] != 0 || key[3] != 0, "empty route key");
         self.pk = pk;
+        self.route_key = key;
         psystd::emit_event(1, ctx.user_id, round, course, deadline);
     }
 
     #[contract_method]
-    pub fn settle(&mut self, ctx: &mut ChainContext, round: Felt, moves: Felt, sig: [Felt; 16]) {
+    pub fn settle(&mut self, ctx: &mut ChainContext, round: Felt, moves: Felt, sig: [Felt; 24]) {
         require(ctx.calling_contract == 4294967296, "direct wallet call required");
         require(self.status == 1, "no open session");
         require(self.round == round, "stale round");
@@ -67,15 +70,31 @@ impl SkyRelay {
             targets = targets >> 2;
         }
 
-        for i in 0..16 {
-            require(psystd::cast_u32(sig[i]).to_felt() == sig[i] && sig[i] != 4294967295,
-                "invalid signature limb");
+        // One-use signature for the 16-bit route, scoped by the active wallet round.
+        // Four low-first base-16 digits plus two complementary checksum digits.
+        // Each signature component can be advanced only toward its chain endpoint.
+        let sum = (moves & 15) + ((moves >> 4) & 15) + ((moves >> 8) & 15) + ((moves >> 12) & 15);
+        let value = moves + (60-sum)*65536;
+        let acc: Hash = [0,0,0,0];
+        for i in 0..6 {
+            let digit = value & 15;
+            value = value >> 4;
+            let node: Hash = [sig[i*4], sig[i*4+1], sig[i*4+2], sig[i*4+3]];
+            for j in 0..15 {
+                let temp = psystd::poseidon_two_to_one(node, [i, j, 1, 7]);
+                let take = (digit <= j).to_felt();
+                node = [
+                    node[0] + take * (temp[0] - node[0]),
+                    node[1] + take * (temp[1] - node[1]),
+                    node[2] + take * (temp[2] - node[2]),
+                    node[3] + take * (temp[3] - node[3])
+                ];
+            }
+            acc = psystd::poseidon_two_to_one(acc,node);
         }
-        let digest = psystd::poseidon_two_to_one(
-            [ctx.contract_id, ctx.user_id, round, self.course],
-            [self.deadline, 8, moves, 1]
-        );
-        require(psystd::secp256k1_verify(self.pk, digest, sig), "invalid session signature");
+        let root = self.route_key;
+        require(root[0] == acc[0] && root[1] == acc[1] &&
+            root[2] == acc[2] && root[3] == acc[3], "invalid route signature");
 
         self.last_moves = moves;
         self.last_hits = hits;

@@ -1,5 +1,6 @@
 import { COURSES, verifyReplay } from './session.js';
 import { tally } from './game.js';
+import { decodeRouteKey } from './route-key.js';
 
 const coordinator = 'https://coordinator-stg.psy-protocol.xyz';
 const realms = [0, 1].map(n => `https://realm${n}-stg.psy-protocol.xyz`);
@@ -99,12 +100,17 @@ async function rpc(host, method, params) {
 }
 
 // Each RPC leaf is a big-endian string of four felts, lowest slot last.
-function decodeLeaf(hex) {
+function decodeLeaf(hex, isRouteKey) {
   if (typeof hex !== 'string' || !/^[0-9a-f]{64}$/i.test(hex)) throw Error('Invalid Staging leaf.');
   return hex.match(/.{16}/g).reverse().map(word => {
-    const value = parseInt(word, 16);
+    const value = BigInt('0x' + word);
+    // Slot 24 onward uses full Goldilocks field elements, never JS numbers.
+    if (isRouteKey) {
+      if (value >= 0xffffffff00000001n) throw Error('Invalid Staging route key.');
+      return value.toString();
+    }
     if (value > maxWord) throw Error('Invalid Staging word.');
-    return value;
+    return Number(value);
   });
 }
 
@@ -117,16 +123,19 @@ export async function readRun(cid, uid) {
   if (!Number.isSafeInteger(cp) || cp <= 0) throw Error('Invalid Staging checkpoint.');
   if (hosts.filter(value => value === true).length !== 1) throw Error('Could not locate this Staging pilot.');
   const host = realms[hosts.indexOf(true)];
-  const leaves = await Promise.all([0, 1, 2, 3, 4, 5].map(i =>
-    rpc(host, 'get_user_contract_state_tree_leaf_hash', [cp, uid, cid, i]).then(decodeLeaf)));
-  const fields = leaves.flat();
+  const leaves = await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async i =>
+    decodeLeaf(await rpc(host, 'get_user_contract_state_tree_leaf_hash', [cp, uid, cid, i]), i === 6)));
+  const routeKey = leaves[6];
+  const fields = leaves.slice(0, 6).flat();
   const [round, course, deadline, status, moves, hits, best, finished, ...publicKey] = fields;
-  const invalid = status === 0 ? fields.some(Boolean) :
+  const hasRouteKey = routeKey.some(word => word !== '0');
+  const invalid = status === 0 ? fields.some(Boolean) || hasRouteKey :
     status > 2 || !round || !COURSES.includes(course) || !deadline || deadline > cp + 90 ||
-    publicKey.includes(maxWord) || moves > 65535 || (moves & (moves >> 1) & 0x5555) ||
+    !hasRouteKey || !publicKey.some(Boolean) || publicKey.includes(maxWord) ||
+    moves > 65535 || (moves & (moves >> 1) & 0x5555) ||
     best > 8 || hits > best || finished > round || (status === 2 && !finished);
   if (invalid) throw Error('Unexpected Sky Relay state on Staging.');
-  return { cp, round, course, deadline, status, moves, hits, best, finished, publicKey };
+  return { cp, round, course, deadline, status, moves, hits, best, finished, publicKey, routeKey };
 }
 
 function txHash(value) {
@@ -254,8 +263,10 @@ function transact(cid, { uid, address }, method, id, plan, report = () => {}) {
   });
 }
 
-export async function openRun(cid, pilot, course, publicKey, onStatus) {
+export async function openRun(cid, pilot, course, publicKey, routeKey, onStatus) {
   const pk = Array.isArray(publicKey) ? [...publicKey] : [];
+  const route = decodeRouteKey(routeKey).map(String);
+  if (route.every(word => word === '0')) throw Error('Empty route key.');
   if (!COURSES.includes(course) || pk.length !== 16 || !pk.some(Boolean) ||
       pk.some(word => !Number.isInteger(word) || word < 0 || word >= maxWord)) {
     throw Error('Invalid course or session key.');
@@ -263,17 +274,22 @@ export async function openRun(cid, pilot, course, publicKey, onStatus) {
   const uid = pilot.uid;
   function opened(state) {
     const { cp, round, deadline } = state;
-    if (state.status !== 1 || state.course !== course || !sameKey(pk, state.publicKey)) {
+    if (state.status !== 1 || state.course !== course || !sameKey(pk, state.publicKey) ||
+        !sameKey(route, state.routeKey)) {
       throw Error('Another round is active. Start with a fresh session key.');
     }
     if (cp > deadline) throw Error('Session expired. Start a new round.');
     return { cp, context: { cid, uid, round, course, deadline } };
   }
-  return transact(cid, pilot, 'open_session', pk.join(','), before => {
-    if (sameKey(pk, before.publicKey)) return { confirmed: opened(before) };
+  const id = [...pk, ...route].join(',');
+  return transact(cid, pilot, 'open_session', id, before => {
+    // A one-time key must never be paired with a different session.
+    if (sameKey(pk, before.publicKey) || sameKey(route, before.routeKey)) {
+      return { confirmed: opened(before) };
+    }
     if (before.round === maxWord || before.cp > maxWord - 90) throw Error('Staging round limit reached.');
     return {
-      inputs: [before.round, course, ...pk],
+      inputs: [before.round, course, ...pk, ...route],
       check(state) {
         if (state.round <= before.round) return null;
         if (state.round !== before.round + 1) throw Error('A later round replaced this session.');
@@ -283,12 +299,21 @@ export async function openRun(cid, pilot, course, publicKey, onStatus) {
   }, onStatus);
 }
 
-function checkResult(replay, state) {
-  const { round, course, deadline } = replay.context;
-  const { moves } = replay.receipts[7];
-  const pk = replay.publicKey;
+// Keep the verified data stable while waiting for RPC and wallet responses.
+function verifiedRun(replay) {
+  if (!verifyReplay(replay) || !replay.context.cid) throw Error('Could not verify the signed Staging replay.');
+  const { cid, uid, round, course, deadline } = replay.context;
+  const { moves, routeSignature } = replay.receipts[7];
+  return { cid, uid, round, course, deadline, moves, publicKey: [...replay.publicKey],
+    routeKey: [...replay.routeKey], routeSignature: [...routeSignature] };
+}
+
+function checkResult(run, state) {
+  const { round, course, deadline, publicKey, routeKey, moves } = run;
   if (state.round !== round || state.course !== course || state.deadline !== deadline ||
-      !sameKey(pk, state.publicKey)) throw Error('This replay does not match the current round.');
+      !sameKey(publicKey, state.publicKey) || !sameKey(routeKey, state.routeKey)) {
+    throw Error('This replay does not match the current round.');
+  }
   if (state.status === 2) {
     if (state.moves !== moves) throw Error('Different moves already settled this round.');
     const { cp, hits, best, finished } = state;
@@ -301,19 +326,17 @@ function checkResult(replay, state) {
 
 // A recovery check never needs a wallet permission or a signature.
 export async function inspectRun(replay) {
-  if (!verifyReplay(replay) || !replay.context.cid) throw Error('Invalid Staging replay.');
-  return checkResult(replay, await readRun(replay.context.cid, replay.context.uid));
+  const run = verifiedRun(replay);
+  return checkResult(run, await readRun(run.cid, run.uid));
 }
 
 export async function settleRun(pilot, replay, onStatus) {
-  if (!verifyReplay(replay)) throw Error('Could not verify all eight signed moves.');
-  const { cid, uid, round, course, deadline } = replay.context;
-  if (!uid || uid !== pilot.uid) throw Error('Reconnect the pilot who opened this round.');
-  const pk = [...replay.publicKey];
-  const { moves, signature } = replay.receipts[7];
-  const inputs = [round, moves, ...signature];
-  const settled = state => checkResult(replay, state);
-  const id = [round, course, deadline, ...pk].join(',');
+  const run = verifiedRun(replay);
+  const { cid, uid, round, course, deadline, publicKey, routeKey, moves, routeSignature } = run;
+  if (uid !== pilot.uid) throw Error('Reconnect the pilot who opened this round.');
+  const inputs = [round, moves, ...routeSignature];
+  const settled = state => checkResult(run, state);
+  const id = [round, course, deadline, ...publicKey, ...routeKey].join(',');
   return transact(cid, pilot, 'settle', id, before => ({
     confirmed: settled(before), inputs, check: settled,
   }), onStatus);

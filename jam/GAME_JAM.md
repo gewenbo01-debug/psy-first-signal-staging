@@ -68,16 +68,33 @@ Expect 8/8 and 4/8. Both histories have valid signatures. Change `decide()` to e
 
 ## Play on Psy Staging
 
-The shared deployment is pending. You can play without a wallet or follow **Deploy your own contract** below and set the new ID in your local build.
+**Staging status · 16 December 2026.** [Contract 1579 was deployed at checkpoint 413585](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/38cd449f01b6c9b817d2eea5b30dea787b1b83652713361dd821501a7d6a1adb). Practice, signed exports and live contract reads work. The current [public wallet configuration](https://wallet-assets-stg.psy-protocol.xyz/mcp/config/testnet.json) lists one endpoint per realm. The client needs two distinct agreeing validators out of three, including the current proposer. Our opening request stopped during that check with `no current proposer receiver quorum ready for realm 0`. There is no confirmed player transaction or live score in this example. Use practice while the network operator supplies supported routing.
 
-Use a registered [Psy Wallet for Staging](https://wallet-stg.psy-protocol.xyz/) with test PSY for network fees. Use a wallet build compatible with the current Staging prover. The network configuration is published in [Psy Genesis](https://github.com/PsyProtocol/psy-genesis/blob/mainnet-beta/config.json). Staging uses magic `0x1337CF514544CF69`. The game's wallet adapter checks the coordinator and realm endpoints before sending.
+Once Staging routing is available, use a registered [Psy Wallet for Staging](https://wallet-stg.psy-protocol.xyz/) with test PSY for network fees. Use a wallet build compatible with the current Staging prover. The network configuration is published in [Psy Genesis](https://github.com/PsyProtocol/psy-genesis/blob/mainnet-beta/config.json). Staging uses magic `0x1337CF514544CF69`. The game's wallet adapter checks the coordinator and realm endpoints before sending.
 
 1. Select a course, then **Psy Staging** and **Connect wallet**. Check the numeric pilot and contract IDs. Connecting alone sends no transaction.
-2. Choose **Open session**. Review the contract, method and fee in the wallet. The first transaction registers a public key for this round. A new session replaces the previous unfinished round for this account and contract.
+2. Choose **Open session**. Review the contract, method and fee in the wallet. The first transaction registers a replay key and a one-time route key for this round. A new session replaces the previous unfinished round for this account and contract.
 3. Wait for the game to read back the new round, key and deadline. Fly through eight rings. The wallet stays out of the flight. Each move signs the entire route so far.
 4. Choose **Settle run**. The second transaction carries the final packed route and its session signature. After inclusion the client reads the player's state at a single checkpoint and checks the score. Open **Flight log** for the round and checkpoint.
 
 The deadline is the opening checkpoint plus **90 checkpoints**, inclusive. Actual elapsed time varies. Pausing the game does not pause the network. Settle promptly. Scores are the only reward. This game never requests a token approval, transfer or NFT claim.
+
+## Verify a practice replay and live code
+
+[Open the interactive verifier](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#verify-a-practice-replay-and-live-code) · [Practice export](./receipts/replay.json) · [Staging deployment record](./receipts/proof.json)
+
+The sample comes from a browser flight on Azure Bay. The pilot scored **8/8**. The verifier checks the signed flight locally. In a separate read, it fetches both deployed methods from Psy Staging and compares the SHA-256 of their code bytes with the deployment record. No wallet or transaction is required.
+
+You can also run the exact export through a local VM. The first command needs Node.js and the installed starter dependencies. The second also needs Python and a compatible `psy_user_cli` compiler and simulator.
+
+```sh
+node scripts/verify-replay.mjs receipts/replay.json
+python3 -B scripts/simulate.py receipts/replay.json
+```
+
+The simulation takes the signed route, opens a fresh local test account round, checks the score and tries a duplicate settlement. Expect **8/8 and duplicate rejected**. The CLI test harness supplies caller and state fixtures in a temporary copy of the artifact. The optional [native adapter](./contract/verify_vm.rs) runs the unmodified method circuits when you set `SKY_RELAY_VM` to the compiled adapter path. Both paths were checked with the included replay.
+
+Only use `node scripts/verify-replay.mjs --staging <file.json>` with a real wallet replay. It queries the latest contract state, including the keys, route, deadline, round, settled status and score. Opening a newer round supersedes the earlier state for this comparison. Local signatures remain verifiable.
 
 ## Wire the two calls
 
@@ -93,9 +110,9 @@ const pilot = await connectPilot()
 const session = createSession()
 
 // Open after the player approves this course.
-const { context } = await openRun(CONTRACT_ID, pilot, 18065, session.publicKey)
+const { context } = await openRun(CONTRACT_ID, pilot, 18065, session.publicKey, session.routeKey)
 session.bind(context)
-const replay = { context, publicKey: session.publicKey, receipts: [] }
+const replay = { context, publicKey: session.publicKey, routeKey: session.routeKey, receipts: [] }
 
 // Call once at each crossing. Pass the actual lane, including misses.
 function onGate(lane) {
@@ -109,12 +126,12 @@ async function onSettle() {
 }
 ```
 
-Each wallet call uses `sendTransaction(address, { contract_id, method_name, inputs })` with a BigInt contract ID and BigInt inputs. The [ABI](./contract/build/abi.json) flattens each array into 16 field elements. Each method takes 18 field elements in total.
+Each wallet call uses `sendTransaction(address, { contract_id, method_name, inputs })` with a BigInt contract ID and BigInt inputs. The [ABI](./contract/build/abi.json) flattens arrays into individual field elements. Opening takes 22 and settling takes 26. Store the full-width route key and signature elements as decimal strings in JSON and use BigInt at the wallet boundary. Converting them through Number loses precision.
 
 | Method | Inputs in order | Accepted effect |
 | --- | --- | --- |
-| `open_session` · `2518630453` | Previous round, course code, 16 public key words | Increments the round, stores the course, deadline and key, sets status to 1. |
-| `settle` · `2227331213` | Current round, packed moves, 16 signature words | Verifies the signature, calculates hits, updates best and completed count, sets status to 2. |
+| `open_session` · `2127440940` | Previous round, course code, 16 replay public key words, 4 route key fields | Increments the round, stores the course, deadline and keys, sets status to 1. |
+| `settle` · `142181694` | Current round, packed moves, 24 route signature fields | Verifies the signature, calculates hits, updates best and completed count, sets status to 2. |
 
 The contract requires a direct call from the player account. Each player's first expected round is zero. Read the current value for every subsequent opening. The same round cannot settle twice. The score fields still hold the previous result while a new session is open, so check the round and status before displaying a settlement.
 
@@ -130,33 +147,63 @@ console.assert(moves === 18065)
 
 The four course codes are 18065, 25625, 25185 and 33929. To change an actual route, update both client allowlists in `game.js` and `session.js`, the contract's course check and your test fixtures. Compile and deploy the new contract before switching the client.
 
-Every receipt signs the following Poseidon digest. The final field is protocol version 1.
+The replay key signs the following Poseidon digest for every crossing. The final field of the prefix is protocol version 1.
 
 ```text
-poseidon_two_to_one(
+prefix = poseidon_two_to_one(
   [contract_id, user_id, round, course],
   [deadline, gate_count, packed_moves, 1]
 )
+digest = poseidon_two_to_one(prefix, route_key)
 ```
 
-Serialize the four 64-bit output words in order h3, h2, h1, h0, each big-endian. Sign those 32 bytes directly with secp256k1 ECDSA. The client emits low-S signatures. Public keys are x followed by y and signatures are r followed by s. Each component is eight 32-bit words, least significant word first. The VM reserves `0xffffffff`. The client regenerates a key or signature containing this word.
+Serialize the four 64-bit output words in order h3, h2, h1, h0, each big-endian. Sign those 32 bytes directly with secp256k1 ECDSA. The client emits low-S signatures. Public keys are x followed by y and signatures are r followed by s. Each component is eight 32-bit words, least significant word first. The VM reserves `0xffffffff` for these 32-bit limbs. The client regenerates a key or signature containing this word.
 
-The browser checks eight signed prefixes. The contract verifies the last signature with `gate_count = 8` and recomputes all eight hits. That keeps the on-chain payload fixed. The first seven receipts make the local history inspectable. They are absent from the settlement call.
+### Verify the last move on chain
+
+The browser checks eight ECDSA signatures. The final receipt also carries a separate **one-time route signature**. The contract verifies this short message with Poseidon hash chains and recalculates all eight hits. This keeps general-purpose elliptic curve verification out of the contract. The replay key and the route key are both stored in the opening transaction so an observer can compare them with an export.
+
+The [route key example](./src/route-key.js) uses a Winternitz-style scheme for a 16-bit message.
+
+1. Generate six independent, random 128-bit secret values represented by four 32-bit words each. Each chain has 15 steps. Step `j` of chain `i` replaces its value with `poseidon_two_to_one(value, [i, j, 1, 7])`, starting at zero.
+2. Fold the six endpoints in order with `poseidon_two_to_one(accumulator, endpoint)`, starting with four zeros. Register this four-field commitment as the route key.
+3. Split the moves into four hexadecimal digits, least significant first. Append the two low-first digits of 60 minus the sum of those four digits. A signer reveals each chain value after the corresponding number of steps.
+4. The contract advances the six values to their endpoints, repeats the fold and compares the resulting commitment with the registered one. The checksum prevents an observer from forging another route simply by advancing the disclosed values.
+
+The one-time signature covers the packed route alone. The wallet transaction and active contract state supply the caller, round, deadline and course. Generate a fresh key for **every** round. Revealing two paths under one route key compromises this scheme. The contract cannot prove key freshness across accounts or deployments. This educational implementation has not had a cryptographic audit. Keep it limited to scorekeeping.
 
 ## Deploy your own contract
 
-The fastest path uses the included [compilation artifact](./contract/build/compilation_artifact.json). Check the source and compare its bundled artifact digest with the deployment page before signing.
+Use the included [compilation artifact](./contract/build/compilation_artifact.json). Check the source and compare its bundled artifact digest with the deployment page before signing.
 
 ```text
-SHA-256  d53b2366c5b1c03c6159210f6789bf2a15a63b42644e4ce5c75e85a723b66d02
+SHA-256  b4afebccab5b54ae83231329b53fe168312cb2d2e0b9d622557a742f853a194e
 ```
+
+### Use a matching native prover
+
+The reference deployment used a native testnet build of the Psy node CLI with the current layout verifier. The hosted wallet path was tested with a simulated provider. A separate experimental WebAssembly prover ran out of memory while preparing an earlier build. You need a Psy CLI with the current Staging verifier, a registered and funded development account, and a local RPC config from [Psy Genesis](https://github.com/PsyProtocol/psy-genesis/blob/mainnet-beta/config.json) with the Staging network selected. Use a development keystore configured outside this project. Keep its password and every signing secret out of client code and the public directory.
+
+```sh
+psy_user_cli deploy-contract --rpc-config "$PSY_CONFIG_PATH" \
+  --contract-path contract/build/compilation_artifact.json \
+  --is-deploy --result-file deployment.json
+```
+
+A submitted hash is pending. Look up the hash at `https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/<hash>`. Require the expected owner, a DeployContract transaction and included status. Set `CONTRACT_ID` in `src/config.js` to the positive integer in `data.result.contract_id`. Restart the local server. The starter reads that ID at build time.
+
+### Use a browser wallet
+
+If your Staging wallet supports contract deployment, it can prepare the same artifact locally. Proof generation may take several minutes and some WebAssembly environments run out of memory. Prefer the native flow if that happens. Check for a submitted transaction before retrying.
 
 1. Open [Deploy Sky Relay](./tools/deploy.html) from the local dev server or the hosted guide. Connect your registered Staging wallet.
 2. Review the methods and digest. Choose **Deploy** and confirm the fee in the wallet. This is a separate developer transaction. Players do not deploy a contract to play.
 3. Wait for an included deployment receipt. Copy the assigned contract ID into `src/config.js` in your local source. Restart the server and confirm the new ID on the connection screen.
 4. Fly and settle one round. Verify its exported JSON with `--staging`. Change one move in a copy and ensure verification fails.
 
-The source in this starter uses the Rust-style `.psy.rs` dialect. The compiled artifact is portable across the tested frontend and deployment path. To rebuild the original source use a compatible compiler. This command was tested with the Psy 0.1.2 toolchain's compiler.
+### Rebuild the source
+
+The source in this starter uses the Rust-style `.psy.rs` dialect. The native deployment used the same artifact shipped in the ZIP. To rebuild the original source use a compatible compiler. This command was tested with the Psy 0.1.2 toolchain's compiler.
 
 ```sh
 psy_user_cli compile --source contract/main.psy.rs --output-dir contract/build
@@ -167,13 +214,13 @@ A CLI that expects the newer `.psy` grammar may reject `&mut self`. Use the bund
 
 ## Explore programmable keys
 
-The demo uses an **application-level session key**. The client keeps the secret in memory, binds it to one confirmed context and clears its key buffer on completion or exit. The contract accepts a score only for the current round of the calling account through its deadline. The session key has no wallet spending permission.
+The demo uses **application-level session keys**. The client keeps both secrets in memory and clears their key buffers on completion or exit. The contract accepts a score only for the current round of the calling account through its deadline. The session key has no wallet spending permission.
 
-For a separate exercise, a CLI with the SD key policy checker can test [a single-call policy](./tools/settle-policy.json) offline. It restricts one batch to one call to the offline test contract 3141 and its settle method, round 1, and a 16-bit moves word. Try both commands. The second must fail because it names round 2.
+For a separate exercise, a CLI with the SD key policy checker can test [a single-call policy](./tools/settle-policy.json) offline. It restricts one batch to one call to this contract's settle method, round 1, and a 16-bit moves word. Try both commands. The second must fail because it names round 2.
 
 ```sh
-psy_user_cli wallet sd-key-policy-check --definition tools/settle-policy.json --call 3141:2227331213:1,18065
-psy_user_cli wallet sd-key-policy-check --definition tools/settle-policy.json --call 3141:2227331213:2,18065
+psy_user_cli wallet sd-key-policy-check --definition tools/settle-policy.json --call 1579:142181694:1,18065
+psy_user_cli wallet sd-key-policy-check --definition tools/settle-policy.json --call 1579:142181694:2,18065
 ```
 
 These are partial policy probes. They neither register a key nor submit an ABI-complete transaction. The policy checks a batch, while the contract enforces expiry, valid lanes, the signature and single settlement. Replace the contract ID in the policy if you deploy a fork.
@@ -190,7 +237,7 @@ These are partial policy probes. They neither register a key nor submit an ABI-c
 | Storage is unavailable | Keep the tab open and export the replay. The file supports independent verification. The game has no replay import. |
 | A different round has opened or the deadline passed | Keep the old replay for inspection and start a new round. |
 
-A local signature authenticates a sequence of decisions. The person controlling the browser can generate a perfect route, fork it or abandon a loss. Both the game key and wallet are controlled by that player. This demo gives immediate local feedback and later on-chain settlement. It provides no independent referee, proof of human play, Sybil protection, guaranteed settlement or network finality during flight.
+A local signature authenticates a sequence of decisions. The person controlling the browser can generate a perfect route, fork it or abandon a loss. Both game keys and the wallet are controlled by that player. This demo gives immediate local feedback and later on-chain settlement. It provides no independent referee, proof of human play, Sybil protection, guaranteed settlement or network finality during flight.
 
 For a two-player game, bind both parties, the network, rules and match ID into the signed transcript. Define which state requires both signatures, how a player can challenge a conflicting result and how a stalled match expires. Keep prizes out until those rules and independent checks are in place.
 

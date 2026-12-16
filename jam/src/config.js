@@ -1,1 +1,1 @@
-export const CONTRACT_ID = 0;
+export const CONTRACT_ID = 1579;

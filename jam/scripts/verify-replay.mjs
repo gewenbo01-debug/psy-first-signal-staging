@@ -11,7 +11,7 @@ Verify all eight signed moves and recalculate the score offline.
            round on Psy staging. A newer round supersedes an older one.
 -h, --help Show this help.`;
 
-async function checkStaging({ context, publicKey }, moves, hits) {
+async function checkStaging({ context, publicKey, routeKey }, moves, hits) {
   const { cid, uid, round, course, deadline } = context;
   if (cid === 0) throw new Error('Practice replays have no staging settlement.');
   const { readRun } = await import('../src/chain.js');
@@ -21,7 +21,7 @@ async function checkStaging({ context, publicKey }, moves, hits) {
   }
   if (state.round !== round) throw new Error('The replay round does not match the latest staging round.');
   if (state.status !== 2) throw new Error('The latest staging round is not settled.');
-  if (!isDeepStrictEqual(state.publicKey, publicKey)) throw new Error('The staging session key differs.');
+  if (!isDeepStrictEqual(state.routeKey, routeKey) || !isDeepStrictEqual(state.publicKey, publicKey)) throw new Error('The staging session key differs.');
   for (const [field, expected] of Object.entries({ course, deadline, moves, hits })) {
     if (state[field] !== expected) throw new Error(`The staging ${field} value differs from the replay.`);
   }

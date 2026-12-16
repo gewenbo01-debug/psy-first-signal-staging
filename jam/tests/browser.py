@@ -26,16 +26,27 @@ uid, address, course = 1048582, 'local-qa-pilot', 18065
 coordinator = 'https://coordinator-stg.psy-protocol.xyz'
 realms = ['https://realm%d-stg.psy-protocol.xyz' % n for n in [0, 1]]
 calls, errors, warnings, read_leaves = [], [], [], []
-state = [0] * 24
+state = [0] * 28
 cp = 43000
 context = dict(cid=cid, uid=uid, round=1, course=course, deadline=cp+90)
 replay = None
 
+def felt_words(words, count):
+    # Bridge values and replay fields are canonical decimal strings. Python ints
+    # preserve all 64 bits, including words above JavaScript's safe integer range.
+    assert isinstance(words, list) and len(words) == count
+    assert all(isinstance(w, str) and re.fullmatch(r'0|[1-9][0-9]{0,19}', w) for w in words)
+    values = [int(w) for w in words]
+    assert all(w < 0xffffffff00000001 for w in values)
+    return values
+
 def validate_export(file):
     data = json.loads(file.read_text())
     assert data['context'] == context, data['context']
-    assert data['publicKey'] == state[8:]
+    assert data['publicKey'] == state[8:24]
+    assert felt_words(data['routeKey'], 4) == state[24:]
     assert len(data['receipts']) == 8
+    felt_words(data['receipts'][7]['routeSignature'], 24)
     result = subprocess.run(['node','scripts/verify-replay.mjs',str(file)], cwd=args.repo,
                             text=True, capture_output=True, check=True)
     print(result.stdout.strip(), flush=True)
@@ -43,9 +54,11 @@ def validate_export(file):
     code = """
     import fs from 'node:fs';
     import {twoToOne,hashOutToHex} from './src/poseidon.js';
-    const {context:{cid,uid,round,course,deadline},receipts}=JSON.parse(fs.readFileSync(0,'utf8'));
-    console.log(JSON.stringify(receipts.map(({count,moves})=> hashOutToHex(twoToOne(
-      [cid,uid,round,course].map(BigInt), [deadline,count,moves,1].map(BigInt))).slice(2))));
+    const {context:{cid,uid,round,course,deadline},receipts,routeKey}=JSON.parse(fs.readFileSync(0,'utf8'));
+    console.log(JSON.stringify(receipts.map(({count,moves}) => {
+      const digest = twoToOne([cid,uid,round,course].map(BigInt), [deadline,count,moves,1].map(BigInt));
+      return hashOutToHex(twoToOne(digest, routeKey.map(BigInt))).slice(2);
+    })));
     """
     digests = json.loads(subprocess.run(['node','--input-type=module','-e',code], cwd=args.repo,
                          text=True, input=file.read_text(), capture_output=True, check=True).stdout)
@@ -64,16 +77,18 @@ def validate_export(file):
 def wallet_submit(account, contract, method, inputs):
     global cp
     try:
-        assert account == address and contract == cid and len(inputs) == 18
-        assert all(type(word) is int and 0 <= word < 0xffffffff for word in inputs)
+        assert account == address and contract == str(cid)
+        total, u32_count = {'open_session': (22, 18), 'settle': (26, 2)}[method]
+        inputs = felt_words(inputs, total)
+        assert all(0 <= word < 0xffffffff for word in inputs[:u32_count])
         calls.append(method)
         if method == 'open_session':
-            assert len(calls) == 1 and inputs[:2] == [state[0], course] and any(inputs[2:])
+            assert len(calls) == 1 and inputs[:2] == [state[0], course] and any(inputs[2:18])
             state[:4] = [1, course, cp+90, 1]
             state[8:] = inputs[2:]
         elif method == 'settle':
             assert calls == ['open_session','settle'] and state[3] == 1 and cp <= state[2]
-            assert replay and inputs == [1, course, *replay['receipts'][7]['signature']]
+            assert replay and inputs == [1, course, *felt_words(replay['receipts'][7]['routeSignature'], 24)]
             hits = sum(((inputs[1] >> i)&3) == ((state[1] >> i)&3) for i in range(0,16,2))
             state[3] = 2
             state[4:8] = [inputs[1], hits, hits, 1]
@@ -110,7 +125,7 @@ def route_local(route):
         elif method == 'psy_get_user_contract_state_tree_leaf_hash':
             assert host == realms[1] and params[:3] == [cp,uid,cid], params
             i = params[3]
-            assert i in range(6)
+            assert i in range(7)
             read_leaves.append((cp,i))
             value = ''.join(f'{n:016x}' for n in reversed(state[4*i:4*i+4]))
         else:
@@ -198,7 +213,7 @@ def test(page):
     expect(get('#logLabel')).to_have_text('Settled')
     assert not page.evaluate('window.walletRequested')
     assert calls == ['open_session','settle'], calls
-    assert all((epoch,leaf) in read_leaves for epoch in range(43000,43003) for leaf in range(6))
+    assert all((epoch,leaf) in read_leaves for epoch in range(43000,43003) for leaf in range(7))
     assert not errors, errors
     print('PASS',page.url, 'mock contract',cid, 'calls',calls,'leaf reads',len(read_leaves),
           'warnings',warnings, 'evidence',prefix+'*.png',flush=True)
@@ -229,7 +244,7 @@ with sync_playwright() as pw:
         async sendTransaction(address,{contract_id,method_name,inputs}) {
           if(typeof contract_id !== 'bigint' || !inputs.every(n=>typeof n==='bigint'))
             return {success:false, message:'Expected BigInt ABI inputs'};
-          return window.mockStagingWalletSubmit(address,Number(contract_id),method_name,inputs.map(Number));
+          return window.mockStagingWalletSubmit(address,String(contract_id),method_name,inputs.map(String));
         }
       };
     """)

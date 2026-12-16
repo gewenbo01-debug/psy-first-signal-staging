@@ -1,6 +1,7 @@
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { hexToBytes } from '@noble/curves/utils.js';
 import { hashOutToHex, twoToOne } from './poseidon.js';
+import { createOnce, decodeRouteKey, verify as verifyRoute } from './route-key.js';
 
 export const COURSES = Object.freeze([18065, 25625, 25185, 33929]);
 const GATES = 8;
@@ -21,11 +22,12 @@ function readContext({ cid, uid, round, course, deadline }) {
   return { cid, uid, round, course, deadline };
 }
 
-function digest({ cid, uid, round, course, deadline }, count, moves) {
-  const hash = twoToOne(
+function digest({ cid, uid, round, course, deadline }, count, moves, routeKey) {
+  const prefix = twoToOne(
     [BigInt(cid), BigInt(uid), BigInt(round), BigInt(course)],
     [BigInt(deadline), BigInt(count), BigInt(moves), 1n],
   );
+  const hash = twoToOne(prefix, decodeRouteKey(routeKey));
   // The VM treats felt 0 as least significant. Sign h3 || h2 || h1 || h0 directly.
   return hexToBytes(hashOutToHex(hash).slice(2));
 }
@@ -60,10 +62,12 @@ export function createSession() {
     secret = secp256k1.utils.randomSecretKey();
     publicKey = toLimbs(secp256k1.getPublicKey(secret, false).subarray(1));
   } while (publicKey.includes(INVALID_LIMB));
+  const route = createOnce();
 
   function close() {
     secret?.fill(0);
     secret = null;
+    route.close();
   }
 
   function bind(round) {
@@ -78,7 +82,7 @@ export function createSession() {
     if (!inRange(lane, 0, 3)) throw new RangeError('Invalid lane');
 
     const nextMoves = moves + lane * 4 ** count;
-    const message = digest(context, count + 1, nextMoves);
+    const message = digest(context, count + 1, nextMoves, route.pk);
     let signature;
     do {
       const sig = secp256k1.sign(message, secret, { ...ECDSA, extraEntropy: true });
@@ -87,14 +91,21 @@ export function createSession() {
 
     moves = nextMoves;
     count++;
-    if (count === GATES) close();
-    return { count, moves, signature };
+    const receipt = { count, moves, signature };
+    if (count === GATES) {
+      try {
+        receipt.routeSignature = route.record(moves);
+      } finally {
+        close();
+      }
+    }
+    return receipt;
   }
 
-  return Object.freeze({ publicKey: Object.freeze(publicKey), bind, record, close });
+  return Object.freeze({ publicKey: Object.freeze(publicKey), routeKey: route.pk, bind, record, close });
 }
 
-export function verifyReceipt(context, publicKey, receipt) {
+export function verifyReceipt(context, publicKey, receipt, routeKey) {
   try {
     const { count, moves, signature } = receipt;
     if (!inRange(count, 1, GATES + 1) || !inRange(moves, 0, 4 ** count)) return false;
@@ -102,8 +113,10 @@ export function verifyReceipt(context, publicKey, receipt) {
       if ((packed & 3) === 3) return false;
     }
     const key = Uint8Array.of(4, ...fromLimbs(publicKey)); // Uncompressed SEC1.
-    const message = digest(readContext(context), count, moves);
-    return secp256k1.verify(fromLimbs(signature), message, key, { ...ECDSA, format: 'compact' });
+    const message = digest(readContext(context), count, moves, routeKey);
+    if (!secp256k1.verify(fromLimbs(signature), message, key, { ...ECDSA, format: 'compact' })) return false;
+    if (count === GATES) return verifyRoute(routeKey, moves, receipt.routeSignature);
+    return !Object.hasOwn(receipt, 'routeSignature');
   } catch {
     // Invalid wire data and malformed curve points can make the decoder throw.
     return false;
@@ -112,12 +125,12 @@ export function verifyReceipt(context, publicKey, receipt) {
 
 // Verify the signed moves only. Wallet authorization and settlement require chain state.
 export function verifyReplay(replay) {
-  const { context, publicKey, receipts } = replay ?? {};
+  const { context, publicKey, routeKey, receipts } = replay ?? {};
   if (!Array.isArray(receipts) || receipts.length !== GATES) return false;
   let previous = 0;
   for (let i = 0; i < GATES; i++) {
     const receipt = receipts[i];
-    if (receipt?.count !== i + 1 || !verifyReceipt(context, publicKey, receipt)) return false;
+    if (receipt?.count !== i + 1 || !verifyReceipt(context, publicKey, receipt, routeKey)) return false;
     if (receipt.moves % 4 ** i !== previous) return false;
     previous = receipt.moves;
   }

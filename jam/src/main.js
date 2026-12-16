@@ -89,7 +89,7 @@ function guide() {
 }
 function start(context) {
   session.bind(context);
-  replay = {context, publicKey:session.publicKey, receipts:[]};
+  replay = {context, publicKey:session.publicKey, routeKey:session.routeKey, receipts:[]};
   settleInfo = null;
   lane = position = 1;
   travel = hits = 0;
@@ -117,7 +117,7 @@ function wallet() {
   pilot = replay = settleInfo = null;
   pending = false;
   indicators();
-  say('progress', CONTRACT_ID ? '' : 'Deployment in progress. Practice is available.');
+  say('progress', CONTRACT_ID ? 'Contract ' + CONTRACT_ID + ' · Two wallet transactions' : 'Deployment in progress. Practice is available.');
   $('open').disabled = !CONTRACT_ID;
   say('open', 'Connect wallet');
   $('getWallet').hidden = Boolean(window.psy);
@@ -135,7 +135,7 @@ click('open', async () => {
       report('Pilot ' + pilot.uid + ' · ' + course.name + ' · Contract ' + CONTRACT_ID);
       say('open', 'Open session');
     } else {
-      const {context} = await openRun(CONTRACT_ID, pilot, course.code, session.publicKey, report);
+      const {context} = await openRun(CONTRACT_ID, pilot, course.code, session.publicKey, session.routeKey, report);
       pending = false;
       start(context);
     }
@@ -301,7 +301,7 @@ function gate() {
   const i = count(), target = laneAt(course.code,i);
   const chosen = crossing(position,target);
   const record = session.record(chosen);
-  if (!verifyReceipt(replay.context,replay.publicKey,record)) throw Error('Invalid move signature.');
+  if (!verifyReceipt(replay.context,replay.publicKey,record,replay.routeKey)) throw Error('Invalid move signature.');
   replay.receipts.push(record);
   hit = target === chosen;
   if (hit) hits++;

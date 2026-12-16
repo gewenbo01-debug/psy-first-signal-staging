@@ -3,7 +3,14 @@
 // Build with the same toolchain and release dependencies as the Staging prover.
 // DEPS is its target/release/deps directory and each *_RLIB is the matching path.
 //
-// rustc --edition=2021 -L dependency="$DEPS" --extern psy_vm="$VM_RLIB" \
+// When the CU release rebuilds std, use its matching runtime libraries too.
+// Bash or zsh with DEPS pointing at a single release build:
+// runtime=()
+// for name in core std alloc compiler_builtins panic_unwind; do
+//   for file in "$DEPS"/lib"$name"-*.rlib; do runtime+=(--extern "$name=$file"); done
+// done
+// rustc +nightly-2025-09-20 --edition=2021 "${runtime[@]}" -L dependency="$DEPS" \
+//   --extern psy_vm="$VM_RLIB" \
 //   --extern psy_config="$CONFIG_RLIB" --extern serde_json="$JSON_RLIB" \
 //   contract/verify_vm.rs -o ./sky-relay-vm
 // SKY_RELAY_VM=./sky-relay-vm python3 -B tests/contract.py
@@ -28,6 +35,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         caller_contract_id: caller.unwrap_or(DEFAULT_CALLER_CONTRACT_ID_U64),
         checkpoint_id,
         nonce: 0,
+        start_session_user_balance: 0,
         user_public_key_hash: [0; 4],
         session_proof_tree_root: [0; 4],
         transaction_log: Vec::new(),
