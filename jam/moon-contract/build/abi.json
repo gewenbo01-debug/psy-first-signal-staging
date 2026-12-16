@@ -1,0 +1,228 @@
+{
+  "schema_version": "2.0.0",
+  "contract": {
+    "name": "MoonMirror",
+    "state_tree_height": 3,
+    "state": [
+      {
+        "name": "round",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 0,
+        "felt_size": 1
+      },
+      {
+        "name": "last_moves",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 1,
+        "felt_size": 1
+      },
+      {
+        "name": "last_catches",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 2,
+        "felt_size": 1
+      },
+      {
+        "name": "last_points",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 3,
+        "felt_size": 1
+      },
+      {
+        "name": "best_points",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 4,
+        "felt_size": 1
+      },
+      {
+        "name": "wins",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 5,
+        "felt_size": 1
+      },
+      {
+        "name": "last_checkpoint",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 6,
+        "felt_size": 1
+      },
+      {
+        "name": "last_win",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 7,
+        "felt_size": 1
+      }
+    ],
+    "state_layout": {
+      "layout_version": 1,
+      "encoding_version": 1,
+      "field_count": 8,
+      "slot_count": 8,
+      "fields": [
+        {
+          "field_id": 1,
+          "name": "round",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 0,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 2,
+          "name": "last_moves",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 1,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 3,
+          "name": "last_catches",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 2,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 4,
+          "name": "last_points",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 3,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 5,
+          "name": "best_points",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 4,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 6,
+          "name": "wins",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 5,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 7,
+          "name": "last_checkpoint",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 6,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 8,
+          "name": "last_win",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 7,
+          "payload_offset": 0,
+          "slot_count": 1
+        }
+      ],
+      "type_proof_plan": {
+        "protocol_version": 1,
+        "nodes": [
+          {
+            "node_id": 0,
+            "type_key": "primitive:Felt",
+            "circuit_kind": "primitive",
+            "dependencies": [],
+            "cache_key_material": "state-layout:v1:Primitive:primitive:Felt"
+          }
+        ],
+        "field_nodes": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "methods": [
+      {
+        "name": "settle_moon",
+        "method_id": 643843111,
+        "state_mutability": "external",
+        "inputs": [
+          {
+            "name": "expected_round",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "moves",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          }
+        ],
+        "outputs": [],
+        "input_felt_count": 2,
+        "output_felt_count": 0
+      }
+    ]
+  },
+  "types": []
+}

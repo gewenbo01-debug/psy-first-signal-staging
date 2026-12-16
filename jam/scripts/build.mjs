@@ -14,13 +14,15 @@ function sources() {
   const names = [
     'index.html', 'style.css', 'playtest.html', 'playtest.css', 'GAME_JAM.md', 'AGENTS.md', 'package.json', 'package-lock.json',
     'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/sky-flight.jpg', 'assets/rush-flight.jpg', 'src/poseidon.LICENSE.txt',
+    'moon-contract/main.psy.rs',
+    ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'moon-contract/build/' + name),
     'duo-contract/main.psy.rs', 'duo-contract/test_contract.py', 'duo-contract/vectors.json',
     ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'duo-contract/build/' + name),
     'tests/rush-browser.py', 'tests/duo-browser.py', 'tests/duo-provider.py', 'contract/main.psy.rs', 'tests/contract.py', 'tests/browser.py', 'scripts/simulate.py', 'tools/deploy.html',
     ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']
       .map(name => 'contract/build/' + name),
   ];
-  for (const name of ['contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json', 'receipts/duo.json', 'receipts/duo-proof.json', 'receipts/solo-staging.json', 'receipts/solo-proof.json']) {
+  for (const name of ['moon-contract/test_contract.py', 'scripts/moon-staging.py', 'tests/moon-cli.py', 'receipts/moon-proof.json', 'contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json', 'receipts/duo.json', 'receipts/duo-proof.json', 'receipts/solo-staging.json', 'receipts/solo-proof.json']) {
     if (existsSync(join(root, name))) names.push(name);
   }
   for (const [dir, suffix] of [['src', '.js'], ['tests', '.test.js'], ['scripts', '.mjs']]) {
@@ -103,6 +105,9 @@ function guide(markdown) {
       <p id="agent-status" role="status"></p>
       <textarea id="agent-prompt" aria-label="Agent task" readonly hidden rows="7"></textarea>
     </div>`
+  ).replace(
+    '<h2 id="moon-mirror-on-staging">Moon Mirror on Staging</h2>',
+    heading => heading + '<div class="audit"><button class="zip" id="verify-moon">Verify Moon Mirror on Staging</button><p id="moon-check" role="status">Read the deployed code and both checkpoints. No wallet needed.</p></div>'
   ).replace(
     '<h2 id="verify-a-practice-replay-and-live-code">Verify a practice replay and live code</h2>',
     heading => heading + '<div class="audit"><button class="zip" id="verify-sample">Verify replay and live code</button><p id="verification" role="status">Read-only. No wallet required.</p></div>'
@@ -249,6 +254,7 @@ if (registry.includes(solution) && registry.includes('  entrymoon_mirror,\n')) {
   kit.set('src/extensions.js', Buffer.from(registry.replace(solution, '').replace('  entrymoon_mirror,\n', '')));
   kit.delete('src/game-moon-mirror.js');
   kit.delete('tests/moon-mirror.test.js');
+  kit.delete('moon-contract/test_contract.py');
 }
 site.set('agent-starter.zip', zip(kit));
 rmSync(dist, { recursive:true, force:true });

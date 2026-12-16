@@ -1,0 +1,40 @@
+{
+  "network": "Psy Staging",
+  "contract_id": 1581,
+  "owner": 994800,
+  "artifact_sha256": "c05dbcfea4d80b8f7f45895ca7213b456a59d95934f5af49416e69a480b1314b",
+  "deployment": {
+    "hash": "2cec48a3186a722c1d4bd3254a0d7d952bf9c0a6002c3981a99e9ce64ee97795",
+    "checkpoint": 415211,
+    "status": "included",
+    "receipt": "https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/2cec48a3186a722c1d4bd3254a0d7d952bf9c0a6002c3981a99e9ce64ee97795"
+  },
+  "method": {
+    "name": "settle_moon",
+    "id": 643843111,
+    "num_inputs": 2,
+    "code_sha256": "5926f169c6dfc49ee3d9e5c2f302cd204b57768851315bac1bc43a60509f5b54"
+  },
+  "settlement": {
+    "hash": "37826c39646c044cba7e8430707498bf5f0d2e6cb8511b3ee35656ff6d050a3d",
+    "checkpoint": 415243,
+    "status": "confirmed",
+    "inputs": [
+      0,
+      10856025
+    ]
+  },
+  "choices": "LRLLRLRRLLRR",
+  "before_checkpoint": 415242,
+  "after_checkpoint": 415243,
+  "state": {
+    "round": 1,
+    "moves": 10856025,
+    "catches": 12,
+    "points": 1500,
+    "best": 1500,
+    "wins": 1,
+    "checkpoint": 415230,
+    "win": 1
+  }
+}

@@ -1,8 +1,8 @@
 # Build a game on Psy
 
-Start with a flight, remix its track, then publish a game of your own. Psy Arcade includes a playable starter, a local game catalog and two examples of how to settle a game on Psy Staging. The flight never pauses for a block.
+Start with a flight, remix its track, then publish a game of your own. Psy Arcade includes a playable starter, a local game catalog and three examples of how to settle a game on Psy Staging. The flight never pauses for a block.
 
-[Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Download the starter](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) · [Build with an agent](#build-with-an-agent) · [Add your game](#add-a-game) · [Run it locally](#run-the-starter) · [Verify a settled flight](#verify-the-co-signed-flight)
+[Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Download the starter](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) · [Build with an agent](#build-with-an-agent) · [Moon Mirror settlement](#moon-mirror-on-staging) · [Add your game](#add-a-game) · [Run it locally](#run-the-starter) · [Verify a settled flight](#verify-the-co-signed-flight)
 
 [![A Sky Relay ghost race at sunset. The gold ring marks the boost window.](./assets/rush-flight.jpg)](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/)
 
@@ -15,6 +15,70 @@ Give a coding agent the [standalone task brief](https://gewenbo01-debug.github.i
 Try the reference build in [Moon Mirror](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror). Choose the shown bay on Direct and the opposite bay on Mirror. Catch nine moons in 24 seconds. A perfect run is worth 1,500 points. Compare the [game module](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/src/game-moon-mirror.js) and [scoring tests](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/tests/moon-mirror.test.js) after finishing your own version.
 
 To use your own idea, replace “default game” with the choice, goal and theme. A coding agent needs filesystem and terminal access for the build and a browser for interaction checks. For an offline agent, supply the extracted kit and a populated npm cache. Wallet signatures, chain deployment and publication require separate authorization.
+
+## Moon Mirror on Staging
+
+[Play Moon Mirror](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror) · [Contract 1581 deployment](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/2cec48a3186a722c1d4bd3254a0d7d952bf9c0a6002c3981a99e9ce64ee97795) · [Contract source](./moon-contract/main.psy.rs)
+
+Start for free. Finish all twelve waves. Select **Settle on Psy Staging** only if you want a public result. A registered Staging account needs test PSY to pay one network fee. Review the wallet prompt. If confirmation takes time, **Recheck settlement** makes a read-only request.
+
+Contract 1581 verifies score and win from the twelve submitted decisions. It does not attest to attention, reaction time, unique identity or human play. This demo does not mint or transfer prizes.
+
+### Check the live example
+
+The [published receipt](./receipts/moon-proof.json) records the first round on Psy Staging. The web verifier checks the local replay, the deployed method digest and all eight public slots immediately before and after settlement. No account or funds are needed to check it.
+
+| Record | Observed value |
+| --- | --- |
+| Contract | 1581, deployed by Staging user 994800 at checkpoint 415211 |
+| Deployment hash | `2cec48a3186a722c1d4bd3254a0d7d952bf9c0a6002c3981a99e9ce64ee97795` |
+| Method | `settle_moon`, ID 643843111, inputs `[0,10856025]` |
+| Result | Round 1, 12 catches, 1,500 points, best 1,500, one win |
+| Execution | 415230, the checkpoint stored by the method |
+| Inclusion | Empty at 415242, settled at 415243 |
+| Native client settlement hash | `37826c39646c044cba7e8430707498bf5f0d2e6cb8511b3ee35656ff6d050a3d` |
+
+The reference player completed the game with keyboard automation in Chrome. A local adapter submitted only the reviewed call through the native Staging signer. The deployment appears in the public transaction service. That service returned 404 for the user call, so the verifier checks the state transition directly via the Staging RPC. The transaction hash comes from the native client. The verifier does not independently prove transaction-hash inclusion.
+
+From the [full source ZIP](./sky-relay.zip), use Node.js 22 and Python 3. The first command checks the receipt and binaries offline. The second also reads live historical state.
+
+```sh
+npm ci
+node scripts/verify-moon.mjs
+node scripts/verify-moon.mjs --staging
+python3 -B scripts/moon-staging.py plan --moves LRLLRLRRLLRR --expected-round 0
+```
+
+### Let an agent deploy and settle
+
+Use the [agent instructions](./AGENTS.md) and [native runner](./scripts/moon-staging.py) with an **explicitly authorized Staging test account**. The game page runs in the browser. The deployed contract stores and checks scores. To play against the existing contract, use the game button and skip deployment.
+
+1. Extract the **full** ZIP. Review [the contract](./moon-contract/main.psy.rs), its [ABI](./moon-contract/build/abi.json) and the requested moves. Run `npm test` and `python3 -B tests/moon-cli.py`. With the Psy 0.1.2 compiler on PATH, run `python3 -B moon-contract/test_contract.py` for circuit tests.
+2. Set `PSY_STAGING_CLI` to a compatible native client and `PSY_CONFIG_PATH` to a reviewed Staging config. Configure its signer outside the game directory. Never paste signing material into the prompt or web page. The Staging prover used here is described under [Use a matching native prover](#use-a-matching-native-prover). A native client must support structured result files. Confirm that the chosen test user is registered and funded.
+3. Set `PILOT` to the authorized numeric user ID. Keep the receipt directory outside the project and preserve the same path across retries. The following commands describe **a fresh deployment**. Each `--send` permits one write and may use test PSY. Omit it on deploy or settle to preview locally.
+
+```sh
+WORK=$(mktemp -d)
+echo "$WORK"
+python3 -B scripts/moon-staging.py deploy --uid "$PILOT" --work "$WORK" --send
+python3 -B scripts/moon-staging.py confirm --uid "$PILOT" --work "$WORK"
+```
+
+4. Check that the returned deployment ID, method digest and current round match your intended target. Copy the new contract ID to `MOON_CONTRACT_ID` in [src/config.js](./src/config.js) to point your own build at it. Restart the server. The historical reference checker stays pinned to 1581.
+5. For an authorized first-round smoke test on that fresh instance, use the fixture below or replace it with the actual twelve choices. This command uses the native signer. The browser button is an alternative path for the same round. Pick one.
+
+```sh
+python3 -B scripts/moon-staging.py settle --uid "$PILOT" --work "$WORK" --expected-round 0 --moves LRLLRLRRLLRR --send
+python3 -B scripts/moon-staging.py confirm --uid "$PILOT" --work "$WORK" --expected-round 0
+```
+
+**Recovery.** If anything times out, use only `confirm` with the original work directory. A saved attempt blocks another send. Check wallet activity if a native receipt is missing. Never clear markers to force a retry. A first settlement requires round 0, then the counter advances. Read it again for each genuinely new round.
+
+### What the method verifies
+
+Pack two bits per wave, earliest first. A timeout is 0, left is 1 and right is 2. The contract rejects 3, extra bits, stale rounds and indirect callers. It recomputes catches and awards 100 points plus 10 for each preceding consecutive catch, capped at 130 per catch. A miss resets the streak. Nine catches win. The browser submits the expected round and packed choices, never a claimed score.
+
+The slots in order are round, last choices, catches, points, best, wins, execution checkpoint and win flag. The wallet signs a public result after the 24-second round. It can submit the same choices in a later round. There is no proof that a person played or respected the on-screen timer. Do not use this method to issue NFTs, pay prizes or establish identity.
 
 ## Take your first flight
 

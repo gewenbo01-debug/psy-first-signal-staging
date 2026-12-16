@@ -99,6 +99,10 @@ async function rpc(host, method, params) {
   }
 }
 
+export function contractAt(cp, cid) {
+  return rpc(coordinator, 'get_contract_code_definition', [cp, cid]);
+}
+
 // Each RPC leaf is a big-endian string of four felts, lowest slot last.
 function decodeLeaf(hex, isRouteKey) {
   if (typeof hex !== 'string' || !/^[0-9a-f]{64}$/i.test(hex)) throw Error('Invalid Staging leaf.');
@@ -172,6 +176,11 @@ function load(key) {
   catch { return null; }
 }
 
+export function walletAttempt(cid, uid, method, id) {
+  const record = load(pilotLock(cid, uid) + ':' + method);
+  return record?.id === id ? { hash: txHash(record.hash) } : null;
+}
+
 function checkAttempt(cid, uid, method, id) {
   const attempt = load(pilotLock(cid, uid) + ':' + method);
   if (attempt?.id === id) throw pending(txHash(attempt.hash));
@@ -233,7 +242,7 @@ async function send(wallet, address, call, key, id) {
 
 // The plan checks the current round, then either returns its confirmed result
 // or describes one wallet call and the exact state change to wait for.
-export function transact(cid, { uid, address }, method, id, plan, report = () => {}, read = readRun) {
+export function transact(cid, { uid, address }, method, id, plan, report = () => {}, read = readRun, beforeSend = () => {}) {
   const lock = pilotLock(cid, uid);
   const key = lock + ':' + method;
   return exclusive(lock, async () => {
@@ -258,6 +267,7 @@ export function transact(cid, { uid, address }, method, id, plan, report = () =>
     const call = { contract_id: BigInt(cid), method_name: method, inputs: inputs.map(BigInt) };
     report((method.startsWith('settle') ? 'Confirm your score' : 'Approve the session') +
       ' in Psy Wallet. Proof generation can take several minutes.');
+    beforeSend();
     hash = await within(send(wallet, address, call, key, id), 240000, pending(null));
 
     report('Waiting for Staging confirmation. This can take several minutes.');

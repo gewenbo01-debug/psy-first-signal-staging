@@ -76,3 +76,19 @@ duoButton?.addEventListener('click', async () => {
     duoButton.disabled = false;
   }
 });
+
+import {confirmMoonReference} from './moon-reference.js'
+const moonButton=document.getElementById('verify-moon')
+const moonMessage=document.getElementById('moon-check')
+moonButton?.addEventListener('click',async()=>{
+  moonButton.disabled=true
+  moonMessage.textContent='Checking contract 1581 and the player’s state before and after settlement…'
+  try {
+    const response=await fetch('./receipts/moon-proof.json',{mode:'same-origin',signal:AbortSignal.timeout(12000)})
+    if(!response.ok) throw Error('Could not load the Moon Mirror receipt.')
+    const result=await confirmMoonReference(await response.text())
+    moonMessage.textContent='Verified · Contract 1581 · Round '+result.round+' · '+result.catches+'/12 catches · '+
+      result.points+' points · Execution '+result.checkpoint+' · Included at '+result.cp+'.'
+  } catch(error) {moonMessage.textContent=error.message}
+  finally {moonButton.disabled=false}
+})

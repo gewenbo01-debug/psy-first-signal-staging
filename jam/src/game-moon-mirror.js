@@ -1,3 +1,5 @@
+import { MOON_CONTRACT_ID, checkMoon, hasPendingMoon, settleMoon } from './moon-chain.js'
+
 // Fixed intervals are half-open. An answer on a boundary belongs to the new wave.
 const waves = [...'LRrLlrRlLrlR'].map((cue, index) => {
   const start = index < 4 ? index * 2500 : index < 8 ? 10000 + (index - 4) * 2000 : 18000 + (index - 8) * 1500
@@ -128,8 +130,24 @@ const styles = `
   #moonMirror .mmResult {text-align:center; margin:14px 0; font-size:clamp(14px,4cqw,17px)}
   #moonMirror .mmBest {font-weight:700; color:var(--ice); margin-bottom:6px}
   #moonMirror .mmStorage {margin-top:5px; color:var(--butter)}
-  #moonMirror .mmHeadline {position:absolute; inset:8% 0 auto; text-align:center;
+  #moonMirror .mmHeadline {position:absolute; inset:0; display:flex; align-items:center; padding-left:9%;
+    background:linear-gradient(90deg,#101445cc,transparent 74%);
     font:italic 900 clamp(24px,8cqw,36px)/1 Archivo,Arial,sans-serif; color:var(--ivory); letter-spacing:-.04em}
+  #moonMirror .mmStaging {margin-top:12px; display:grid; gap:6px; text-align:center; text-wrap:balance;
+    font:500 clamp(13px,3.8cqw,14px)/1.35 Space,Arial,sans-serif; color:var(--mist)}
+  #moonMirror .mmStageActions {display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:2px 16px}
+  #moonMirror #moonSettle {flex:1 0 auto; font:700 15px Space,Arial,sans-serif; padding-inline:12px;
+    min-height:44px; color:var(--ice); border:1px solid #87f4eb99}
+  #moonMirror #moonSettle:hover:enabled {background:#87f4eb19; border-color:var(--ice)}
+  #moonMirror .mmStageActions a {min-height:32px; font-size:13px; text-decoration:underline; text-underline-offset:3px}
+  #moonMirror .mmStageActions a:hover {color:white}
+  #moonMirror #moonStatus {font:inherit; margin:0; color:var(--ice); font-weight:600; overflow-wrap:anywhere}
+  #moonMirror #moonStatus:empty {display:none}
+  #moonMirror #moonStatus[data-error] {color:var(--butter)}
+  #moonMirror .mmHash {display:flex; align-items:center; gap:10px}
+  #moonMirror #moonTx {font:500 12px var(--mono); color:var(--mist); flex:1; min-width:0; text-overflow:ellipsis;
+    border:1px solid #a8c3ff44; border-radius:7px; background:#101445; padding:8px}
+  #moonMirror #moonCopy {min-height:38px; font-size:14px; color:var(--ice); padding-inline:5px}
   @container (max-width:320px) {
     #moonMirror .mmBack {font-size:13px}
     #moonMirror .mmBack svg, #moonMirror kbd {display:none}
@@ -141,6 +159,18 @@ const styles = `
     #moonMirror .mmFeedback {padding:8px 0}
     #moonMirror .mmRules, #moonMirror .mmGoal, #moonMirror .mmResult {margin:8px 0}
     #moonMirror .mmStart, #moonMirror .mmPads button {min-height:48px}
+    #moonMirror .mmStaging {margin-top:8px; gap:4px}
+    #moonMirror .mmStage:has(.mmHeadline:not([hidden])) {height:70px}
+    #moonMirror .mmStage:has(.mmHeadline:not([hidden])) .mmScene {position:absolute; top:61%; transform:translateY(-50%)}
+    #moonMirror:has(.mmStaging:not([hidden])) .mmStage:has(.mmPreview:not([visibility])) {max-width:186px}
+  }
+  @media (max-height:590px) {
+    #moonMirror .mmStaging {gap:2px; margin-top:6px}
+    #moonMirror .mmStage:has(.mmHeadline:not([hidden])) {height:60px}
+    #moonMirror .mmBest {margin-bottom:2px}
+    #moonMirror .mmStorage {margin-top:2px}
+    #moonMirror .mmStats {margin-bottom:6px}
+    #moonMirror .mmStageActions a {min-height:28px}
   }
   @media (prefers-reduced-motion:reduce) {
     #moonMirror button {transition:none; transform:none}
@@ -259,7 +289,19 @@ export const game = {
         <div class="mmRecap"></div>
         <div class="mmStorage"></div>
       </div>
-      <button class="mmStart" type="button">Start</button>`
+      <button class="mmStart" type="button">Start</button>
+      <div class="mmStaging" hidden>
+        <div id="moonNotice">Optional · All 12 choices go public. Fee in test PSY.</div>
+        <div id="moonStatus" role="status" aria-live="polite" aria-atomic="true"></div>
+        <div class="mmStageActions">
+          <button type="button" id="moonSettle" aria-describedby="moonNotice moonStatus"></button>
+          <a id="moonProof" href="guide.html#moon-mirror-on-staging" target="_blank" rel="noopener noreferrer">Contract &amp; receipt ↗</a>
+        </div>
+        <div class="mmHash" hidden>
+          <input type="text" id="moonTx" readonly aria-label="Transaction hash">
+          <button type="button" id="moonCopy" aria-live="polite">Copy hash</button>
+        </div>
+      </div>`
     root.append(panel)
 
     const get = selector => panel.querySelector(selector)
@@ -270,6 +312,93 @@ export const game = {
     const listeners = new AbortController()
     const options = {signal: listeners.signal}
     let frame, lastIndex, lastCount, active = false
+
+    const staging = get('.mmStaging'), settle = get('#moonSettle'), status = get('#moonStatus')
+    const notice = get('#moonNotice'), tx = get('#moonTx'), copy = get('#moonCopy')
+    get('#moonProof').textContent = 'Contract ' + MOON_CONTRACT_ID + ' & receipt ↗'
+    let ticket, busy = false
+
+    function transaction(hash) {
+      const clean = typeof hash === 'string' ? hash.replace(/^0x/i, '') : ''
+      tx.value = /^[0-9a-f]{64}$/i.test(clean) ? clean.toLowerCase() : ''
+      get('.mmHash').hidden = !tx.value
+      copy.textContent = 'Copy hash'
+    }
+
+    tx.addEventListener('click', () => tx.select(), options)
+    copy.addEventListener('click', async () => {
+      const hash = tx.value
+      if (!hash || active) return
+      const current = () => !listeners.signal.aborted && !active && hash === tx.value
+      try {
+        await navigator.clipboard.writeText(hash)
+        if (current()) copy.textContent = 'Copied'
+      } catch {
+        if (!current()) return
+        tx.focus()
+        tx.select()
+        copy.textContent = 'Copy selection'
+      }
+    }, options)
+
+    function offerSettlement(choices = null) {
+      const pending = hasPendingMoon()
+      ticket = {choices, checking: pending, submitted: false}
+      staging.hidden = !choices && !pending
+      transaction(null)
+      status.removeAttribute('data-error')
+      status.textContent = busy ? 'Waiting for the previous settlement…' :
+        pending ? 'Psy Staging pending · Free to recheck' : ''
+      showAction()
+    }
+
+    function showAction() {
+      const {checking, submitted, choices} = ticket
+      settle.disabled = busy
+      settle.hidden = !checking && (!choices || submitted)
+      notice.hidden = checking || settle.hidden || busy
+      settle.textContent = checking ? 'Recheck settlement' : 'Settle on Psy Staging'
+    }
+
+    async function submit(event) {
+      if (busy || active || staging.hidden || settle.hidden || event.detail > 1) return
+      const request = ticket
+      // A recheck stays read-only even if another tab already cleared the marker.
+      const checking = request.checking || hasPendingMoon()
+      if (!checking && (!request.choices || request.submitted)) return
+      busy = true
+      request.checking = checking
+      showAction()
+      status.removeAttribute('data-error')
+      const current = () => !listeners.signal.aborted && request === ticket
+      function progress(message) {
+        if (current() && busy) status.textContent = message
+      }
+      progress(checking ? 'Checking Psy Staging…' : 'Waiting for Psy Wallet…')
+      try {
+        const result = checking ? await checkMoon() : await settleMoon(request.choices, progress)
+        if (!current()) return
+        if (!checking) request.submitted = true
+        request.checking = false
+        const previous = checking && !request.submitted && !!request.choices
+        status.textContent = (previous ? 'Previous settlement confirmed' : 'Confirmed on Psy Staging') +
+          ' · ' + result.points + ' points · ' + result.catches + '/12 catches · Execution checkpoint ' + result.checkpoint
+        transaction(result.hash)
+      } catch (error) {
+        if (!current()) return
+        request.checking = hasPendingMoon()
+        if (!checking && request.checking) request.submitted = true
+        status.setAttribute('data-error', '')
+        status.textContent = error?.message || 'Could not confirm this settlement. You can keep playing.'
+        if (error?.hash) transaction(error.hash)
+      } finally {
+        busy = false
+        if (!listeners.signal.aborted && !active) {
+          if (current()) showAction()
+          else offerSettlement(ticket.choices)
+        }
+      }
+    }
 
     function render(state, result) {
       const {index, progress, history, done} = state
@@ -298,7 +427,8 @@ export const game = {
           get('.mmPlay').hidden = cue.hidden = get('.mmTime').hidden = true
           get('.mmResult').hidden = headline.hidden = start.hidden = false
           headline.textContent = state.won ? 'You won!' : 'You lost'
-          moon.setAttribute('transform','translate(210 115) scale(1.55)')
+          get('.mmScene').setAttribute('viewBox', '0 52 420 166')
+          moon.setAttribute('transform','translate(315 117) scale(1.55)')
           get('.mmBest').textContent = (result.record ? 'New personal best' : 'Personal best') + ' · ' + result.best + ' points'
           const missed = history.findLastIndex(item => !item.hit)
           const missedWave = waves[missed]
@@ -309,6 +439,7 @@ export const game = {
           get('.mmStorage').textContent = result.saved ? '' : 'This result lasts only in this tab.'
           start.textContent = 'Play again'
           start.setAttribute('aria-describedby', 'mmSummary')
+          offerSettlement(history.map(item => item.choice?.side ?? null))
           start.focus({preventScroll:true})
           return
         }
@@ -343,6 +474,9 @@ export const game = {
       if (active || document.hidden) return
       lastIndex = lastCount = -1
       active = true
+      ticket = null
+      staging.hidden = true
+      get('.mmScene').setAttribute('viewBox', '0 0 420 232')
       get('.mmIntro').hidden = headline.hidden = get('.mmResult').hidden = start.hidden = true
       get('.mmPreview').setAttribute('visibility','hidden')
       cue.hidden = get('.mmStats').hidden = get('.mmTime').hidden = get('.mmPlay').hidden = false
@@ -359,6 +493,8 @@ export const game = {
       panel.remove()
     }
     headline.id = 'mmSummary'
+    offerSettlement()
+    settle.addEventListener('click', submit, options)
     start.addEventListener('click', begin, options)
     for (const side of ['L','R']) {
       get('#mm' + side).addEventListener('click', () => round.choose(side), options)

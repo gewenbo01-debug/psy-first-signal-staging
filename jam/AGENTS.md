@@ -1,6 +1,6 @@
 # Build a Psy Arcade game
 
-Use this brief when asked to create a game in this starter. Preserve the requester’s idea and existing edits. If no idea was supplied, build **Moon Mirror** below. Deliver a working local game, tests and a handoff.
+For an explicit Moon Mirror Staging deployment or settlement request, skip the game generator and follow [Agent deployment](#agent-deployment) below. For a new game, use this brief. Preserve the requester’s idea and existing edits. If no idea was supplied, build **Moon Mirror** below. Deliver a working local game, tests and a handoff.
 
 ## Copy this into a coding agent
 
@@ -65,6 +65,15 @@ The server builds at startup. Restart after edits. Open [Moon Mirror](http://loc
 
 Return the local URL, run instructions, controls, changed files, `dist/sky-relay.zip`, test results, a screenshot and any unverified steps. Confirm the ZIP contains the module, registration and tests. Edit source only. Builds replace `dist/`. Keep credentials outside the starter. Do not publish, push, connect a wallet, deploy a contract or send a transaction without explicit authorization.
 
-## Optional Psy integration
+## Agent deployment
 
-The [developer guide](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#add-a-game) and [GAME_JAM.md](./GAME_JAM.md) cover the host and Staging examples. Inspect signed examples offline with `node scripts/verify-replay.mjs receipts/replay.json` and `node scripts/verify-duo.mjs receipts/duo.json`. Contracts 1579 and 1580 verify eight-ring Sky Relay routes. They cannot validate this game’s clock or score. Local results are editable and do not prove human identity or prize eligibility. Any requested chain integration needs its own rules, trust model and tests.
+**Scope.** These writes are available only for the fixed Moon Mirror rules. The ordinary game prompt authorizes local play only. A Staging task must explicitly authorize deployment or settlement, with the selected test user and intended round. If the user already authorized the task, proceed within that scope. Never use Mainnet, a different account, a token transfer or an NFT claim.
+
+> Use the specified inputs in the Moon Mirror section of GAME_JAM.md. With my authorized Psy Staging test account and configured native signer, deploy one fresh Moon Mirror contract and settle one specified first-round test. Report the contract ID, both hashes, the score, execution and inclusion checkpoints, and verify the state from Staging. Stop on an ambiguous transaction and perform read-only checks. Keep secrets out of the output.
+
+1. Use the [full project](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip), not the blank agent exercise. Open [Moon Mirror on Staging](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#moon-mirror-on-staging) or the same section in `GAME_JAM.md`. Run `npm ci`, `npm test`, `python3 -B tests/moon-cli.py` and `node scripts/verify-moon.mjs --staging`. The last command checks the existing public reference on 1581 without a wallet.
+2. Preview the exact move string with `python3 -B scripts/moon-staging.py plan --moves LRLLRLRRLLRR --expected-round 0`. The example is a perfect synthetic test vector. Use the actual choices when asked to settle a played game. Never substitute the example for a player’s game.
+3. Use the operator-configured `PSY_STAGING_CLI`, `PSY_CONFIG_PATH` and native signer. Only after authorization run the documented `deploy` and `settle` commands with `--send`. Keep the same private work directory outside the game. Use `confirm` to re-read results. Never repeat a write after a timeout or missing receipt.
+4. Match the method digest, owner, contract ID, previous round, packed choices, recomputed catches, points, wins and best. Report what the live chain confirmed. The reference receipt is historical evidence for 1581 only. Do not present it as evidence for your own deployment.
+
+The native runner pins the reviewed Moon Mirror artifact and checks its bytecode. Other game rules require separate contracts, tests and reviewed build digests. Never bypass those checks by renaming files. For the signed Sky Relay examples use `node scripts/verify-replay.mjs receipts/replay.json` and `node scripts/verify-duo.mjs receipts/duo.json`. Contracts 1579 and 1580 verify eight-ring Sky Relay routes only.
