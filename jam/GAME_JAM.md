@@ -1,22 +1,50 @@
 # Build a game on Psy
 
-**Give the player a move they can feel immediately, then give them a result they can verify.** In Sky Relay, you fly a skimmer through eight rings over an ocean. The flight never pauses for a block. A Psy contract checks a signed route, calculates the score and records a personal best.
+Start with a flight, remix its track, then publish a game of your own. Psy Arcade includes a playable starter, a local game catalog and two examples of how to settle a game on Psy Staging. The flight never pauses for a block.
 
-[Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Download the starter](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) · [Fly with a friend](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#two-pilots) · [Read the Duo contract](./duo-contract/main.psy.rs)
+[Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Download the starter](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) · [Add your game](#add-a-game) · [Run it locally](#run-the-starter) · [Verify a settled flight](#verify-the-co-signed-flight)
 
-[![Sky Relay on Azure Bay. The skimmer approaches the first ring in the center lane.](./assets/sky-flight.jpg)](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/)
+[![A Sky Relay ghost race at sunset. The gold ring marks the boost window.](./assets/rush-flight.jpg)](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/)
 
 ## Take your first flight
 
-Choose **Fly now**. Steer with the left and right arrow keys, A and D, or a tap on either side. Each press shifts the skimmer one lane. Follow the lane name at the top. You score one point each time the skimmer reaches the opening of a ring. Press **P** to pause. The flight log in the bottom right shows the signed moves.
+Steer with **← / →**, **A / D** or a tap on either side of the screen. One press moves one lane. Watch the next ring and finish your turn before you cross it. Press **P** to pause.
 
-Start with Azure Bay. A perfect run goes **center → left → center → right → right → center → left → center**. The other three courses change the sequence and shorten the interval between rings.
+| Pick a mode | What to aim for | What you can share |
+| --- | --- | --- |
+| [Daily Rush](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#rush) | Master 16 rings as the pace rises. | A friend can race your recorded moves. |
+| [Track Studio](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#studio) | Place 16 rings and test your creation. | A playable track, even before anyone sets a score. |
+| **Fly now** | Hit eight rings on one of four classic courses. | A signed JSON replay. |
+| [Two pilots](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#two-pilots) | Each pilot flies four rings. Both sign the finish. | A co-signed result and optional Staging record. |
 
-Choose **Export replay** after the finish. Practice runs locally with a fresh key. The exported JSON contains public data and signatures. Practice uses contract and player IDs of zero, so a practice run cannot turn into a Staging result.
+You can try all four without a wallet. [Games](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#games) also leads to Pulse Lab, ten Flight Deck Arcade games and First Flight. Only the eight-ring solo and Duo modes in Sky Relay can settle on Staging. Choose Staging **before** flying. Practice IDs are zero, so practice results stay off chain.
+
+### Beat your ghost
+
+Choose **Daily Rush → Start Rush**. Everyone gets the same route for a given UTC date. Each block lasts four rings. You get 2.00, 1.70, 1.45 and 1.25 seconds per ring as you progress. To practice timing, choose [Pulse Lab](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pulse). On a new daily track you race a computer pilot that earns exactly 1,200 points. It hits three groups of three rings and one group of two. Next time, your own best replaces it. A friend’s link always races their run. The violet ship moves between recorded lanes. Its position is an approximation, and your score determines the winner.
+
+1. **First lap.** Steer only. Each hit earns 100 points and another 10 per previous hit in your streak, up to 40 extra. A miss earns zero and breaks the streak. A clean lap without boosts earns **2,140**.
+2. **Second lap.** Use **Boost** or **Space** once on a ring when the ring turns gold. A hit with a well-timed boost adds 100 points. A mistimed boost on a hit pays just 50 total and breaks the streak. If you are still steering, skip the boost.
+3. **Chase gold.** Bronze starts at 1,200 points, Silver at 2,000 and Gold at 2,800. Hit all 16 rings and land seven boosts without a timing error to score **2,840**. The maximum is **3,740**.
+4. **Race again** to chase your best, or choose **Challenge a friend** and send the copied link. The recipient races your ghost and can send a counterchallenge. Personal bests stay in this browser when storage is available.
+
+### Design a track without code
+
+Open [Studio](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#studio) or choose **Remix track** after a race. Tap a ring to cycle through left, center and right. Use **Shuffle** for a fresh layout. Try this course in four phrases, with C for center. Start with a single turn and return to center. Mirror the turn, then bring it forward by two beats.
+
+```text
+C C L C    C C R C    R C L C    L C R C
+```
+
+Choose **Test flight**. Can someone spot the returning pattern as the pace rises? Change one turn and try again. **Save track** keeps one layout in this browser. Use **Undo** for a mistake or **Load saved** to reopen the layout. Copy the old track link before replacing it. **Copy track link** lets others try the course without a score to beat.
+
+### Try a signed classic
+
+Choose **Fly now** on Azure Bay. A perfect run goes **center → left → center → right → right → center → left → center**. The other three courses change the route and shorten the interval. Check the **Flight log**, then **Export replay**. The JSON contains public data and signatures. You can verify it offline with the starter.
 
 ## Run the starter
 
-Use a recent Node.js 22 LTS release with npm, and a browser with WebGL 2. Extract the ZIP and open a terminal in the directory containing `package.json`. The starter includes the compiled contract. You can play and edit the client without installing a chain toolchain.
+Use Node.js 22 with npm and a browser with WebGL 2. Extract the ZIP, open the directory containing `package.json` and run the following commands. No chain toolchain or signing key is needed.
 
 ```sh
 npm ci
@@ -24,38 +52,140 @@ npm test
 npm run dev
 ```
 
-Open [localhost on port 4173](http://localhost:4173/). Run these commands in a second terminal from the same directory. Replace the last path with your downloaded replay.
+Open [localhost on port 4173](http://localhost:4173/). The dev server builds at startup. Restart it after source edits. Serve over HTTPS or localhost so Web Crypto and wallet features can work. The examples below use a second terminal in the project directory and a shell such as Bash or Zsh.
+
+## Add a game
+
+Run the generator in an extracted starter after `npm ci`, then play the result. Use a fresh ID with lowercase letters, digits or hyphens. The generator refuses a duplicate, a reserved route or an existing source file.
 
 ```sh
-node scripts/verify-replay.mjs ~/Downloads/sky-relay-practice.json
-npm run build
+npm run new-game -- orbit-tap
+npm test
+npm run dev
 ```
 
-The verifier checks all eight signatures, rejects changes to earlier moves and recalculates the score. The build produces a static `dist/` site. Restart the dev server after editing the source. Serve over HTTPS or localhost so Web Crypto and the wallet can run.
+Open [Orbit Tap](http://localhost:4173/#orbit-tap) on your dev server or choose **Games → Orbit Tap**. Watch the number change and tap when it matches the target. Five attempts finish a round. Try again, then return to **Games → Finished**. The library shows your best result on that device.
+
+The [generator](./scripts/new-game.mjs) writes `src/game-orbit-tap.js` and registers its export in [src/extensions.js](./src/extensions.js). Replace the five-tap example with your own mechanic. Try changing the interval from 520 to 700 milliseconds and offering one attempt instead of five. Change the maximum score and instructions at the same time. Restart the dev server to rebuild. To remove an entry, remove its import and array item from `src/extensions.js` before removing the module.
+
+### What the host provides
+
+Each entry exports a `game` object. [Pulse Lab](./src/pulse.js) demonstrates a complete game with keyboard, touch, a score screen, a personal best and a cleanup function. See [the catalog](./src/library.js) for the built-in metadata.
+
+| Field or callback | Responsibility |
+| --- | --- |
+| `id` | Stable URL fragment and storage identity. Make a new ID if an incompatible scoring change would invalidate past records. |
+| `title`, `pitch`, `genre`, `crew` | A short title, the player’s immediate objective, library filter and host character. Use `Psychonaut`, `66` or `Ghost`. |
+| `max` | A positive safe integer. The host rejects fractional, negative and out-of-range scores. |
+| `mount({ root, finish, exit, exitLabel })` | Render inside `root`. Focus the main control. Return a function that removes listeners, cancels timers and stops audio. |
+| `finish(points)` | Call once per completed round. Receive `{ best, record, saved }`. The in-memory best still works when disk storage is unavailable. |
+| `exit()` | Return to the screen that launched the game. Render `exitLabel` on the exit button. |
+
+Keep the player’s first action obvious. Give instant feedback, show why a result happened and make replay a single action. Give pause, touch and keyboard controls the same rules. Run a full round twice, exit during a round and reopen it. Confirm only one loop is running. Test a phone, a keyboard, reduced motion and a browser with storage disabled.
+
+### What players keep
+
+[Open Hangar](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#hangar) to equip a paint on the Sky Relay skimmer. **Azure** is the starting paint. A Bronze Rush earns **Solar**, and Gold earns **Nova**. Finish any three different titles from the filterable library to get **Mint**. A quick route is Pulse Lab, Last Relay and Moonwalk. Repeating one title cannot fill three slots. Sky Relay medals and the separate First Flight mission have their own progress.
+
+If your device lacks WebGL 2, choose **All games** to open the 2D library. Pulse Lab and the number game generated above work without 3D acceleration.
+
+The [profile](./src/profile.js) stores cosmetic unlocks, personal records and completed game IDs in this browser. Refreshing the page keeps them when storage is allowed. Clearing site data removes them. On the hosted platform both game collections share one origin. When working locally the older arcade and First Flight links open the hosted games. Their progress stays on that host. To test the connection on a fork, serve the built starter at `/jam/` alongside the older collection at `/arcade/` on one origin. A finished library title writes `1` under `psy-arcade:cleared:v1:<id>`.
+
+### Publish a reviewed entry
+
+1. Run `npm run build` and serve the resulting `dist/` over HTTPS. Test the direct game link and a return to the library. The starter ZIP includes the source of every registered module. Keep private files and credentials outside this project.
+2. Share the public URL, source, a short gameplay clip, controls, scoring rules and one reproducible test. To propose a built-in entry, submit those materials with a source change to the maintainers. Running the generator changes only your checkout.
+3. Before merging, review dependencies, imported code, network calls, browser storage and teardown. These modules share the page’s privileges. The catalog never evaluates code supplied by a challenge URL. Keep untrusted game uploads on an isolated origin.
+4. Add wallet features only behind an explicit player action. If value is at stake, enforce the outcome and eligibility independently of browser data. The local finish callback, paint unlocks and replay checksums cannot authorize a transfer or a mint.
+
+For a first jam, test three questions with real players. Can they finish a round unaided? Do they choose a rematch? Can another player open a challenge, play the same course and send a result back? The starter sends no analytics. Observe playtests with consent and record where people stop before adding more rewards.
+
+## Build a ghost challenge
+
+[Race the example pilot](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#rush=1.c1101112121010121.57572d5757575o2u5o2u002u002u5o2u.5729b99e). This computer pilot hits every ring on the track above and boosts six times. Its **2,740** points put you one clean boost away from Gold. Generate the same challenge with [src/rush.js](./src/rush.js).
+
+```sh
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import { custom, score, encode, decode } from './src/rush.js'
+
+const course = custom([1,1,0,1, 1,1,2,1, 2,1,0,1, 0,1,2,1])
+const pilot = course.lanes.map((lane, i) => ({
+  lane, boost: i < 6 ? 84 : null
+}))
+const fragment = encode(course, pilot)
+const replay = decode(fragment)
+const result = score(replay.course, replay.moves)
+assert.equal(result.points, 2740)
+assert.equal(result.medal, 'Silver')
+console.log('http://localhost:4173/' + fragment)
+JS
+```
+
+Open the printed URL to race the pilot. Change `i < 6` to `i < 7` and update the assertions to `2840` and `'Gold'`. To send just the course, call `encode(course)`. Use your public HTTPS game URL when sharing with someone on another device.
+
+| Function | Use it for |
+| --- | --- |
+| `daily()` or `daily('2026-12-16')` | Generate the current UTC course or reproduce one date. `dayKey()` returns the UTC date as `YYYY-MM-DD`. |
+| `custom(lanes)` | Build exactly 16 targets. Use 0 for left, 1 for center and 2 for right. |
+| `beat(i)` | Get the interval in seconds for zero-based ring `i`. |
+| `score(course, moves)` | Pass zero through 16 crossings. Each records the lane reached and `boost`, either `null` or a whole percent through that interval. The gold window includes 72 through 96. |
+| `recordKey(course)` | Separate a course’s saved best from other tracks. |
+| `encode(course, moves)` and `decode(fragment)` | Share a course or a full 16-move ghost. Pass the fragment including `#rush=`. Catch invalid input before starting a race. |
+
+Use `result.splits` to compare cumulative points after each crossing. `hits` counts rings, `perfect` counts timed hits, `combo` tracks the current streak and `bestCombo` tracks its peak. `medal` stays `null` until a finished race reaches a threshold.
+
+Run `node --test tests/rush.test.js`. When changing the rules, test both edges of the gold window, a miss after a streak, a partial run and a shared replay opened on a later day. Version incompatible changes so old links keep their meaning. The checksum catches copying errors. Anyone can generate a valid sequence of inputs, as the example just did. Rush awards local medals only.
+
+## Make it your game
+
+Choose the decision your player will enjoy repeating. Then pick the smallest set of inputs another client can replay.
+
+| Game idea | Player decision | Reuse |
+| --- | --- | --- |
+| Rhythm game | Which of three pads should I hit? Should I risk a late accent? | Rush lanes and boost timing. |
+| Orbital courier | Which of three docking ports matches the delivery? | Classic targets and eight signed moves. |
+| Robot relay | Can I finish the route an agent started? | Duo handoff and co-signing. |
+
+Change Azure Bay’s `beat` from 2.65 to 3.2 in [src/game.js](./src/game.js). Restart the dev server and fly it again. You now have more time to steer, yet the signed route and score format stay the same. The contract checks lane choices. For a timing contest you would need a trusted source of time.
+
+| Where to work | Responsibility |
+| --- | --- |
+| [src/main.js](./src/main.js) and [src/sky.js](./src/sky.js) | Capture input, animate the Three.js scene and show the result. |
+| [src/game.js](./src/game.js) and [src/session.js](./src/session.js) | Score classic lanes, sign move histories and verify replays. |
+| [src/duo-ui.js](./src/duo-ui.js) and [src/duo.js](./src/duo.js) | Exchange links, verify the handoff and co-sign the transcript. |
+| [src/config.js](./src/config.js), [src/chain.js](./src/chain.js) and [src/duo-chain.js](./src/duo-chain.js) | Choose contracts, check the network and reconcile wallet calls with chain state. |
+| [Solo contract](./contract/main.psy.rs) and [Duo contract](./duo-contract/main.psy.rs) | Register route keys, verify final route signatures and update scores. |
+
+### Give an agent the controls
+
+The offline [pilot](./scripts/pilot.mjs) follows every target by default. Compare it with a pilot that always stays in the center.
+
+```sh
+node scripts/pilot.mjs 18065 > pilot.json
+node scripts/verify-replay.mjs pilot.json
+node scripts/pilot.mjs 18065 CCCCCCCC > center.json
+node scripts/verify-replay.mjs center.json
+```
+
+Expect 8/8 and 4/8. Both histories verify. Replace `decide()` with a strategy that only sees the current target. To check your own classic export, run `node scripts/verify-replay.mjs $HOME/Downloads/sky-relay-practice.json` with the correct file path.
 
 ## Fly with a second pilot
 
-Choose **Two pilots**. For a wallet-free rehearsal, choose **Fly first**. For a real score, the captain chooses **Psy Staging** before flying. Connecting reads the next round for this account. It costs nothing to play through both legs.
+Choose **Two pilots → Fly first** for practice. To put the result on chain, the captain chooses **Two pilots → Psy Staging** before flying. Connecting reads the account’s next round. The first transaction comes after both pilots sign.
 
-1. **Captain** flies rings 1–4 and chooses **Sign & pass**. Copy the invite to a friend. Keep the original tab open. Reloading it discards the captain’s temporary key.
-2. **Wing** opens the link, checks the captain and course, then chooses **Fly rings 5–8**. Review all eight moves and choose **Sign result**. Send the reply link back. No wallet is needed for this leg.
-3. **Captain** pastes the reply into the original tab and chooses **Verify**. Compare the ten hexadecimal characters of the match code with the wing over a trusted channel. If they differ, stop. Otherwise choose **Co-sign result**. Share the final link or **Export replay**. Either pilot can verify it.
-4. **On Staging**, choose **Check Staging**. Only the captain can **Open round** and then **Settle flight**. These two separate wallet approvals cost test PSY. Opening replaces any unfinished round on this contract. The contract allows 180 checkpoints from execution of the opening call, inclusive. Use the displayed deadline. Inclusion can take several minutes. The client reads the result back before showing **Flight settled**.
+1. **Captain** flies rings 1–4 and chooses **Sign & pass**. Copy the invite to a friend. Keep the original tab open until co-signing. Reloading discards the temporary key.
+2. **Wing** opens the invite, checks the course and flies rings 5–8. Review all eight moves, choose **Sign result** and return the reply link. The wing needs no wallet.
+3. **Captain** pastes the reply into the original tab and chooses **Verify**. Compare the ten characters of the match code over a trusted channel. If they differ, stop. Otherwise choose **Co-sign result**. Share the final link or **Export replay**. Both pilots can verify it.
+4. **On Staging**, the captain chooses **Check Staging**, then **Open round** and **Settle flight** in separate wallet approvals. The game reads the result back before showing **Flight settled**.
 
-To try both roles on one device, choose **Play as wing in a new tab**. Tabs in the same browser can exchange the reply and final result automatically. Use the links if your browser isolates tabs. A shared link contains public game data, including the captain’s numeric ID for Staging. Anyone with the invitation can offer a reply. Check the match code with your intended partner.
+Playing both roles? Choose **Play as wing in a new tab**. Tabs in one browser can exchange the reply and final result automatically. Use the links if your browser isolates tabs. Anyone with an invite can reply and, on Staging, see the captain’s numeric ID.
 
-### How the signatures fit together
+### Build the handoff
 
-The captain signs a four-move handoff. Each browser creates its own temporary secp256k1 key and a one-time route key. The wing verifies the handoff before taking control. The wing and captain then sign the same SHA-256 digest over a fixed-order transcript. It includes the contract, captain ID, round, course, four-word nonce, both roles and key pairs, signed handoff and eight packed moves. The first ten hexadecimal characters form the comparison code. The verifier checks the full digest and signatures.
+Each browser creates a temporary secp256k1 key and a one-time route key. The wing verifies the captain’s signed handoff. Both sign a SHA-256 digest of the same transcript, including the contract, captain ID, round, course, four-word nonce, both roles and public keys, signed handoff and packed moves. The match code displays the first ten hexadecimal characters. The verifier uses the full digest.
 
-The two route signatures let the contract check the moves using Poseidon. For each pilot, use the six digits and checksum described in the solo section below. Compute `domain = poseidon_two_to_one([cid, uid, round, course], nonce)`. In chain `i` at step `j`, hash the current value with `[j + 16*i + 128*role, domain[0], domain[1], domain[2]]`. The captain is role 0 and the wing is role 1. Encode full field elements as decimal strings in JSON. Convert to BigInt at the wallet boundary to avoid rounding.
-
-| Call on contract 1580 | Inputs in order | What succeeds |
-| --- | --- | --- |
-| `open_duo` · `788934269` | Previous round, course, nonce[4], captain route key[4], wing route key[4] | The captain registers two distinct commitments for the next round. |
-| `settle_duo` · `2711772114` | Current round, moves, captain signature[24], wing signature[24] | Both route signatures validate against these commitments before expiry. The contract scores the eight lanes and closes the round. |
-
-In the [browser adapter](./src/duo-chain.js), each write first verifies the local replay and checks the live round. Use the same building blocks in your game. Here the two signers run together only to make the example executable. In the demo, each runs in its own tab and only public messages travel between them.
+This offline example puts both signers in one process. In your game, keep each signer on its own device and exchange only the invite, reply and final replay.
 
 ```sh
 node --input-type=module <<'JS'
@@ -72,65 +202,38 @@ console.log(transcriptHash(replay))
 JS
 ```
 
-For another frontend, create the Staging context with `prepareDuo(DUO_CONTRACT_ID, pilot, course)`. After co-signing, call `inspectDuo(replay)`. A ready round can be opened with `openDuo(pilot, replay)`. An open round can be settled with `settleDuo(pilot, replay)`. Tie each write to a separate user gesture. A settled round needs no further transaction.
+The [Duo adapter](./src/duo-chain.js) reads the next Staging round with `prepareDuo(DUO_CONTRACT_ID, pilot, course)`. After co-signing, call `inspectDuo(replay)`. Offer `openDuo(pilot, replay)` for a ready round and `settleDuo(pilot, replay)` for an open round. A settled round needs no write.
 
-## Make it your game
-
-Start with a change you can see. In [src/game.js](./src/game.js), change Azure Bay from `beat: 2.65` to `beat: 3.2`. Restart the server. There are now 3.2 seconds between rings. The route and signature format stay the same. This is a good first experiment because it exposes exactly what the contract can verify.
-
-| Build a different game | Keep the eight inputs | Change the scene |
+| [Duo ABI](./duo-contract/build/abi.json) on contract 1580 | Inputs in order | Result |
 | --- | --- | --- |
-| Rhythm game | Three drum pads | Pulse the target pad before each beat. |
-| Orbital courier | Three docking ports | Give the pilot eight deliveries. |
-| Robot relay | Three instructions | Let an agent pick a move, then show humans the replay. |
+| `open_duo` · `788934269` | Previous round, course, nonce[4], captain route key[4], wing route key[4] | Registers two distinct commitments. |
+| `settle_duo` · `2711772114` | Current round, moves, captain signature[24], wing signature[24] | Checks both route signatures, scores eight lanes and closes the round. |
 
-For all three, keep the lane numbers and use the same scoring rule. Replace the Three.js scene in [src/sky.js](./src/sky.js) and dispatch each decision through [src/main.js](./src/main.js). The view can change without another deployment. For competition, use a trusted source of timing or opponent input. A player can edit their local clock.
-
-| File | Responsibility |
-| --- | --- |
-| [src/game.js](./src/game.js) | Defines the courses, crossing rule and deterministic score. |
-| [src/session.js](./src/session.js) | Creates the temporary key, signs each move history and checks replays. |
-| [src/chain.js](./src/chain.js) | Checks the wallet and network, sends calls and reads confirmed state. |
-| [contract/main.psy.rs](./contract/main.psy.rs) | Authorizes a session, verifies the final route and updates the score. |
-| [src/duo.js](./src/duo.js) | Creates one signer per pilot and verifies the handoff, reply and final transcript. |
-| [src/duo-ui.js](./src/duo-ui.js) | Exchanges signed links, compares match codes and recovers completed replays. |
-| [src/duo-chain.js](./src/duo-chain.js) | Prepares the next round, checks both keys and sends the two calls. |
-| [duo-contract/main.psy.rs](./duo-contract/main.psy.rs) | Verifies the two one-time route signatures and scores the shared flight. |
-| [src/config.js](./src/config.js) | Selects separate solo and Duo contracts for your build. |
-
-### Give an agent the controls
-
-Run this tiny offline [pilot](./scripts/pilot.mjs). It picks the target lane at every gate. The second run uses eight center moves instead. Neither command needs a wallet.
-
-```sh
-node scripts/pilot.mjs 18065 > pilot.json
-node scripts/verify-replay.mjs pilot.json
-node scripts/pilot.mjs 18065 CCCCCCCC > center.json
-node scripts/verify-replay.mjs center.json
-```
-
-Expect 8/8 and 4/8. Both histories have valid signatures. Change `decide()` to experiment with an agent that only sees the current target. The comparison is also a quick way to show why a valid signature alone cannot prove human skill.
+For each route signature, use the [six digits and checksum](#verify-the-last-move-on-chain) with a domain per match. Compute `domain = poseidon_two_to_one([cid, uid, round, course], nonce)`. In chain `i` at step `j`, hash the current value with `[j + 16*i + 128*role, domain[0], domain[1], domain[2]]`. The captain is role 0 and the wing is role 1.
 
 ## Play on Psy Staging
 
-[Solo contract 1579](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/38cd449f01b6c9b817d2eea5b30dea787b1b83652713361dd821501a7d6a1adb) and [Duo contract 1580](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/b992a3e865e4fa2c5ee54be358cfc8ea360fd0e854bb02f4c26004600031e8d1) are deployed on Psy Staging. Both record scores only. The contracts have separate round counters. Follow [the relay instructions](#fly-with-a-second-pilot) for Duo.
+Use a registered, compatible [Psy Wallet for Staging](https://wallet-stg.psy-protocol.xyz/) with test PSY for fees. The wallet adapter checks the coordinator and realm endpoints before a write. The [Psy Genesis configuration](https://github.com/PsyProtocol/psy-genesis/blob/mainnet-beta/config.json) identifies Staging with magic `0x1337CF514544CF69`. Sky Relay records scores only. It never requests a token approval, transfer or NFT claim.
 
-Use a registered [Psy Wallet for Staging](https://wallet-stg.psy-protocol.xyz/) with test PSY for network fees. Use a wallet build compatible with the current Staging prover. The network configuration is published in [Psy Genesis](https://github.com/PsyProtocol/psy-genesis/blob/mainnet-beta/config.json). Staging uses magic `0x1337CF514544CF69`. The game's wallet adapter checks the coordinator and realm endpoints before sending.
+| Mode and deployment | Who pays for two calls | When to open | Deadline |
+| --- | --- | --- | --- |
+| [Solo 1579](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/38cd449f01b6c9b817d2eea5b30dea787b1b83652713361dd821501a7d6a1adb) | Solo pilot | Before ring 1 | Opening execution checkpoint + 90 |
+| [Duo 1580](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/b992a3e865e4fa2c5ee54be358cfc8ea360fd0e854bb02f4c26004600031e8d1) | Captain | After [both pilots sign](#fly-with-a-second-pilot) | Opening execution checkpoint + 180 |
+
+Opening replaces this account’s unfinished round on the same contract. Each contract has its own counter. The deadline is inclusive. Use the displayed checkpoint because confirmation can take minutes and pausing the flight does not stop the network.
 
 ### Solo flight
 
-1. Select a course, then **Fly on Psy Staging** and **Connect wallet**. Check the numeric pilot and contract IDs. Connecting alone sends no transaction.
-2. Choose **Open session**. Review the contract, method and fee in the wallet. The first transaction registers a replay key and a one-time route key for this round. A new session replaces the previous unfinished round for this account and contract.
-3. Wait for the game to read back the new round, key and deadline. Fly through eight rings. The wallet stays out of the flight. Each move signs the entire route so far.
-4. Choose **Settle run**. The second transaction carries the final packed route and its session signature. After inclusion the client reads the player's state at a single checkpoint and checks the score. Open **Flight log** for the round and checkpoint.
-
-The solo deadline is the execution checkpoint plus **90 checkpoints**, inclusive. Read the deadline from state. Inclusion can happen many checkpoints after execution. Actual elapsed time varies. Pausing the game does not pause the network. Settle promptly. Scores are the only reward. This game never requests a token approval, transfer or NFT claim.
+1. Select a course, then **Fly on Psy Staging → Connect wallet**. Check the pilot and contract IDs. Connecting sends no transaction.
+2. Choose **Open session**. Check the method and fee in the wallet. The first call registers the replay and route keys.
+3. Wait for the game to read back the round, keys and deadline. Fly through eight rings. The game signs the full move history at each crossing.
+4. Choose **Settle run** to submit the packed route and its one-time signature. After inclusion, check the confirmed score, round and checkpoint in **Flight log**.
 
 ## Verify the co-signed flight
 
 [Check the recorded flight in your browser](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#verify-the-co-signed-flight) · [Signed replay](./receipts/duo.json) · [Contract and transaction record](./receipts/duo-proof.json)
 
-Two isolated browser profiles flew Azure Bay on 16 December 2026. They agreed on code **521E3 0C96E** and scored **4/4 + 4/4**. A local test provider passed the verified calls to the native Staging CLI for pilot `994800`. Contract `1580` confirmed round 1 at checkpoint **414598** and its **8/8** settlement at **414617**. The two game keys were independent. One test account paid both fees. This run did not use an extension approval window.
+Two isolated browser profiles flew Azure Bay on 16 December 2026. They agreed on code **521E3 0C96E** and scored **4/4 + 4/4**. A local test provider passed both calls to the native CLI. Pilot `994800` paid both fees. Contract `1580` confirmed round 1 at checkpoint **414598** and the **8/8** settlement at **414617**.
 
 Download the signed replay, open **Two pilots → Load replay file**, and choose **Check Staging**. You can also run the verifier from the starter.
 
@@ -139,7 +242,7 @@ node scripts/verify-duo.mjs receipts/duo.json
 node scripts/verify-duo.mjs --staging receipts/duo.json
 ```
 
-The first command verifies the transcript and both route signatures offline. The second checks the latest round on Staging. Opening a later round replaces the state visible to that command. The guide button reads the recorded settlement checkpoint instead. It compares all five contract leaves with the signed flight, including the nonce, the two route keys, moves and score. It requires an RPC serving that history. Verification depends on the Staging RPC response.
+The first command checks the transcript and route signatures offline. Both command-line verifiers use `--staging` to compare with the latest round. If a later round has opened, that comparison will fail. The guide button can still check the recorded checkpoint while the Staging RPC serves it. It reads five contract leaves and compares the round, nonce, course, both route keys, moves and score.
 
 ### Verify a solo settlement
 
@@ -153,36 +256,40 @@ node scripts/verify-replay.mjs --staging receipts/solo-staging.json
 
 [Open the interactive verifier](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#verify-a-practice-replay-and-live-code) · [Practice export](./receipts/replay.json) · [Staging deployment record](./receipts/proof.json)
 
-The sample comes from a browser flight on Azure Bay. The pilot scored **8/8**. The verifier checks the signed flight locally. In a separate read, it fetches both deployed methods from Psy Staging and compares the SHA-256 of their code bytes with the deployment record. No wallet or transaction is required.
+The browser verifies an **8/8** practice run locally, then compares the SHA-256 hashes of both deployed methods against the deployment record. This read needs no wallet and submits no score.
 
-You can also run the exact export through a local VM. The first command needs Node.js and the installed starter dependencies. The second also needs Python and a compatible `psy_user_cli` compiler and simulator.
+The starter also includes a VM simulation. Its Python script requires a compatible `psy_user_cli` compiler and simulator.
 
 ```sh
 node scripts/verify-replay.mjs receipts/replay.json
 python3 -B scripts/simulate.py receipts/replay.json
 ```
 
-The simulation takes the signed route, opens a fresh local test account round, checks the score and tries a duplicate settlement. Expect **8/8 and duplicate rejected**. The CLI test harness supplies caller and state fixtures in a temporary copy of the artifact. The optional [native adapter](./contract/verify_vm.rs) runs the unmodified method circuits when you set `SKY_RELAY_VM` to the compiled adapter path. Both paths were checked with the included replay.
-
-Only use `node scripts/verify-replay.mjs --staging <file.json>` with a real wallet replay. It queries the latest contract state, including the keys, route, deadline, round, settled status and score. Opening a newer round supersedes the earlier state for this comparison. Local signatures remain verifiable.
+Expect **8/8 and duplicate rejected**. The harness supplies a test caller and initial state in a temporary artifact. Set `SKY_RELAY_VM` to a compiled [native adapter](./contract/verify_vm.rs) to run the original method circuits. Both paths were tested with the included replay.
 
 ## Wire the two calls
 
-The browser uses the injected `window.psy` provider. For another frontend, start from the [Psy dapp example](https://github.com/PsyProtocol/psy-template/blob/main/dapp/src/lib/psy.ts) and the guarded calls in this starter. Keep the following operations behind separate user actions. This excerpt shows the data flow. Use the full adapter for wallet changes, rejection, recovery and pending state.
+For solo, use `window.psy` through the [wallet adapter](./src/chain.js). The [Psy dapp example](https://github.com/PsyProtocol/psy-template/blob/main/dapp/src/lib/psy.ts) shows the provider interface. Wire these functions to separate controls. Disable each write while pending and keep the full adapter’s wallet and recovery checks.
 
 ```js
 import { CONTRACT_ID } from './src/config.js'
 import { createSession, verifyReplay } from './src/session.js'
 import { connectPilot, openRun, settleRun } from './src/chain.js'
 
-// Connect on a user gesture, then show the pilot and course for review.
-const pilot = await connectPilot()
-const session = createSession()
+let pilot, session, replay
 
-// Open after the player approves this course.
-const { context } = await openRun(CONTRACT_ID, pilot, 18065, session.publicKey, session.routeKey)
-session.bind(context)
-const replay = { context, publicKey: session.publicKey, routeKey: session.routeKey, receipts: [] }
+async function onConnect() {
+  pilot = await connectPilot()
+  return { pilotId: pilot.uid, contract: CONTRACT_ID, course: 18065 }
+}
+
+async function onOpen() {
+  session = createSession()
+  const { publicKey, routeKey } = session
+  const { context } = await openRun(CONTRACT_ID, pilot, 18065, publicKey, routeKey)
+  session.bind(context)
+  replay = { context, publicKey, routeKey, receipts: [] }
+}
 
 // Call once at each crossing. Pass the actual lane, including misses.
 function onGate(lane) {
@@ -215,7 +322,7 @@ const moves = lanes.reduce((n, lane, i) => n + lane * 4 ** i, 0)
 console.assert(moves === 18065)
 ```
 
-The four course codes are 18065, 25625, 25185 and 33929. To change an actual route, update both client allowlists in `game.js` and `session.js`, the contract's course check and your test fixtures. Compile and deploy the new contract before switching the client.
+Classic codes are 18065, 25625, 25185 and 33929. To change a signed course, update the allowlists in `game.js` and `session.js`, the relevant contracts and your tests. Deploy the updated contracts before switching the client. Rush uses a separate format.
 
 The replay key signs the following Poseidon digest for every crossing. The final field of the prefix is protocol version 1.
 
@@ -231,7 +338,7 @@ Serialize the four 64-bit output words in order h3, h2, h1, h0, each big-endian.
 
 ### Verify the last move on chain
 
-The browser checks eight ECDSA signatures. The final receipt also carries a separate **one-time route signature**. The contract verifies this short message with Poseidon hash chains and recalculates all eight hits. This keeps general-purpose elliptic curve verification out of the contract. The replay key and the route key are both stored in the opening transaction so an observer can compare them with an export.
+The browser checks eight ECDSA signatures. The final receipt also contains a **one-time route signature**. The contract checks that signature with Poseidon hash chains and recomputes the score. Both public keys are available from the opening state.
 
 The [route key example](./src/route-key.js) uses a Winternitz-style scheme for a 16-bit message.
 
@@ -244,17 +351,18 @@ The one-time signature covers the packed route alone. The wallet transaction and
 
 ## Deploy your own contract
 
-The [Duo compilation artifact](./duo-contract/build/compilation_artifact.json) has SHA-256 `45d45ec3b7479cf0f7e0bbb9a66f73354b389c52ff8651350e30bdb3020af01c`. Follow the native instructions below with `duo-contract/build/compilation_artifact.json` as the path. Set `DUO_CONTRACT_ID` in the starter after confirming inclusion. The browser deployment page targets solo.
+To change graphics or test gameplay, keep the existing contracts. To change signed rules, deploy a new contract. Check your artifact before signing. The published SHA-256 hashes below apply to the original builds.
 
-For solo, use the included [compilation artifact](./contract/build/compilation_artifact.json). Check the source and compare its bundled artifact digest with the deployment page before signing.
-
-```text
-SHA-256  b4afebccab5b54ae83231329b53fe168312cb2d2e0b9d622557a742f853a194e
-```
+| Build | Set in [src/config.js](./src/config.js) | Artifact SHA-256 |
+| --- | --- | --- |
+| [Solo](./contract/build/compilation_artifact.json) | `CONTRACT_ID` | `b4afebccab5b54ae83231329b53fe168312cb2d2e0b9d622557a742f853a194e` |
+| [Duo](./duo-contract/build/compilation_artifact.json) | `DUO_CONTRACT_ID` | `45d45ec3b7479cf0f7e0bbb9a66f73354b389c52ff8651350e30bdb3020af01c` |
 
 ### Use a matching native prover
 
-The published deployments used a compatible native testnet CLI. The settlement tests used the native client from Psy node revision `97e08a18d416743c1ca57ad2b1fa4c595188c2c9` with single-entry Realm forwarding. A simulated browser provider covered approval, rejection and recovery. We did not test the extension popup itself. Keep the native signer outside the browser. A separate experimental WebAssembly prover ran out of memory while preparing an earlier build. You need a Psy CLI with the current Staging verifier, a registered and funded development account, and a local RPC config from [Psy Genesis](https://github.com/PsyProtocol/psy-genesis/blob/mainnet-beta/config.json) with the Staging network selected. Use a development keystore configured outside this project. Keep its password and every signing secret out of client code and the public directory.
+Use a CLI compatible with the Staging verifier, a registered account with test PSY and a local RPC configuration from [Psy Genesis](https://github.com/PsyProtocol/psy-genesis/blob/mainnet-beta/config.json). Select Staging and set `PSY_CONFIG_PATH` to the file path. Keep your keystore and secrets outside the project, browser and public files.
+
+The settlement tests used a native testnet client at Psy node revision `97e08a18d416743c1ca57ad2b1fa4c595188c2c9` with single-entry Realm forwarding. The command below deploys solo. For Duo, substitute `duo-contract/build/compilation_artifact.json`.
 
 ```sh
 psy_user_cli deploy-contract --rpc-config "$PSY_CONFIG_PATH" \
@@ -262,11 +370,11 @@ psy_user_cli deploy-contract --rpc-config "$PSY_CONFIG_PATH" \
   --is-deploy --result-file deployment.json
 ```
 
-A submitted hash is pending. Look up the hash at `https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/<hash>`. Require the expected owner, a DeployContract transaction and included status. Set `CONTRACT_ID` in `src/config.js` to the positive integer in `data.result.contract_id`. Restart the local server. The starter reads that ID at build time.
+Look up the returned hash at `https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/<hash>`. Wait for `included` and check the expected owner and `DeployContract` type. Copy `data.result.contract_id` to the correct constant above, then restart the dev server. A hash alone cannot confirm deployment.
 
 ### Use a browser wallet
 
-If your Staging wallet supports contract deployment, it can prepare the same artifact locally. Proof generation may take several minutes and some WebAssembly environments run out of memory. Prefer the native flow if that happens. Check for a submitted transaction before retrying.
+The browser deployment tool targets solo. The extension popup has not been tested end to end. An earlier WebAssembly prover ran out of memory. If that happens, check for a submitted transaction before switching to the native flow.
 
 1. Open [Deploy Sky Relay](./tools/deploy.html) from the local dev server or the hosted guide. Connect your registered Staging wallet.
 2. Review the methods and digest. Choose **Deploy** and confirm the fee in the wallet. This is a separate developer transaction. Players do not deploy a contract to play.
@@ -275,7 +383,7 @@ If your Staging wallet supports contract deployment, it can prepare the same art
 
 ### Rebuild the source
 
-The source in this starter uses the Rust-style `.psy.rs` dialect. The native deployment used the same artifact shipped in the ZIP. To rebuild the original source use a compatible compiler. This command was tested with the Psy 0.1.2 toolchain's compiler.
+These examples use the Rust-style `.psy.rs` dialect and the Psy 0.1.2 compiler.
 
 ```sh
 psy_user_cli compile --source contract/main.psy.rs --output-dir contract/build
@@ -284,46 +392,50 @@ python3 -B tests/contract.py
 python3 -B duo-contract/test_contract.py
 ```
 
-A CLI that expects the newer `.psy` grammar may reject `&mut self`. Use the bundled build in that case. Compiler compatibility and deployment prover compatibility are separate checks. A verifier fingerprint mismatch means the coordinator rejected the deployment. Switch to a compatible Staging prover before trying again.
+A compiler expecting the newer `.psy` grammar may reject `&mut self`. Use the bundled build in that case. If the coordinator reports a verifier fingerprint mismatch, check the deployment prover version separately.
 
 ## Explore programmable keys
 
-The demo uses **application-level session keys**. The client keeps both secrets in memory and clears their key buffers on completion or exit. The contract accepts a score only for the current round of the calling account through its deadline. The session key has no wallet spending permission.
+Sky Relay uses **application-level session keys**. The browser holds secrets in memory and clears their buffers on completion or exit. These keys sign game data only. The wallet still approves each Staging transaction.
 
-For a separate exercise, a CLI with the SD key policy checker can test [a single-call policy](./tools/settle-policy.json) offline. It restricts one batch to one call to this contract's settle method, round 1, and a 16-bit moves word. Try both commands. The second must fail because it names round 2.
+A CLI with the SD key policy checker can test a [single-call policy](./tools/settle-policy.json) offline. It limits one batch to one call of the solo settle method, round 1 and a 16-bit route. The second command should fail because it names round 2.
 
 ```sh
 psy_user_cli wallet sd-key-policy-check --definition tools/settle-policy.json --call 1579:142181694:1,18065
 psy_user_cli wallet sd-key-policy-check --definition tools/settle-policy.json --call 1579:142181694:2,18065
 ```
 
-These are partial policy probes. They neither register a key nor submit an ABI-complete transaction. The policy checks a batch, while the contract enforces expiry, valid lanes, the signature and single settlement. Replace the contract ID in the policy if you deploy a fork.
+This exercise checks policy constraints only. It registers no key and sends no transaction. The contract enforces expiry, lane validity, route signatures and single settlement. For a fork, update the contract ID in the policy and commands.
 
 ## Handle failure and trust
 
-| Situation | What your game should do |
+| Situation | Recovery |
 | --- | --- |
-| Wallet is absent or points to another network | Offer practice. Require the Staging wallet and the registered account for writes. |
-| User rejects a prompt | Keep the score. Allow an explicit retry. |
-| A request times out | Check the wallet history and read the current round. An unknown result can still land. Never blindly submit twice. |
-| Player reloads mid-flight | The ephemeral key is lost. Start a new session to replace the abandoned one. |
-| Player reloads after finishing | Use **Review saved run** and **Check run**. This reads state first. An open, unexpired round can then be settled from the same wallet. |
-| Storage is unavailable | Keep the tab open and export the replay. The file supports independent verification. Duo can load the final JSON or link on another device. Solo exports are for verification only. |
-| A different round has opened or the deadline passed | Keep the old replay for inspection and start a new round. |
+| No wallet or wrong network | Offer practice. Require the registered Staging account for writes. |
+| Rejected prompt | Keep the result and let the player retry explicitly. |
+| Timeout | Check wallet activity and read the round. An unknown result can still land. Never blindly resubmit. |
+| Reload before signing finishes | The temporary key is lost. Start another run. |
+| Reload after signing | Solo players use **Review saved run → Check run**. Captains use **Two pilots → My last Staging relay**. Verify the account and state before either write. |
+| Storage unavailable | Export before leaving. Duo can load a final link or JSON on another device. Solo exports support verification only. |
+| Round expired or replaced | Keep the replay for inspection. Start a new round with fresh keys. |
 
-A local signature authenticates a sequence of decisions. The person controlling the browser can generate a perfect route, fork it or abandon a loss. In solo, one player controls both game keys and the wallet. This demo gives immediate local feedback and later on-chain settlement. It provides no independent referee, proof of human play, Sybil protection, guaranteed settlement or network finality during flight.
+Keep three boundaries visible in your UI.
 
-Duo requires two independent keys. A single person can create both, and the captain can choose which keys to register after flight. The browser checks both signatures on the full transcript. The contract checks route signatures against the two registered commitments. It does not check the ECDSA handoff or enforce two registered human identities. Neither player can compel settlement. This application uses Staging endpoints only. A production design would also bind a network identifier and rules version on chain and specify dispute and exit rules. Keep prizes out of this example.
+1. **During play**, the client gives immediate feedback. Players control their browser and clock. They can script perfect inputs, fork a game or abandon a loss.
+2. **After play**, a Rush link lets anyone recalculate points. A classic or Duo signature authenticates decisions under the supplied keys. One person can create both Duo keys. The captain chooses the commitments after the flight.
+3. **After settlement**, the contract records a score against the account. It verifies route signatures and rules. It does not check the ECDSA handoff, guarantee submission or prove two distinct humans played.
 
-If a captain reloads before co-signing, start another relay. After co-signing, the captain can use **Two pilots → My last Staging relay** on the same browser, or import an exported JSON. Review the pilot ID and check Staging before either write. Practice and shared links cannot overwrite the captain’s saved Staging flight.
+This example has no human verification or Sybil protection. Before adding prizes, define eligibility, bind the network and rules version on chain, arrange independent checks and specify how disputes and stalled matches end. Have the cryptography reviewed.
 
-## Test the wallet flow
+## Test games and wallet recovery
 
-The optional browser test uses Chrome, Python 3.10 or newer, Playwright and cryptography. Keep the local dev server running. The test injects a simulated wallet, intercepts all Staging traffic and checks exported signatures with OpenSSL. It exercises recovery without spending test PSY.
+Use Chrome, Python 3.10 or newer and a running local dev server. The browser tests use isolated profiles or simulated providers and spend no test PSY.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install playwright cryptography
+.venv/bin/python tests/rush-browser.py
+.venv/bin/python tests/rush-browser.py --mobile
 .venv/bin/python tests/browser.py
 .venv/bin/python tests/browser.py --mobile --before-reload
 .venv/bin/python tests/duo-browser.py
@@ -331,8 +443,12 @@ python3 -m venv .venv
 .venv/bin/python tests/duo-provider.py
 ```
 
-The Duo browser tests exchange signed links between isolated profiles, alter one move in each leg and require both altered links to fail. The Duo wallet test reuses the public flight with an isolated mock provider and RPC. It checks cancellation, read-only recovery after a reload and prevention of a second settlement. With a compatible native simulator, run `python3 -B tests/contract.py` and `python3 -B duo-contract/test_contract.py` for the method-level tests.
+Rush should reproduce the score in another profile and open a shared Studio track. Check that solo verifies all eight signatures independently. Duo must reject edits to either leg. The provider test exercises cancellation, a read-only check after reload and a single successful settlement.
 
 ## Ship a jam entry
 
-Publish the contents of `dist/` to a static HTTPS host. Keep the included third-party licenses. A strong entry lets another developer play immediately, inspect a replay and trace a confirmed result to a contract. Include your playable URL, source, Staging contract ID and one public example replay. Use your own branding and review asset permissions before republishing.
+Run `npm test` and `npm run build`. Publish the contents of `dist/` over HTTPS. Keep the third-party licenses, use your own branding and review asset permissions.
+
+- Open the published game in a fresh browser without a wallet. A visitor should be able to make the first move.
+- Send one working challenge or replay link. Verify it from another browser and give the player a way to try again.
+- Include the playable URL, source, controls and scoring rule. If your entry settles on Psy, include the network, contract ID, confirmed checkpoint and one public replay another developer can verify.

@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {makeCraft} from './craft.js';
-import {laneAt,clamp} from './game.js';
+import {COUNT,laneAt,clamp} from './game.js';
+import {inWindow} from './rush.js';
 
 const dx=5.25, height=3.6, gap=36;
 const c=(x)=>new T.Color(x);
@@ -32,9 +33,9 @@ float fbm(vec2 p){return noise(p)*.56+noise(2.07*p)*.27+noise(4.1*p)*.12+noise(8
 function skydome(scene){
  const mat=new T.ShaderMaterial({
    depthWrite:false,depthTest:false,
-   uniforms:{time:{value:0},aspect:{value:1},horizon:{value:.58},menu:{value:1}},
+   uniforms:{time:{value:0},aspect:{value:1},horizon:{value:.58},menu:{value:1},rush:{value:0}},
    vertexShader:`varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,1.,1.);}`,
-   fragmentShader:`varying vec2 coord;uniform float time,aspect,horizon,menu;
+   fragmentShader:`varying vec2 coord;uniform float time,aspect,horizon,menu,rush;
    ${noiseGLSL}
    void main(){
      vec2 p=coord;
@@ -42,6 +43,11 @@ function skydome(scene){
      vec3 sky=mix(vec3(.83,.96,1.),vec3(.26,.66,.985),smoothstep(-.04,.18,y));
      sky=mix(sky,vec3(.126,.306,.81),smoothstep(.06,.44,y));
      sky=mix(sky,vec3(.16,.22,.68),.28*(1.-p.x));
+     if(rush>0.){
+       vec3 dusk=mix(vec3(1.,.73,.56),vec3(.48,.22,.76),smoothstep(-.025,.18,y));
+       sky=mix(dusk,vec3(.041,.07,.35),smoothstep(.07,.37,y));
+       sky+=vec3(.26,.075,.04)*smoothstep(.48,.93,p.x)*exp(-abs(y-.09)*8.);
+     }
      vec2 star=(p+vec2(time*.0005,0.))*vec2(aspect,1.)*80.;
      sky+=step(.975,hash(floor(star)))*smoothstep(.065,0.,length(fract(star)-.5))*.5*smoothstep(.08,.25,y);
      vec2 focal=vec2(mix(.73,.69,menu),horizon+.225);
@@ -55,6 +61,7 @@ function skydome(scene){
        float l=max(0.,dot(n,normalize(vec3(.84,.8,.28))));
        float gas=fbm(vec2(u.x*1.5,u.y*22.5+sin(u.x*1.8)*.32));
        vec3 planet=mix(vec3(.19,.36,.88),vec3(.89,.98,1.),l*.84+gas*.25);
+       if(rush>0.)planet=mix(vec3(.14,.08,.61),vec3(1.,.67,.45),l*.78+gas*.34);
        planet+=.24*pow(1.-n.z,1.4);
        sky=mix(sky,planet,.85*smoothstep(-.02,.12,y));
      }
@@ -66,7 +73,8 @@ function skydome(scene){
      vec2 w=vec2(p.x*aspect*7.+time*.012,y*27.);
      float clouds=fbm(w+fbm(w*.41)*2.55);
      float bank=smoothstep(.25,.69,clouds-y*2.1+.17);
-     sky=mix(sky,vec3(.98,.998,1.),.89*bank*smoothstep(-.08,.045,y));
+     vec3 cloud=mix(vec3(.98,.998,1.),mix(vec3(1.,.8,.62),vec3(.42,.28,.77),smoothstep(.02,.31,y)),rush);
+     sky=mix(sky,cloud,.89*bank*smoothstep(-.08,.045,y));
      float sun=length((p-vec2(.89,horizon+.069))*vec2(aspect,1.));
      sky+=vec3(1.,.83,.41)*(.25*exp(-sun*6.)+.6*smoothstep(.034,.032,sun));
      gl_FragColor=vec4(sky,1.);
@@ -78,9 +86,9 @@ function skydome(scene){
 }
 function water(scene){
  const mat=new T.ShaderMaterial({
-   uniforms:{travel:{value:0},time:{value:0}},
+   uniforms:{travel:{value:0},time:{value:0},rush:{value:0}},
    vertexShader:`varying vec3 world; void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
-   fragmentShader:`varying vec3 world;uniform float travel,time;
+   fragmentShader:`varying vec3 world;uniform float travel,time,rush;
    ${noiseGLSL}
    void main(){
     vec2 xz=vec2(world.x,world.z-travel);float d=length(world-cameraPosition);
@@ -90,15 +98,20 @@ function water(scene){
     col=mix(col,vec3(.72,.97,1.),smoothstep(.82,.88,chop*.78+swell*.27)*.8);
     float reflection=max(0.,1.-abs(normalize(world-cameraPosition).x-.55+.18*(swell-.55))*8.);
     col+=vec3(.76,.89,.95)*reflection*chop;
+    if(rush>0.){
+      col=mix(vec3(.04,.09,.43),vec3(.27,.41,.85),swell*.63+chop*.52);
+      col+=vec3(1.,.5,.11)*reflection*chop;
+      col+=vec3(.8,.49,.76)*smoothstep(.79,.9,chop*.78+swell*.27);
+    }
     float x=abs(xz.x);
     if(x<8.){
-      col=mix(col,vec3(.052,.257,.61),.43);
+      col=mix(col,mix(vec3(.052,.257,.61),vec3(.075,.025,.28),rush),.43);
       float line=min(abs(x-2.625),abs(x-7.875));
       col+=vec3(.45,.88,1.)*(1.-smoothstep(.025,.115,line))*(.4+step(.37,fract(xz.y/6.))*.42);
       col+=vec3(.27,.67,.99)*smoothstep(7.63,7.9,x);
       col+=vec3(.047,.11,.18)*(1.-smoothstep(.025,.09,abs(fract(xz.y/8.)-.5)));
     }
-    col=mix(col,vec3(.76,.94,1.),smoothstep(12.,140.,d));
+    col=mix(col,mix(vec3(.76,.94,1.),vec3(.93,.64,.78),rush),smoothstep(12.,140.,d));
     gl_FragColor=vec4(col,1.);
    }`
  });
@@ -174,7 +187,7 @@ function coast(scene){
    const g=mergeGeometries(set),m=armor(color);
    for(const group of groups)group.add(new T.Mesh(g,m));
  }
- return groups;
+ return {groups,land:mat};
 }
 
 function arch(scene){
@@ -196,11 +209,112 @@ function arch(scene){
  }
  mesh(mergeGeometries(shells),white,g);mesh(mergeGeometries(stripes),gold,g);mesh(mergeGeometries(accents),energy,g);
  const wash=mesh(new T.RingGeometry(2.4,3.31,64),new T.ShaderMaterial({
+   uniforms:{tint:{value:new T.Color(.06,.88,1.)}},
    vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-   fragmentShader:`varying vec3 p;void main(){gl_FragColor=vec4(.06,.88,1.,.33*exp(-4.5*abs(length(p.xy)-2.5)));}`,
+   fragmentShader:`varying vec3 p;uniform vec3 tint;void main(){gl_FragColor=vec4(tint,.33*exp(-4.5*abs(length(p.xy)-2.5)));}`,
    transparent:true,blending:T.AdditiveBlending,depthWrite:false}),g);
- g.userData={glow,energy,wash};
+ g.userData={glow,energy,wash,white};
  return g;
+}
+
+// Reuse the live ship geometry. Holographic stripes and the pink edge are
+// independent of the player's livery. No separate renderer or model load.
+function makeRival(scene,ship){
+ const rival=new T.Group();
+ const material=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,
+   vertexShader:`varying float rim,scan;
+   void main(){
+     vec4 p=modelViewMatrix*vec4(position,1.);
+     rim=1.-abs(dot(normalize(-p.xyz),normalize(normalMatrix*normal)));
+     scan=position.y*10.+position.z*1.85;
+     gl_Position=projectionMatrix*p;
+   }`,
+   fragmentShader:`varying float rim,scan;
+   void main(){
+     float line=smoothstep(.6,.96,fract(scan));
+     vec3 ink=mix(vec3(.54,.11,.93),vec3(1.,.56,.91),line);
+     gl_FragColor=vec4(mix(ink,vec3(1.,.92,1.),rim*rim),.34+.28*line+.35*rim);
+   }`
+ });
+ for(const name of ['Ceramic fairings','Polarized canopy']){
+   mesh(ship.getObjectByName(name).geometry,material,rival);
+ }
+ const neon=new T.MeshBasicMaterial({color:0xffcafa,transparent:true,opacity:.88,depthWrite:false});
+ mesh(ship.getObjectByName('Running lights').geometry,neon,rival);
+ // Two small chevrons keep the rival legible against distant haze.
+ const strokes=[];
+ for(const side of [-1,1]) for(const y of [.89,1.1]){
+   strokes.push(new T.BoxGeometry(.38,.074,.05).rotateZ(side*.46).translate(side*.16,y,0));
+ }
+ mesh(mergeGeometries(strokes),neon,rival);
+ rival.scale.setScalar(.8);
+ scene.add(rival);
+ return rival;
+}
+
+// Bake a fan of quads once. Vertex shaders move the shards and speed streaks
+// in two draws, with no per-particle JS work during the flight.
+function streakFan(count){
+ const pos=[],uv=[],index=[],rand=randomGenerator();
+ for(let i=0;i<count;i++){
+   const angle=(i+rand())*2*Math.PI/count,phase=rand(),speed=rand();
+   for(let j=0;j<4;j++)pos.push(angle,phase,speed);
+   uv.push(-1,0,1,0,-1,1,1,1);
+   const k=4*i;
+   index.push(k,k+1,k+2,k+1,k+3,k+2);
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ geo.setIndex(index);
+ return geo;
+}
+function flightEffects(scene){
+ const common={
+   transparent:true,side:T.DoubleSide,depthWrite:false,
+   fragmentShader:`varying vec4 ink;void main(){gl_FragColor=ink;}`
+ };
+ const sparks=mesh(streakFan(48),new T.ShaderMaterial({
+   ...common,uniforms:{burst:{value:0},boost:{value:0}},
+   vertexShader:`uniform float burst,boost;varying vec4 ink;
+   void main(){
+     float t=1.-burst;
+     float s=position.z;
+     vec2 dir=vec2(cos(position.x),sin(position.x));
+     float d=1.34+position.y*.84+t*(1.21+2.1*s);
+     vec2 p=dir*(d+uv.y*(.17+.58*s)*burst);
+     p+=vec2(dir.y,-dir.x)*uv.x*(.018+.054*s)*burst*(.1+.9*uv.y);
+     p.y-=t*t*.89;
+     vec3 tint=mix(vec3(.3,1.,1.),vec3(1.,.78,.24),step(.77-boost*.62,position.y));
+     ink=vec4(mix(tint,vec3(1.),uv.y*.94),burst*(.32+.68*uv.y));
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,t*(1.3+position.y),1.);
+   }`
+ }),scene);
+ const wind=mesh(streakFan(70),new T.ShaderMaterial({
+   ...common,depthTest:false,
+   uniforms:{time:{value:0},boost:{value:0},combo:{value:0},horizon:{value:.56}},
+   vertexShader:`uniform float time,boost,combo,horizon;varying vec4 ink;
+   void main(){
+     vec2 dir=vec2(cos(position.x),sin(position.x));
+     float s=position.z;
+     float t=fract(time*(.85+s)+position.y);
+     float radius=.48+.83*t*t-boost*.19;
+     float length=(.06+.18*s+.38*boost)*t;
+     vec2 p=dir*(radius+uv.y*length);
+     p+=vec2(dir.y,-dir.x)*uv.x*(.001+.004*s)*uv.y*t;
+     p.y+=2.*horizon-1.;
+     float opacity=(.08+.14*combo+.49*boost)*t*uv.y;
+     ink=vec4(mix(vec3(.42,.96,1.),vec3(1.,.92,.64),boost),opacity);
+     gl_Position=vec4(p,0.,1.);
+   }`
+ }),scene);
+ for(const fan of [wind,sparks]){
+   fan.frustumCulled=false;
+   fan.material.forceSinglePass=true;
+ }
+ wind.renderOrder=5;
+ return {wind,sparks};
 }
 
 export function createWorld(canvas){
@@ -213,14 +327,18 @@ export function createWorld(canvas){
  const key=new T.DirectionalLight(0xe3f5ff,1.05);key.position.set(-6,3,8);scene.add(key);
  const sky=skydome(scene),sea=water(scene),coasts=coast(scene);
  const ship=makeCraft();scene.add(ship);
- const gates=Array.from({length:8},()=>arch(scene));
+ const rival=makeRival(scene,ship);
+ const {wind,sparks}=flightEffects(scene);
+ // Reuse only the arches within sight, regardless of the course length.
+ const gates=Array.from({length:Math.ceil(150/gap)+1},()=>arch(scene));
  const shadow=mesh(new T.PlaneGeometry(5,8),new T.ShaderMaterial({
    vertexShader:`varying vec2 p;void main(){p=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
    fragmentShader:`varying vec2 p;void main(){gl_FragColor=vec4(.015,.12,.32,.42*max(0.,1.-length(p)*2.4));}`,
    transparent:true,depthWrite:false}),scene);
  shadow.rotation.x=-Math.PI/2;
  let w=0,h=0,menu=1,elapsed=0;
- return function draw({dt,travel,position,turn,course,active,hit,gateIndex,firstGate=0,speed=0,reduced=false}){
+ return function draw({dt,travel,position,turn,course,active,hit,gateIndex,firstGate=0,speed=0,reduced=false,
+   route=null,ghostLane=null,boost=0,combo=0,skin='azure',burst=0}){
    const width=canvas.clientWidth,heightPx=canvas.clientHeight;
    if(width!==w||heightPx!==h){
      w=width;h=heightPx;
@@ -228,14 +346,15 @@ export function createWorld(canvas){
      renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65,1920/w));
      renderer.setSize(w,h,false);
    }
-   const a=w/h,portrait=a<1.04;
-   elapsed+=dt;
+   const a=w/h,portrait=a<1.04,rush=Boolean(route);
+   const pulse=active&&!reduced?clamp(boost,0,1):0;
+   if(!reduced)elapsed+=dt;
    menu+=(Number(!active)-menu)*(reduced?1:1-Math.exp(-dt*5));
    const move=active?travel*gap:0;
    const x=(position-1)*dx;
    const z=9.1+Math.max(0,1.6-a)*5.35-menu*(portrait?1.85:.36);
    camera.aspect=a;
-   camera.fov=52+clamp((1.38-a)*30,0,24)+speed*3;
+   camera.fov=52+clamp((1.38-a)*30,0,24)+speed*3+pulse*4;
    const pitch=.092+(1-menu)*.035;
    camera.position.set(x*.58,6.92+Math.max(0,1.45-a)*3, z);
    camera.rotation.set(-pitch,0,0);
@@ -244,20 +363,46 @@ export function createWorld(canvas){
    const horizon=.5+.5*Math.tan(pitch)/Math.tan(camera.fov*Math.PI/360)+(portrait?-.115*menu:0);
    sky.aspect.value=a;sky.time.value=elapsed;sky.horizon.value=horizon;sky.menu.value=menu;
    sea.time.value=elapsed;sea.travel.value=move;
-   for(const part of coasts)part.position.z=part.userData.offset+move%350;
+   sky.rush.value=sea.rush.value=Number(rush);
+   scene.fog.color.setHex(rush?0xef9dbb:0xb8dffa);
+   coasts.land.color.setHex(rush?0xc996f4:0xffffff);
+   for(const part of coasts.groups)part.position.z=part.userData.offset+move%350;
    const bob=reduced?0:Math.sin(elapsed*2.3)*.075;
    ship.position.set(x,height+bob,0);
    ship.rotation.set(.025+bob*.075,-turn*.095,-turn*.36);
-   ship.userData.update?.(elapsed,speed);
+   ship.userData.setSkin(skin);
+   ship.userData.update(reduced?0:elapsed,speed,pulse);
    shadow.position.set(x,.028,.5);
-   for(let i=0;i<8;i++){
-     const g=gates[i],dist=active?(i+1-travel)*gap:13+i*gap;
-     g.visible=i>=firstGate&&dist>-3.8&&dist<150;
+   rival.visible=rush&&active&&Number.isFinite(ghostLane);
+   if(rival.visible)rival.position.set((ghostLane-1)*dx,height+.11,-6.);
+   wind.visible=active&&!reduced&&speed>0&&(rush||pulse>0);
+   if(wind.visible){
+     const u=wind.material.uniforms;
+     u.time.value=elapsed;u.boost.value=pulse;u.combo.value=clamp(combo/8,0,1);u.horizon.value=horizon;
+   }
+   sparks.visible=active&&!reduced&&burst>0&&gateIndex>firstGate;
+   if(sparks.visible){
+     const previous=rush?route[gateIndex-1]:laneAt(course,gateIndex-1);
+     sparks.position.set((previous-1)*dx,height,0);
+     sparks.material.uniforms.burst.value=clamp(burst,0,1);
+     sparks.material.uniforms.boost.value=pulse;
+   }
+   const start=active?Math.max(firstGate,gateIndex-1):0;
+   const progress=Math.round((travel-gateIndex)*100);
+   const canPulse=rush&&active&&inWindow(progress);
+   for(let n=0;n<gates.length;n++){
+     const i=start+n,g=gates[n],dist=active?(i+1-travel)*gap:13+i*gap;
+     g.visible=i<(rush?route.length:COUNT)&&dist>-3.8&&dist<150;
      if(!g.visible)continue;
-     g.position.set((laneAt(course,i)-1)*dx,height+.37*menu,-dist);
+     g.position.set(((rush?route[i]:laneAt(course,i))-1)*dx,height+.37*menu,-dist);
      const passed=i<gateIndex;
-     g.userData.energy.color.set(passed?(hit?0x84ffc2:0xff5858):i===gateIndex?0x00efef:0x93caff);
-     g.userData.wash.visible=i===gateIndex;
+     const gold=canPulse&&i===gateIndex;
+     const {energy,wash,white}=g.userData;
+     energy.color.setHex(passed?(hit?0x84ffc2:0xff5858):gold?0xffb111:i===gateIndex?0x00efef:0x93caff);
+     white.color.setHex(gold?0xffcc38:0xeaf8ff);
+     wash.visible=i===gateIndex;
+     if(gold)wash.material.uniforms.tint.value.setRGB(1.,.54,.04);
+     else wash.material.uniforms.tint.value.setRGB(.06,.88,1.);
    }
    renderer.render(scene,camera);
  };

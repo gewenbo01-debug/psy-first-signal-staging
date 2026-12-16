@@ -1,3 +1,4 @@
+import { createArcade } from './arcade.js';
 import { createRelayUI } from './duo-ui.js';
 import { createWorld } from './sky.js';
 import { COURSES, COUNT, laneName, laneAt, tally, crossing, clamp, practiceContext } from './game.js';
@@ -10,13 +11,33 @@ const say = (id, msg) => { $(id).textContent = msg; };
 const click = (id, fn) => $(id).addEventListener('click', fn);
 const saveKey = 'sky-relay:last:stg:' + CONTRACT_ID;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const sections = {team:'team', menu:'welcome', run:'hud', paused:'pauseMenu', wallet:'wallet', result:'result', failed:'failed'};
+const platformViews = ['rushLobby','rushResult','badRush','studioPanel','gameShelf','hangarPanel','miniGame'];
+const sections = {...Object.fromEntries(platformViews.map(id=>[id,id])),team:'team', menu:'welcome', run:'hud', paused:'pauseMenu', wallet:'wallet', result:'result', failed:'failed'};
 let phase, draw, course = COURSES[0], pilot = null, session, replay, saved, pending = false;
 let hits = 0, lane = 1, position = 1, travel = 0, countdown = 0, last, hit = false, settleInfo;
 let audio, sound = false, needsCheck = false;
 const live = () => Boolean(replay?.context.cid);
-let leg;
-const count = () => leg ? leg.count : replay?.receipts.length || 0;
+let unavailable=false;
+let leg, racing=false, burst=0, flash=0;
+const arcade=createArcade({show,home:()=>menu(),tone,canBoost:()=>phase==='run' && racing && !countdown,
+  launch(){
+    session?.close();
+    pilot = replay = session = settleInfo = leg = null;
+    racing=true;
+    lane=position=1;
+    burst=flash=travel=hits=0;
+    hit=false;
+    countdown=2.09;
+    say('countdown','3');
+    say('hit','');
+    $('hit').className='';
+    show('run');
+    tone(480);
+    if(document.hidden)pause();
+  }
+});
+const rush=arcade.rush;
+const count = () => racing ? rush.count : leg ? leg.count : replay?.receipts.length || 0;
 const team = createRelayUI({
   course:() => course,
   selectCourse:code => { course = COURSES.find(item => item.code === code); },
@@ -33,7 +54,19 @@ const pad = n => String(n).padStart(2, '0');
 const lights = Array.from({length: COUNT}, () => $('lights').appendChild(document.createElement('span')));
 
 function show(next) {
+  if (unavailable && !['gameShelf','miniGame','failed'].includes(next)) next='failed';
   phase = next;
+  const inFlight=next==='run'||next==='paused';
+  if (!inFlight) racing=false;
+  const custom=platformViews.includes(next);
+  $('platformNav').hidden=!(next==='menu'||(custom&&next!=='miniGame'));
+  $('rushHUD').hidden=$('rushFoot').hidden=$('boostKey').hidden=!racing;
+  $('log').hidden=custom||racing||next==='team'||next==='failed';
+  document.body.dataset.view=next;
+  document.body.classList.toggle('racing',racing);
+  document.querySelectorAll('#platformNav button').forEach(button=>{
+    button.classList.toggle('current',({games:'gameShelf',studio:'studioPanel',hangar:'hangarPanel'})[button.id]===next);
+  });
   $('stage').dataset.phase = next;
   for (const [name, id] of Object.entries(sections)) $(id).hidden = name !== next;
   if (next === 'run') document.activeElement?.blur();
@@ -86,7 +119,13 @@ function indicators() {
   lights.forEach((el, i) => { el.className = i < count() ? (matches(i) ? 'hit' : 'miss') : ''; });
   say('logLabel', leg ? (leg.role ? 'Wing' : 'Captain') : settleInfo ? 'Settled' : live() ? 'Psy Staging' : count() ? 'Signed locally' : 'Local session');
 }
-function menu() {
+function menu(clearHash=true) {
+  if (clearHash && location.hash) {
+    try { history.replaceState(null,'',location.pathname+location.search) } catch {}
+  }
+  arcade.reset();
+  racing=false;
+  burst=flash=0;
   team.reset();
   leg = null;
   $('log').hidden = false;
@@ -106,6 +145,8 @@ function guide() {
   say('direction', laneName(laneAt(course.code, count())));
 }
 function start(context) {
+  racing=false;
+  burst=flash=0;
   if (!leg) {
     session.bind(context);
     replay = {context, publicKey:session.publicKey, routeKey:session.routeKey, receipts:[]};
@@ -188,6 +229,7 @@ function result(recovered = false) {
     catch { try { localStorage.removeItem(saveKey); } catch {} }
   }
   indicators();
+  $('goRush').hidden=live();
   say('finishLabel', course.name + (live() ? ' · Staging · Round ' + replay.context.round : ' · Practice'));
   say('finishTitle', hits === COUNT ? 'Perfect flight' : hits + ' of 8 rings');
   $('breakdown').replaceChildren(...replay.receipts.map((r,i) => {
@@ -276,8 +318,8 @@ function move(d) {
 }
 function pause() {
   if (phase !== 'run') return;
-  say('pauseMode', course.name + ' · ' + count() + ' / 8');
-  say('pauseHelp', leg ? 'Your partner needs this leg. Ending the run discards your key.' : live() ? 'The Staging deadline still applies. Ending now discards your signing key.' :
+  say('pauseMode', racing?'Rush · '+count()+' / 16':course.name + ' · ' + count() + ' / 8');
+  say('pauseHelp', racing ? 'Steer with arrows or tap either side. Press Space or tap Boost once when the ring turns gold.' : leg ? 'Your partner needs this leg. Ending the run discards your key.' : live() ? 'The Staging deadline still applies. Ending now discards your signing key.' :
     'Use the arrow keys or tap either side to switch lanes. Aim for the center of each ring.');
   show('paused');
 }
@@ -288,7 +330,7 @@ function resume() {
 }
 click('pauseBtn', pause);
 click('resume', resume);
-click('quit', menu);
+click('quit', () => racing ? rush.leave() : menu());
 click('left', () => move(-1));
 click('right', () => move(1));
 $('sea').addEventListener('pointerdown', e => {
@@ -302,6 +344,10 @@ document.addEventListener('keydown', e => {
   if ($('inspector').open || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
   if (e.target.matches?.('input, textarea, select') || e.target.isContentEditable) return;
   const code = e.code;
+  if(phase==='miniGame') return;
+  if(code==='Escape' && platformViews.includes(phase)) {menu();return}
+  if(racing && phase==='run' && code==='Space'){ e.preventDefault(); rush.boost(); return }
+  if(phase!=='run'&&phase!=='menu'&&phase!=='paused') return;
   const d = ['KeyA','ArrowLeft'].includes(code) ? -1 : ['KeyD','ArrowRight'].includes(code) ? 1 : 0;
   if (d) {
     if (phase === 'menu') choose(d);
@@ -341,7 +387,24 @@ click('log', () => {
 });
 click('exitLog', () => $('inspector').close());
 
+function announceHit(msg) {
+  say('hit',msg);
+  $('hit').className = '';
+  void $('hit').offsetWidth;
+  $('hit').className = 'flash';
+}
 function gate() {
+  if(racing){
+    const outcome=rush.gate(position);
+    hit=outcome.hit;
+    if(hit) burst=1;
+    if(outcome.charged) flash=1;
+    if(racing){
+      announceHit(outcome.msg);
+      tone(hit ? (outcome.charged?850:450)+outcome.combo*14 : 150,.14);
+    }
+    return;
+  }
   const i = count(), target = laneAt(course.code,i);
   const chosen = crossing(position,target);
   if (leg) {
@@ -353,7 +416,7 @@ function gate() {
     replay.receipts.push(record);
   }
   hit = target === chosen;
-  if (hit) hits++;
+  if (hit) { hits++; burst=1; }
   indicators();
   tone(hit ? 440 * (2**(hits/12)) : 155, .19);
   if (leg && count() === (leg.role+1)*4) {
@@ -368,18 +431,17 @@ function gate() {
     return;
   }
   guide();
-  say('hit',hit ? '+1' : 'Miss');
-  $('hit').className = '';
-  void $('hit').offsetWidth;
-  $('hit').className = 'flash';
+  announceHit(hit ? '+1' : 'Miss');
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (phase === 'failed' || document.hidden) return;
+  if (unavailable || phase === 'failed' || phase==='gameShelf' || document.hidden) return;
   if (phase !== 'run' && now-last < (reduced.matches ? 160 : 40)) return;
   const dt = clamp((now-last)/1000,0,.13);
   last = now;
   if (phase === 'run') {
+    flash=Math.max(0,flash-dt/.65);
+    burst=Math.max(0,burst-dt/.45);
     position += clamp(lane-position,-4*dt,4*dt);
     if (countdown > 0) {
       const old = Math.ceil(countdown/.7);
@@ -387,14 +449,18 @@ function frame(now) {
       const next = Math.ceil(countdown/.7);
       if (next !== old) { say('countdown',next || ''); tone(next ? 440 : 880); }
     } else {
-      travel += dt/course.beat;
+      travel += dt/(racing?rush.beat:course.beat);
       if (travel >= count()+1) {
         try { gate(); } catch (error) { return fail(error.message); }
       }
     }
   }
+  if (racing && phase==='run') rush.tick(travel,countdown>0);
   const active = phase === 'run' || phase === 'paused';
-  draw({dt:phase === 'paused' ? 0 : dt, travel, position:active ? position : 1,
+  const preview=['rushLobby','studioPanel','rushResult'].includes(phase);
+  draw({route:racing||preview?rush.lanes:null,ghostLane:racing?rush.ghostAt(travel):null,
+    combo:racing?rush.combo:0,skin:arcade.skin,burst:active?burst:0,boost:racing?flash:0,
+    dt:phase === 'paused' ? 0 : dt, travel, position:active ? position : 1,
     turn:active ? clamp(lane-position,-1,1) : 0, course:course.code, active, hit,
     gateIndex:active ? count() : 0, firstGate:active && leg?.role ? 4 : 0, speed:active && !countdown ? 1 : 0, reduced:reduced.matches});
 }
@@ -402,13 +468,34 @@ try {
   const record = JSON.parse(localStorage.getItem(saveKey));
   if (record?.context?.cid === CONTRACT_ID && verifyReplay(record)) saved = record;
 } catch {}
-menu();
+menu(false);
+window.addEventListener('pageshow',()=>arcade.refresh(phase));
+window.addEventListener('storage',event=>{
+  if(!event.key || event.key.startsWith('psy-arcade:') || event.key.startsWith('sky-relay:rush:')) arcade.refresh(phase);
+});
+window.addEventListener('hashchange',()=>{
+  if(unavailable){
+    if(!arcade.route(location.hash)) arcade.route('#games');
+    return;
+  }
+  if(phase!=='menu'&&!platformViews.includes(phase))return;
+  if(!arcade.route(location.hash)){menu(false);team.launch()}
+});
+// The catalog and DOM games remain available on devices without WebGL.
+function graphicsUnavailable() {
+  unavailable=true;
+  document.body.classList.add('noGraphics');
+  say('reason','Sky Relay needs WebGL 2. Enable graphics acceleration and reload, or choose a 2D game.');
+  if(!['gameShelf','miniGame'].includes(phase)) fail($('reason').textContent);
+}
 try {
   draw = createWorld($('sea'));
-  team.launch();
-  $('sea').addEventListener('webglcontextlost', () => fail('Graphics interrupted. Reload to restart the flight.'));
-  last = performance.now();
-  requestAnimationFrame(frame);
 } catch {
-  fail('This game needs WebGL 2. Enable graphics acceleration or open it in another browser.');
+  graphicsUnavailable();
+}
+if (!arcade.route(location.hash) && !unavailable) team.launch();
+if (!unavailable) {
+  $('sea').addEventListener('webglcontextlost', graphicsUnavailable);
+  last=performance.now();
+  requestAnimationFrame(frame);
 }

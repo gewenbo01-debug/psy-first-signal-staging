@@ -13,10 +13,10 @@ export const dist = join(root, 'dist');
 function sources() {
   const names = [
     'index.html', 'style.css', 'GAME_JAM.md', 'package.json', 'package-lock.json',
-    'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/sky-flight.jpg', 'src/poseidon.LICENSE.txt',
+    'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/sky-flight.jpg', 'assets/rush-flight.jpg', 'src/poseidon.LICENSE.txt',
     'duo-contract/main.psy.rs', 'duo-contract/test_contract.py', 'duo-contract/vectors.json',
     ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'duo-contract/build/' + name),
-    'tests/duo-browser.py', 'tests/duo-provider.py', 'contract/main.psy.rs', 'tests/contract.py', 'tests/browser.py', 'scripts/simulate.py', 'tools/deploy.html',
+    'tests/rush-browser.py', 'tests/duo-browser.py', 'tests/duo-provider.py', 'contract/main.psy.rs', 'tests/contract.py', 'tests/browser.py', 'scripts/simulate.py', 'tools/deploy.html',
     ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']
       .map(name => 'contract/build/' + name),
   ];
@@ -109,7 +109,7 @@ function guide(markdown) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Sky Relay developer guide · Psy Game Jam</title>
+<title>Build a game · Psy Arcade</title>
 <script defer src="verify-sample.js"></script>
 <link rel="icon" href="assets/psychonaut.png">
 <style>
@@ -186,7 +186,7 @@ article img{max-width:100%;height:auto}
   <aside><strong>On this page</strong><nav aria-label="Sections">${links}</nav></aside>
   <article>
     ${links ? '<details><summary>On this page</summary><nav aria-label="Sections">' + links + '</nav></details>' : ''}
-    <div class="tag">Psy Game Jam / Developer guide</div>
+    <div class="tag">Psy Arcade / Developer guide</div>
     ${article}
   </article>
 </main>

@@ -1,0 +1,64 @@
+// Personal progress only. None of this data is used by a wallet or a contract.
+export const colors = [
+  {id:'azure', name:'Azure', color:'#4687ff', requirement:'Original flight colors.'},
+  {id:'solar', name:'Solar', color:'#ff9045', requirement:'Earn bronze in Rush.'},
+  {id:'mint', name:'Mint', color:'#57f4cc', requirement:'Finish 3 different games in the library.'},
+  {id:'nova', name:'Nova', color:'#b090ff', requirement:'Earn gold in Rush.'}
+]
+const base = 'psy-arcade:'
+const clearedKey = id => base+'cleared:v1:'+id
+const bestKey = id => base+'best:v1:'+id
+export function createProfile(storage) {
+  const memory = new Map()
+  function read(key) {
+    if (memory.has(key)) return memory.get(key)
+    try { return (storage ?? globalThis.localStorage).getItem(key) } catch { return null }
+  }
+  function write(key, value) {
+    try {
+      (storage ?? globalThis.localStorage).setItem(key, String(value))
+      memory.delete(key)
+      return true
+    } catch {
+      memory.set(key,String(value))
+      return false
+    }
+  }
+  function best(game) {
+    const value = Number(read(bestKey(game.id)))
+    return Number.isSafeInteger(value) && value >= 0 && value <= game.max ? value : 0
+  }
+  function finish(game, points) {
+    if (!Number.isSafeInteger(points) || points < 0 || points > game.max) throw Error('Score outside this game’s range.')
+    const prior = best(game)
+    const score = Math.max(prior, points)
+    const persisted = write(bestKey(game.id),score)
+    const saved = write(clearedKey(game.id),'1') && persisted
+    return {best:score,record:points > prior,saved}
+  }
+  const cleared = id => read(clearedKey(id)) === '1'
+  const count = entries => entries.filter(g => cleared(g.id)).length
+  function award(medal) {
+    if (!medal) return true
+    const rank = ['Bronze','Silver','Gold'].indexOf(medal)+1
+    if (!rank) throw Error('Invalid medal.')
+    return write(base+'rush-medal:v1', Math.max(rank,medalRank()))
+  }
+  function medalRank() {
+    const value = Number(read(base+'rush-medal:v1'))
+    return [1,2,3].includes(value) ? value : 0
+  }
+  function available(id,entries) {
+    return id === 'azure' || (id === 'solar' && medalRank() >= 1) ||
+      (id === 'nova' && medalRank() === 3) || (id === 'mint' && count(entries) >= 3)
+  }
+  function current(entries) {
+    const chosen = read(base+'paint:v1')
+    return available(chosen, entries) ? chosen : 'azure'
+  }
+  function equip(id,entries) {
+    if (!available(id,entries)) throw Error('This paint is locked.')
+    return write(base+'paint:v1',id)
+  }
+  return {read,write,finish,best,cleared,count,award,available,current,equip}
+}

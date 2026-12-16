@@ -36,6 +36,8 @@ function win(note){
  say(note);
  panel.querySelectorAll('button').forEach(b=>b.disabled=true);
  $('finish').hidden=false;
+ // Permanent on-device clear for Psy Arcade. Weekly rescue progress resets separately.
+ try { localStorage.setItem('psy-arcade:cleared:v1:'+game[0], '1'); } catch {}
  recordRescueWin(game);
  showPlatformResult(game);
  if(advanceFocus)$('next').focus();

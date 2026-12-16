@@ -128,3 +128,26 @@ a.flight-invite:hover b,.nft-entry:hover {text-decoration:underline}
   .flight-invite b,.flight-invite a {margin:0;grid-column:2}
 }
 @media(max-width:420px){header span{display:none}}
+
+/* Keep the featured racer outside the ten-game weekly checklist. */
+.sky-link {display:flex;align-items:center;width:fit-content;min-height:44px;margin-top:.35rem;font-weight:550;text-underline-offset:.2em}
+.library-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px}
+.library-heading a {display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.2em}
+.sky-feature {display:grid;grid-template-columns:clamp(180px,25vw,305px) 1fr auto;align-items:center;gap:clamp(16px,3vw,36px);margin:0 0 22px;padding-right:clamp(16px,3vw,36px);color:var(--ink);background:#dcebff;text-decoration:none;border-top:2px solid var(--ink)}
+.sky-feature img {display:block;width:100%;height:100%;min-height:134px;max-height:165px;object-fit:cover;object-position:50% 80%}
+.sky-feature strong {display:block;letter-spacing:-.05em;font-size:clamp(24px,2.6vw,34px);line-height:1.15;margin-bottom:.35rem}
+.sky-feature b {background:var(--ink);color:white;padding:10px 16px;font-size:15px;line-height:24px;white-space:nowrap}
+.sky-feature:hover b,.sky-feature:focus-visible b {background:#23478a;text-decoration:underline;text-underline-offset:.22em}
+#filters:has(button:not(:first-child)[aria-pressed=true]) + .sky-feature {display:none}
+#finish .next-links {display:flex;flex-wrap:wrap;gap:0 20px;margin-top:6px}
+#finish .next-links a {display:inline-flex;align-items:center;min-height:44px;margin:0;text-underline-offset:.2em}
+@media(max-width:760px) {
+  .sky-feature {grid-template-columns:33% 1fr;gap:8px 16px;font-size:14px;line-height:1.4}
+  .sky-feature img {grid-row:1 / 3;max-height:none}
+  .sky-feature span {padding-top:14px}
+  .sky-feature b {justify-self:start;padding:10px 12px;margin-bottom:14px;font-size:14px}
+  .library-heading a,.sky-link {font-size:14px}
+}
+@media(max-width:480px) {
+  .spot-copy .sky-link {grid-column:1 / -1;margin:-6px 0 -8px}
+}

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f6faff">
-  <meta name="description" content="Pilot a skimmer through eight ocean rings. Play locally or use a temporary signing key and settle your flight on Psy Staging.">
-  <title>Sky Relay · Psy Game Jam</title>
+  <meta name="description" content="Build a track, challenge a ghost or fly a co-signed relay on Psy Staging. Play Sky Relay and the Psy Arcade collection.">
+  <title>Sky Relay · Psy Arcade</title>
   <link rel="icon" href="assets/psychonaut.png">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -22,9 +22,14 @@
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2-2-6-2.5-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-4-1.5-8-1-10 1Zm0 0v14"/></symbol>
   </svg>
   <header>
-    <div class="brand"><img src="assets/psy-wordmark.svg" alt="Psy"><span>Game Jam</span></div>
+    <div class="brand"><img src="assets/psy-wordmark.svg" alt="Psy"><span>Arcade</span></div>
+    <nav id="platformNav" aria-label="Psy Arcade">
+      <button id="games" data-library>Games</button>
+      <button id="studio">Studio</button>
+      <button id="hangar" data-hangar>Hangar</button>
+    </nav>
     <nav>
-      <a id="guide" href="guide.html" target="_blank" rel="noopener"><svg><use href="#book"/></svg>Developer guide<svg><use href="#ext"/></svg></a>
+      <a aria-label="Developer guide" id="guide" href="guide.html" target="_blank" rel="noopener"><svg><use href="#book"/></svg><span>Developer guide</span><svg><use href="#ext"/></svg></a>
       <button id="audio" class="icon" aria-label="Enable sound" aria-pressed="false"><svg><use href="#silent"/></svg></button>
       <button id="fullscreen" class="icon" aria-label="Toggle full screen"><svg><use href="#expand"/></svg></button>
     </nav>
@@ -33,20 +38,79 @@
     <canvas id="sea" aria-label="Three-lane ocean race course. Pass through the glowing rings."></canvas>
     <div class="veil"></div>
     <section id="welcome" class="overlay">
+      <div id="dailyTag"><svg><use href="#bolt"/></svg><span id="dailyGoal">16 rings · 4 speeds</span></div>
+      <h1>Sky Relay</h1>
+      <p>Hit Boost when the rings turn gold. Set a score and challenge a friend to beat your ghost.</p>
+      <div class="actions">
+        <button id="rush" class="primary turbo" data-rush>Daily Rush <svg><use href="#arrow"/></svg></button>
+        <button id="duo" class="outline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.3"/><path d="M2 20v-1a6 6 0 0112 0v1M15 5a3.3 3.3 0 010 6.5M17 14a5.5 5.5 0 015 5v1"/></svg>Two pilots</button>
+      </div>
+      <div class="classicLabel">Classic · 8 rings</div>
       <div class="route">
         <button id="prev" class="icon" aria-label="Previous course"><svg class="flip"><use href="#chevron"/></svg></button>
         <span id="routeName">01 / Azure Bay</span>
         <button id="next" class="icon" aria-label="Next course"><svg><use href="#chevron"/></svg></button>
+        <button id="fly">Fly now <svg><use href="#arrow"/></svg></button>
       </div>
-      <h1>Sky Relay</h1>
-      <p>Race through eight rings solo or pass the flight to a friend halfway through.</p>
-      <div class="actions">
-        <button id="fly" class="primary">Fly now <svg><use href="#arrow"/></svg></button>
-        <button id="duo" class="outline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.3"/><path d="M2 20v-1a6 6 0 0112 0v1M15 5a3.3 3.3 0 010 6.5M17 14a5.5 5.5 0 015 5v1"/></svg>Two pilots</button>
-      </div>
-      <div id="startHint">No wallet needed <span>·</span> <button id="online">Fly on Psy Staging <svg><use href="#arrow"/></svg></button></div>
+      <div id="startHint">Free play <span>·</span> <button id="online">Fly on Psy Staging <svg><use href="#arrow"/></svg></button></div>
       <button class="text" id="recover" hidden>Review saved run</button>
     </section>
+    <section id="rushLobby" class="card arcadeCard" hidden aria-labelledby="rushTitle">
+      <div class="bar"><small id="rushDate"></small><button class="icon close" data-home aria-label="Close Rush">×</button></div>
+      <h2 id="rushTitle">Daily Rush</h2>
+      <p>Steer through 16 rings. They get faster every four. Tap <b>Boost</b> or press Space when the ring turns gold.</p>
+      <div class="timingHint"><div class="meter"><i></i></div><span>Gold +100</span></div>
+      <p class="quiet">Skip a risky boost to keep your streak. A mistimed boost earns only 50 on a hit and breaks the streak.</p>
+      <div id="routeView" class="flightPath"></div>
+      <p id="ghostInfo" class="notice"></p>
+      <div class="actions"><button id="rushStart" class="primary turbo">Start Rush <svg><use href="#arrow"/></svg></button><button class="outline" id="rushEdit">Remix track</button></div>
+      <button class="text" id="trainBoost">Practice timing in Pulse Lab</button>
+    </section>
+    <section id="badRush" class="card arcadeCard" hidden>
+      <div class="bar"><small>Challenge link</small><button class="icon close" data-home aria-label="Close message">×</button></div>
+      <h2>Incomplete flight</h2><p>This link could not be verified. Ask for the full link or try today’s track.</p>
+      <button class="primary" data-rush>Daily Rush</button>
+    </section>
+    <section id="rushResult" class="card arcadeCard" hidden aria-labelledby="rushEnd">
+      <div class="bar"><small id="rushRank"></small><button class="icon close" data-home aria-label="Close results">×</button></div>
+      <h2 id="rushEnd"><span id="rushPoints">0</span> <em>pts</em></h2>
+      <p id="rushStats"></p>
+      <div id="rushSplits"></div>
+      <p id="gap" class="notice"></p><p id="rushTip" class="quiet"></p>
+      <div class="actions"><button class="primary turbo" id="rematch">Race again</button><button class="outline" id="challenge">Challenge a friend</button></div>
+      <div id="rushShare" hidden><label for="rushURL">Race your ghost</label><input id="rushURL" readonly><span id="rushCopied" role="status"></span></div>
+      <div class="actions plain"><button id="remixTrack">Remix track</button><button data-hangar>Hangar</button><button data-library>All games</button></div>
+    </section>
+    <section id="studioPanel" class="card arcadeCard" hidden aria-labelledby="studioTitle">
+      <div class="bar"><small>Sky Relay / Creator</small><button class="icon close" data-home aria-label="Leave Studio">×</button></div>
+      <h2 id="studioTitle">Track Studio</h2>
+      <p>Tap a ring to switch lanes. The last four rings fly by fastest.</p>
+      <div id="studioGrid" class="flightPath"></div>
+      <div class="actions plain"><button id="shuffle">Shuffle</button><button id="undo">Undo</button><button id="loadTrack">Load saved</button><button id="saveTrack">Save track</button></div>
+      <p id="studioNote" class="notice" role="status"></p>
+      <div class="actions"><button id="testTrack" class="primary turbo">Test flight <svg><use href="#arrow"/></svg></button><button id="copyTrack" class="outline">Copy track link</button></div>
+      <div id="trackShare" hidden><label for="trackURL">Your 16-ring track</label><input id="trackURL" readonly><span id="trackCopied" role="status"></span></div>
+      <a class="text" href="guide.html" target="_blank" rel="noopener">Build a game from source <svg><use href="#ext"/></svg></a>
+    </section>
+    <section id="hangarPanel" class="card arcadeCard" aria-labelledby="hangarTitle" hidden>
+      <div class="bar"><small id="paintMeta"></small><button class="icon close" data-home aria-label="Close hangar">×</button></div>
+      <h2 id="hangarTitle">Hangar</h2>
+      <div id="paints"></div><p id="paintStatus" class="notice" role="status"></p>
+      <div class="actions"><button class="primary" data-rush>Daily Rush</button><button class="outline" data-library>All games</button></div>
+    </section>
+    <section id="gameShelf" aria-labelledby="shelfTitle" hidden>
+      <div id="shelfBody">
+        <div class="bar"><div><small>Psy Arcade / Game library</small><h2 id="shelfTitle">All games</h2></div><button class="icon close" data-home aria-label="Back to Sky Relay">×</button></div>
+        <div class="shelfLead">
+          <button data-rush class="spot race"><strong>Sky Relay</strong><span id="shelfRace">Race today’s course →</span></button>
+          <button data-hangar class="spot gear"><strong>Mint paint</strong><span id="shelfMint"></span></button>
+        </div>
+        <div id="browse"><div id="categories" aria-label="Filter games"></div><span id="totalGames"></span></div>
+        <div id="catalog"></div>
+        <div class="moreLinks"><a id="firstFlight">First Flight · Astronaut training ↗</a><a id="weekly">Weekly rescue ↗</a><a href="guide.html#add-a-game">Add a game ↗</a></div>
+      </div>
+    </section>
+    <section id="miniGame" class="card arcadeCard" aria-label="Arcade game" hidden></section>
     <section id="team" class="card" hidden aria-labelledby="duoTitle">
       <div class="team-header"><small id="duoLabel">Two pilots</small>
         <button class="icon" id="duoExit" aria-label="Leave relay">×</button>
@@ -104,6 +168,10 @@
       </div>
       <div id="countdown" role="status"></div>
       <div id="hit" aria-live="polite"></div>
+      <div id="rushHUD" hidden>
+        <div id="combo"></div><div id="delta"></div>
+        <button id="boost" aria-label="Boost" data-window="wait"><span><svg><use href="#bolt"/></svg><b id="boostLabel">Boost</b></span><span class="meter"><i></i></span></button>
+      </div>
       <div id="steer"><button id="left" aria-label="Move left"><svg class="flip"><use href="#arrow"/></svg></button><button id="right" aria-label="Move right"><svg><use href="#arrow"/></svg></button></div>
     </section>
     <section id="pauseMenu" class="card" hidden>
@@ -132,16 +200,18 @@
         <button id="again" class="outline">Fly again</button>
       </div>
       <div class="actions links">
+        <button class="text" id="goRush" data-rush>Daily Rush</button>
         <button id="download" class="text">Export replay</button>
         <button id="home" class="text">Change course</button>
       </div>
     </section>
-    <section id="failed" class="card" hidden><h2>Flight interrupted</h2><p id="reason" role="alert"></p><button class="primary" id="retry">Reload</button></section>
+    <section id="failed" class="card" hidden><h2>Flight interrupted</h2><p id="reason" role="alert"></p><div class="actions"><button class="primary" id="retry">Reload</button><button class="outline" data-library>All games</button></div></section>
     <noscript>Enable JavaScript to fly.</noscript>
   </main>
   <footer>
-    <div class="instructions"><kbd>←</kbd><kbd>→</kbd><span>Steer</span><kbd>P</kbd><span>Pause</span></div>
+    <div class="instructions"><kbd>←</kbd><kbd>→</kbd><span>Steer</span><kbd>P</kbd><span>Pause</span><span id="boostKey" hidden><kbd>Space</kbd> Boost</span></div>
     <div class="mobileHint">Tap sides to steer</div>
+    <div id="rushFoot" hidden><span id="rushBar"></span><span id="rushStep"></span></div>
     <button id="log" aria-label="Open flight log"><i></i><span id="logLabel">Local session</span><span id="lights" aria-hidden="true"></span><svg><use href="#chevron"/></svg></button>
   </footer>
   <dialog id="inspector" aria-labelledby="logTitle">

@@ -5,12 +5,16 @@ import wordmark from '../assets/psy-wordmark.svg'
 // normals along the hull and a crisp seam where it meets its neighbour.
 function meshBuilder() {
   const positions = [], colors = [], indices = []
+  const paint = [[], [], []]
   const tint = new THREE.Color()
   function vertex(point, color) {
     const i = positions.length / 3
     positions.push(...point)
     tint.set(color)
     colors.push(tint.r, tint.g, tint.b)
+    if (color === blue) paint[0].push(i)
+    if (color === indigo) paint[1].push(i)
+    if (color === orange) paint[2].push(i)
     return i
   }
   function strip(rows, color, reverse = false) {
@@ -45,7 +49,23 @@ function meshBuilder() {
     group.add(mesh)
     return mesh
   }
-  return { strip, cap, finish }
+  // Only the variable lacquer is repainted. Glass, metal, lights and the
+  // white vector on the deck stay identical across every flight.
+  function paintHull(mesh) {
+    const colors = mesh.geometry.getAttribute('color')
+    let last = 'azure'
+    return skin => {
+      if (skin === last) return
+      last = skin
+      const palette = finishes.get(skin) ?? finishes.get('azure')
+      paint.forEach((indices, part) => {
+        tint.setHex(palette[part])
+        for (const i of indices) colors.setXYZ(i, tint.r, tint.g, tint.b)
+      })
+      colors.needsUpdate = true
+    }
+  }
+  return { strip, cap, finish, paintHull }
 }
 
 // Stations run from the nose to the tail. A profile is a clockwise loop as
@@ -72,6 +92,10 @@ const white = 0xe0e8f5, ice = 0xbacff0, silver = 0x91a9cc
 const blue = 0x124cf2, indigo = 0x0d2897, orange = 0xff6115
 const steel = 0x455978, graphite = 0x1d2a46, black = 0x080f24
 const cyan = 0x1eeaff, hot = 0xe1ffff
+const finishes = new Map([
+  ['azure', [blue, indigo, orange]], ['solar', [0xfa530c, 0x852118, 0xffdf56]],
+  ['mint', [0x00ae8e, 0x005861, 0x8fffda]], ['nova', [0x8437ff, 0x410f97, 0xff7fad]]
+])
 
 function fuselage(hull, lights) {
   loft(hull, [
@@ -312,11 +336,12 @@ function exhaust(group) {
   jets.name = 'Ion exhaust'
   jets.position.z = 2.058
   group.add(jets)
-  return (seconds, speed01) => {
+  return (seconds, speed01, boost = 0) => {
     const throttle = THREE.MathUtils.clamp(speed01, 0, 1)
     const pulse = Math.sin(seconds * 29) * .053 + Math.sin(seconds * 47) * .026
-    jets.scale.z = (.138 + throttle * 1.37) * (1 + pulse)
-    jets.material.opacity = .637 + throttle * .34 + pulse
+    jets.scale.z = (.138 + throttle * 1.37 + boost * 1.6) * (1 + pulse)
+    jets.material.opacity = Math.min(1, .637 + throttle * .34 + pulse + boost * .21)
+    jets.material.color.setRGB(1 + boost * 24, 1 + boost * .5, 1)
   }
 }
 
@@ -328,13 +353,14 @@ export function makeCraft() {
   cockpit(group, hull)
   group.add(deckMark())
   for (const side of [-1, 1]) nacelle(hull, lights, side)
-  hull.finish(group, 'Ceramic fairings', new THREE.MeshPhongMaterial({
+  const shell = hull.finish(group, 'Ceramic fairings', new THREE.MeshPhongMaterial({
     vertexColors: true, specular: 0x243655, shininess: 38
   }))
   lights.finish(group, 'Running lights', new THREE.MeshBasicMaterial({
     vertexColors: true, toneMapped: false
   }))
   group.userData.update = exhaust(group)
+  group.userData.setSkin = hull.paintHull(shell)
   group.userData.update(0, 0)
   return group
 }
