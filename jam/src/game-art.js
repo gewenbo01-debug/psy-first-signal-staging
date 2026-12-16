@@ -1,5 +1,6 @@
 // Small illustrations of the interaction in each cabinet. All geometry is local.
 const art = {
+  creator: ['#0c235a','#2062b4','<ellipse cx="40" cy="58" rx="30" ry="9" stroke="#7ff4ed" stroke-width="3" stroke-dasharray="16 6"/><path fill="#ffdf81" d="m18 29 22-12 22 12-22 12z"/><path fill="#ff865a" d="M18 29v21l22 12V41z"/><path fill="#ffb557" d="M62 29v21L40 62V41z"/><path d="m30 23 21 12v7M18 14v9m-5-5h10m39-5v7m-4-4h8" stroke="white" stroke-width="3.5"/>'],
   'moon-mirror': ['#141359','#8f60e2','<path d="M10 58h25l-4 6H15zM45 58h25l-4 6H50z" fill="#9cfff5"/><path d="M21 45l6 6 5-7m-5 6V35m30 11-6 5-5-7m5 6V35" stroke="#ced9ff" stroke-width="3"/><circle cx="40" cy="24" r="15" fill="#ffdc79"/><g fill="#412876"><circle cx="34" cy="23" r="2.4"/><circle cx="46" cy="23" r="2.4"/></g><path d="M37 28q3 5 6 0" stroke="#412876" stroke-width="2"/><path d="M14 14v8m-4-4h8m46 5v8m-4-4h8" stroke="#fff2af" stroke-width="2.5"/>'],
   pulse: ['#3b236f','#8345de', '<path d="M17 44h12l5-9 5 18 7-28 6 19h12" stroke="#ffdb70" stroke-width="4"/><circle cx="40" cy="40" r="28" stroke="#80ffe5" stroke-width="3" stroke-dasharray="96 15"/><circle cx="62" cy="22" r="5" fill="white"/>'],
   dock: ['#0e459d','#1c9cef','<circle cx="40" cy="40" r="22" stroke="#c9f7ff" stroke-width="8" stroke-dasharray="36 10" transform="rotate(-17 40 40)"/><circle cx="40" cy="40" r="13" stroke="#72ffdb" stroke-width="3"/><path d="M40 9v13M9 40h13m36 0h13M40 58v13" stroke="#ffbb64" stroke-width="4"/><circle cx="40" cy="40" r="5" fill="white"/>'],
@@ -16,7 +17,7 @@ const art = {
 }
 
 export function icon(name) {
-  const [night,day,drawing]=Object.hasOwn(art,name)?art[name]:art.pulse
+  const [night,day,drawing]=Object.hasOwn(art,name)?art[name]:art.creator
   const id='ink-'+name
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')

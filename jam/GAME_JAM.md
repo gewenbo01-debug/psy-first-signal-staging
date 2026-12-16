@@ -1,20 +1,41 @@
 # Build a game on Psy
 
-Start with a flight, remix its track, then publish a game of your own. Psy Arcade includes a playable starter, a local game catalog and three examples of how to settle a game on Psy Staging. The flight never pauses for a block.
+[Play Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#tango-tow), then make your own game with [BUILD.md](./BUILD.md) and the [full source kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip). You design the choices, scoring and art. Psy Arcade runs each turn locally and can settle the final result on Psy Staging.
 
-[Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Download the starter](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) · [Build with an agent](#build-with-an-agent) · [Moon Mirror settlement](#moon-mirror-on-staging) · [Add your game](#add-a-game) · [Run it locally](#run-the-starter) · [Verify a settled flight](#verify-the-co-signed-flight)
+[Build with an agent](#build-with-an-agent) · [Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Run the starter](#run-the-starter) · [Add a built-in game](#add-a-game) · [Moon Mirror settlement](#moon-mirror-on-staging) · [Verify a settled flight](#verify-the-co-signed-flight)
 
 [![A Sky Relay ghost race at sunset. The gold ring marks the boost window.](./assets/rush-flight.jpg)](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/)
 
 ## Build with an agent
 
-Give a coding agent the [standalone task brief](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/AGENTS.md) and the [agent starter](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/agent-starter.zip). The brief includes a default game, rules, score fixtures, acceptance tests and handoff requirements. The smaller starter leaves out the finished example. The full starter includes it.
+Describe one decision and what makes it hard. Try “Guide a firefly home in eight turns. Spend light to reveal a shortcut or save it for the last crossing.” Leave the idea blank for an original game. Copy the prompt into a coding agent with terminal and browser access. Copying alone sends nothing to the network.
 
-> Read https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/AGENTS.md and build the default game in a fresh directory using https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/agent-starter.zip. Play it on desktop and mobile, test the scoring and cleanup, then deliver a local URL, screenshots and the source ZIP. Keep it local and wallet-free.
+**Start locally.** The agent uses [BUILD.md](./BUILD.md) from the [full kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) to create two files. `game.json` defines the rules and a winning route. `scene.html` draws the world and shows the impact of each move. The agent checks wins, losses, replay and exit on desktop and mobile, then returns your playable link, source and test results. No wallet is needed.
 
-Try the reference build in [Moon Mirror](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror). Choose the shown bay on Direct and the opposite bay on Mirror. Catch nine moons in 24 seconds. A perfect run is worth 1,500 points. Compare the [game module](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/src/game-moon-mirror.js) and [scoring tests](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/tests/moon-mirror.test.js) after finishing your own version.
+**Publish when ready.** Select the Staging checkbox before copying to authorize one contract deployment, one first-round test settlement and a public listing for this game. The agent needs a funded Psy Staging test user configured as `PSY_ARCADE_UID`, its signer and a configured publisher. Test fees apply. Keep credentials out of the game idea. Ask for the public play link, contract ID, transaction hashes and verified score.
 
-To use your own idea, replace “default game” with the choice, goal and theme. A coding agent needs filesystem and terminal access for the build and a browser for interaction checks. For an offline agent, supply the extracted kit and a populated npm cache. Wallet signatures, chain deployment and publication require separate authorization.
+Running it yourself? Follow the setup in [BUILD.md](./BUILD.md). From the kit root, replace `PATH` with the folder containing both game files. The first command tests the game. The second serves it at a local address until you press Ctrl+C.
+
+```sh
+python3 -B scripts/arcade.py check PATH
+python3 -B scripts/arcade.py preview PATH
+```
+
+For an authorized public release, use the same folder.
+
+```sh
+python3 -B scripts/arcade.py ship PATH --send --publish
+```
+
+### Check a live example
+
+[Play Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#tango-tow) or find it in [All games](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#games). Bring two crates to the glowing docks in nine pushes. After a round, choose **Verify first round** to read the launch result without a wallet. Use **Settle on Psy Staging** only to record your own choices and score for a test fee.
+
+The launch agent played the same winning route in desktop and touch Chrome. [Contract 1582](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/5f7e086f58317c10935f62c86f61350dc5cc2f2eefa1c994e8a611dd9e445c27) deployed at checkpoint 415384. The first settlement for test user 994800 changed eight empty slots to round 1, packed moves 190363, final state 19, 200 points, best 200, one win, execution checkpoint 415387 and a win flag of 1. Inclusion was at 415399.
+
+[Download the released rules, scene and receipt](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/games/tango-tow.json). Save as `release.json` outside the SDK. Run `python3 -B scripts/arcade.py verify /path/to/release.json` from the full kit to rebuild and compare the code, deployment and historical state. The native client reported the settlement hash. The public index returned 404 for that user call. The verifier checks the actual state change at checkpoints 415398 and 415399.
+
+For a hand-written timing game, [Moon Mirror](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror) has its own [integration exercise](./AGENTS.md) and fixed score contract. Its separate deployment walkthrough follows.
 
 ## Moon Mirror on Staging
 

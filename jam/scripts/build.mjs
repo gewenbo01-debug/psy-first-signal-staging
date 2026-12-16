@@ -12,8 +12,9 @@ export const dist = join(root, 'dist');
 // trees, ad hoc receipts and previous builds must stay outside the download.
 function sources() {
   const names = [
-    'index.html', 'style.css', 'playtest.html', 'playtest.css', 'GAME_JAM.md', 'AGENTS.md', 'package.json', 'package-lock.json',
+    'index.html', 'style.css', 'playtest.html', 'playtest.css', 'GAME_JAM.md', 'AGENTS.md', 'BUILD.md', 'package.json', 'package-lock.json',
     'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/sky-flight.jpg', 'assets/rush-flight.jpg', 'src/poseidon.LICENSE.txt',
+    ...['tango-tow','duskseed'].flatMap(id=>['game.json','scene.html'].map(name=>'examples/'+id+'/'+name)),
     'moon-contract/main.psy.rs',
     ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'moon-contract/build/' + name),
     'duo-contract/main.psy.rs', 'duo-contract/test_contract.py', 'duo-contract/vectors.json',
@@ -22,7 +23,8 @@ function sources() {
     ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']
       .map(name => 'contract/build/' + name),
   ];
-  for (const name of ['moon-contract/test_contract.py', 'scripts/moon-staging.py', 'tests/moon-cli.py', 'receipts/moon-proof.json', 'contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json', 'receipts/duo.json', 'receipts/duo-proof.json', 'receipts/solo-staging.json', 'receipts/solo-proof.json']) {
+  for (const name of ['scripts/arcade.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
+    'tests/arcade.py','tests/rules_contract.py','tests/stage_game.py','tests/publish_game.py','moon-contract/test_contract.py', 'scripts/moon-staging.py', 'tests/moon-cli.py', 'receipts/moon-proof.json', 'contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json', 'receipts/duo.json', 'receipts/duo-proof.json', 'receipts/solo-staging.json', 'receipts/solo-proof.json']) {
     if (existsSync(join(root, name))) names.push(name);
   }
   for (const [dir, suffix] of [['src', '.js'], ['tests', '.test.js'], ['scripts', '.mjs']]) {
@@ -100,8 +102,9 @@ function guide(markdown) {
     '<h2 id="build-with-an-agent">Build with an agent</h2>',
     heading => heading + `<div class="agentKit">
       <label for="agent-idea">Your game idea <span>· optional</span></label>
-      <textarea id="agent-idea" rows="2" maxlength="1000" placeholder="Leave blank for Moon Mirror, or describe a game in one sentence."></textarea>
-      <div class="audit"><button type="button" class="zip" id="agent-copy">Copy agent prompt</button><a href="AGENTS.md" download>Download brief</a></div>
+      <textarea id="agent-idea" rows="2" maxlength="1000" placeholder="Describe your game in one sentence."></textarea>
+      <label class="ship"><input type="checkbox" id="agent-ship"> Authorize one Psy Staging deployment, one settlement and a public Arcade listing. Test fees apply.</label>
+      <div class="audit"><button type="button" class="zip" id="agent-copy">Copy agent prompt</button><a href="BUILD.md" download>Download BUILD.md</a></div>
       <p id="agent-status" role="status"></p>
       <textarea id="agent-prompt" aria-label="Agent task" readonly hidden rows="7"></textarea>
     </div>`
@@ -149,7 +152,7 @@ a:hover{text-decoration-thickness:2px}
 .audit button{font:600 16px Space,sans-serif;cursor:pointer;border:0}
 .audit p{margin:0;flex:1 1 220px;font-size:14px}
 .agentKit{padding:20px;background:#edf4ff;border-radius:15px;border:1px solid #d4e3ff}
-.agentKit label{font-weight:700}.agentKit span{font-weight:400}
+.agentKit label{font-weight:700}.agentKit .ship{display:flex;align-items:flex-start;gap:9px;margin:16px 0;font-size:15px;font-weight:500;line-height:1.4}.ship input{flex:none;width:18px;height:18px;margin:2px 0}.agentKit span{font-weight:400}
 .agentKit textarea{border:1px solid #b7cff5;display:block;width:100%;resize:vertical;padding:12px;border-radius:9px;margin-top:10px;font:500 16px/1.5 Space,sans-serif;color:#133678}
 .agentKit textarea[hidden]{display:none}.agentKit .audit{margin:14px 0 0}
 .agentKit p:empty{display:none}.agentKit p{margin-bottom:0;color:#21488d}
@@ -218,8 +221,21 @@ article img{max-width:100%;height:auto}
 const project = sources();
 const site = new Map();
 for (const [name, contents] of project) {
-  if (!name.startsWith('package')) site.set(name, contents);
+  // Scene examples belong only in the download. Never serve a raw scene on the host origin.
+  if (!name.startsWith('package') && !name.startsWith('examples/')) site.set(name, contents);
 }
+// Listings have their own publishing lifecycle and never go in the source archives.
+const registryFile=join(root,'games/index.json');
+if (existsSync(registryFile)) {
+  const rows=readFileSync(registryFile);
+  for (const {id} of JSON.parse(rows)) {
+    if (!/^[a-z][a-z0-9-]{2,29}$/.test(id) || id==='index') throw Error('Invalid game id');
+    const name='games/'+id+'.json',file=join(root,name);
+    if (realpathSync(file)!==file) throw Error('Invalid game path');
+    site.set(name,readFileSync(file));
+  }
+  site.set('games/index.json', rows);
+} else site.set('games/index.json',Buffer.from('[]\n'));
 const fonts = [
   ['archivo', '@fontsource-variable/archivo', 'archivo-latin-standard-italic'],
   ['space', '@fontsource-variable/space-grotesk', 'space-grotesk-latin-wght-normal'],

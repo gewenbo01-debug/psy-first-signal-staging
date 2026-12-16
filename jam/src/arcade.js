@@ -1,5 +1,6 @@
 import { icon } from './game-art.js'
-import { catalog, games } from './library.js'
+import { creatorId, loadCreatorGames } from './creator-catalog.js'
+import { catalog as builtins, games as builtinGames } from './library.js'
 import { colors, createProfile } from './profile.js'
 import { createRush } from './rush-ui.js'
 
@@ -10,6 +11,7 @@ const rootURL = () => location.pathname.includes('/jam/') ?
   new URL('../',location.href) : new URL('https://gewenbo01-debug.github.io/psy-first-signal-staging/')
 
 export function createArcade({show,home,launch,tone,canBoost}) {
+  const catalog=[...builtins], games=[...builtinGames]
   const profile = createProfile()
   let cleanup, filter = 'All', skin = profile.current(catalog)
   const base = rootURL()
@@ -90,11 +92,22 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     screen('gameShelf','#games')
     drawList()
   }
-  $('categories').replaceChildren(...['All',...new Set(catalog.map(g=>g.genre)),'Finished'].map(category=>{
-    const filterBtn=text('button',category)
-    filterBtn.onclick=()=>{ filter=category; drawList() }
-    return filterBtn
-  }))
+  function categories() {
+    $('categories').replaceChildren(...['All',...new Set(catalog.map(g=>g.genre)),'Finished'].map(category=>{
+      const filterBtn=text('button',category)
+      filterBtn.onclick=()=>{ filter=category; drawList() }
+      return filterBtn
+    }))
+  }
+  categories()
+  const ready=loadCreatorGames(builtins).then(items=>{
+    if(!items.length)return
+    catalog.unshift(...items)
+    games.push(...items)
+    categories()
+    if(document.body.dataset.view==='gameShelf')drawList()
+    if(document.body.dataset.view==='hangarPanel')hangar()
+  }).catch(()=>{ $('catalogStatus').hidden=false })
   document.querySelector('.gear').append(icon('mint'))
   $('firstFlight').href=base.href
   $('weekly').href=new URL('arcade/?view=weekly',base).href
@@ -112,7 +125,16 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     else {
       const game = games.find(g=>'#'+g.id===hash)
       if (game) launchGame(game)
-      else return false
+      else if(creatorId(hash.slice(1))&&!builtins.some(g=>'#'+g.id===hash)){
+        screen('miniGame',hash)
+        $('miniGame').textContent='Loading game…'
+        ready.then(()=>{
+          if(location.hash!==hash||document.body.dataset.view!=='miniGame')return
+          const loaded=games.find(g=>'#'+g.id===hash)
+          if(loaded)launchGame(loaded)
+          else library()
+        })
+      }else return false
     }
     return true
   }

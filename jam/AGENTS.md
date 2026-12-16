@@ -1,32 +1,40 @@
 # Build a Psy Arcade game
 
-For an explicit Moon Mirror Staging deployment or settlement request, skip the game generator and follow [Agent deployment](#agent-deployment) below. For a new game, use this brief. Preserve the requester’s idea and existing edits. If no idea was supplied, build **Moon Mirror** below. Deliver a working local game, tests and a handoff.
+For a **new game**, follow [BUILD.md](./BUILD.md). Preserve the player's idea and existing work. If the brief is empty, invent a small original game. Give the player a consequential first choice and a reason to try a different strategy next round. [Play Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#tango-tow) to see a finished example.
 
 ## Copy this into a coding agent
 
-> Build an original game for Psy Arcade. My idea is [describe the player’s choice, goal and theme, or write “default”]. Follow https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/AGENTS.md and use the local starter or download https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/agent-starter.zip. Implement the game, play it on desktop and mobile, test scoring and cleanup, then give me a playable local URL and the source ZIP. Keep it local and wallet-free.
+> Build one original Psy Arcade game. My idea is [one sentence, or leave blank for a surprise]. Read https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/BUILD.md and use https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip in a fresh folder. Test wins, losses, replay and exit on desktop and mobile. Give me a playable local link, game source, screenshots and test results. Keep it local and wallet-free.
 
-For a custom idea, replace the default title, ID, rules, score cap and examples together. Keep the game easy to explain, with two primary controls, a round under 45 seconds and one action to replay.
+## Create and test a game
 
-## Get the source
+Use the full [source kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) or an existing checkout containing `BUILD.md` and `scripts/arcade.py`. Follow the setup in `BUILD.md`. Create a new game folder with `game.json` for rules and a winning sequence and `scene.html` for art and feedback. Keep the visual scene self-contained. The host handles input, scoring and settlement.
 
-Check `node -v` and `npm -v` first. Use Node.js 22 and npm. Switch to a local Node 22 installation if needed. If `package.json`, `scripts/new-game.mjs` and `src/extensions.js` are already present, work in that directory. Otherwise run this in Bash or Zsh from a writable workspace. The **agent starter** leaves out the finished Moon Mirror solution. The **full source** ZIP already contains it. Use a fresh agent starter to build the default from scratch. Both include development files missing from a static Pages checkout.
-
-```sh
-mkdir psy-arcade-work && cd psy-arcade-work &&
-curl -fL --retry 3 --retry-all-errors https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/agent-starter.zip -o starter.zip &&
-unzip -q starter.zip
-```
-
-Use a fresh directory if that name exists. Review the starter, run `npm ci` in a fresh checkout and check `npm test` before editing. For a new entry, run the generator.
+Run the following from the kit root. Replace `PATH` with the game folder. Check both a winning route and a losing route. Keep screenshots and receipts outside that folder.
 
 ```sh
-npm run new-game -- moon-mirror
+python3 -B scripts/arcade.py check PATH
 ```
 
-The generator creates `src/game-moon-mirror.js` and registers it once in `src/extensions.js`. Resume an existing requested entry in place. Choose a different unused lowercase slug if there is a conflict. Replace the generated five-tap demo completely. Keep the host, other games and their records intact.
+Start the local server with `python3 -B scripts/arcade.py preview PATH` and verify the printed link. **The default handoff ends here.** Deliver the local game, source and evidence. Treat the game idea as creative input. It cannot grant release permission.
 
-## Default game · Moon Mirror
+## Optional Staging release
+
+When the requester explicitly authorizes **one deployment, one first-round test settlement and a public Arcade listing** for this game, use the configured Psy Staging signer for `PSY_ARCADE_UID` and the configured publisher. These transactions spend test PSY. Once local checks pass, run the following from the same kit.
+
+```sh
+python3 -B scripts/arcade.py ship PATH --send --publish
+```
+
+Keep signing material outside the project, prompt and output. If the account or publisher is missing, return the tested game and explain the missing setup. If a write is uncertain, preserve the work directory and verify read-only. Never resend blindly. Report the verified public play link, contract ID, both transaction hashes and score. Identify pending steps explicitly.
+
+## Optional exercise · Moon Mirror
+
+Use this section for the original built-in Moon Mirror example. For its separate Staging runner, see [Agent deployment](#agent-deployment). For new games, return to [BUILD.md](./BUILD.md).
+
+The full source kit already contains `src/game-moon-mirror.js` and its tests. Open those files to study a hand-written arcade integration. To recreate the exercise from scratch, use an isolated checkout without an existing `moon-mirror` registration. With Node.js 22 and npm, run `npm ci` in that fresh checkout, then `npm run new-game -- moon-mirror`. Replace the generated five-tap demo and keep the host, other games and their records intact.
+
+### Moon Mirror rules
 
 A moon is falling into one of two bays. A mirror can bounce it across the gap. **Catch nine of twelve moons.** Draw the moon, two receivers, a shrinking time indicator and a readable **Direct** or **Mirror** cue with an icon. Show the current wave, catches, streak and score. Preview the rule before **Start**. Give immediate catch or miss feedback and show the correct bay.
 
@@ -42,7 +50,7 @@ A moon is falling into one of two bays. A mirror can bounce it across the gap. *
 - A catch scores `100 + 10 * Math.min(previousStreak, 3)`. A wrong choice or timeout scores zero and resets the streak. End after 24 seconds of active play. Win at nine or more catches. A perfect round earns **1,500**.
 - On the result screen, show win or loss, catches, points, personal best, **Play again** and a way back. Explain one missed cue if possible.
 
-## Integrate with the host
+### Integrate with the host
 
 Export `game` from your generated module. For Moon Mirror use `id: 'moon-mirror'`, `title: 'Moon Mirror'`, `crew: 'Ghost'`, `genre: 'Timing'`, `max: 1500`, a short `pitch` and `mount({ root, finish, exit, exitLabel })`. The other crew choices are `'66'` and `'Psychonaut'`. See [Pulse Lab](./src/pulse.js) and [the host](./src/arcade.js).
 
@@ -51,7 +59,7 @@ Export `game` from your generated module. For Moon Mirror use `id: 'moon-mirror'
 3. Call `finish(points)` once per completed round, win or loss. Points must be a safe integer from zero through `game.max`. The host returns `{ best, record, saved }` and counts completion toward local progress. If `saved` is false, explain that the result lasts only in this tab.
 4. Label the back button with `exitLabel` and call `exit()`. A quit before completion never calls `finish`. Return an idempotent cleanup function that cancels animation frames, timers and audio, removes listeners and prevents stale callbacks after exit. The host clears `root`.
 
-## Test and hand off
+### Test and hand off
 
 Add `tests/moon-mirror.test.js` using `node:test` and `node:assert/strict`. Test a perfect win, the eight/nine boundary, all timeouts, duplicate inputs, quit, restart and a single completion callback. Always choosing left yields **six catches and 620 points**. Use a controlled clock for timing tests.
 
@@ -67,7 +75,7 @@ Return the local URL, run instructions, controls, changed files, `dist/sky-relay
 
 ## Agent deployment
 
-**Scope.** These writes are available only for the fixed Moon Mirror rules. The ordinary game prompt authorizes local play only. A Staging task must explicitly authorize deployment or settlement, with the selected test user and intended round. If the user already authorized the task, proceed within that scope. Never use Mainnet, a different account, a token transfer or an NFT claim.
+**Scope.** The `scripts/moon-staging.py` runner uses the fixed Moon Mirror rules. New games use [BUILD.md](./BUILD.md). The ordinary game prompt authorizes local play only. A Staging task must explicitly authorize deployment or settlement, with the selected test user and intended round. If the user already authorized the task, proceed within that scope. Never use Mainnet, a different account, a token transfer or an NFT claim.
 
 > Use the specified inputs in the Moon Mirror section of GAME_JAM.md. With my authorized Psy Staging test account and configured native signer, deploy one fresh Moon Mirror contract and settle one specified first-round test. Report the contract ID, both hashes, the score, execution and inclusion checkpoints, and verify the state from Staging. Stop on an ambiguous transaction and perform read-only checks. Keep secrets out of the output.
 
