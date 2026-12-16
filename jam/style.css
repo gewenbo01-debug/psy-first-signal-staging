@@ -505,3 +505,17 @@ body.noGraphics #stage{background:#122961}
  #studyOffer span{font-size:13px}
  #studyOffer label{font-size:14px}
 }
+
+/* Community entries always carry their author identity, including in Finished. */
+#communityNote {display:flex;align-items:center;justify-content:space-between;gap:12px 28px;flex-wrap:wrap;
+ background:linear-gradient(115deg,#e1ecff,#dcf8f5);border:1px solid #c4d9ef;border-radius:14px;
+ padding:18px 22px;margin:14px 0}
+#communityNote strong {font:italic 900 24px/1.1 Archivo,sans-serif;letter-spacing:-.03em}
+#communityNote p,#communityState {font:500 15px/1.4 Space,Arial,sans-serif;color:#335787;margin:5px 0 0}
+#communityState {margin:13px 0}
+#communityNote a,#communityNext {font:700 15px/1.4 Space,Arial,sans-serif;color:#194db7;
+ background:white;border:1px solid #c4d9ef;border-radius:10px;padding:10px 16px;min-height:42px}
+#communityNext {margin:18px auto 0}
+#catalog [data-game^="community-"] small {color:#156266;overflow-wrap:anywhere}
+#catalog [data-game^="community-"] span {min-width:0;overflow-wrap:anywhere}
+#categories button:nth-child(2):not([aria-pressed=true]) {background:#d6f4ef;color:#0b5255}

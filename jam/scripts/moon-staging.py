@@ -172,13 +172,17 @@ def preflight(uid, folder):
     info = native(cli, ['wallet', 'info'], folder / 'wallet-info.json')
     key = digest(info['public_key_hash'])
     account = native(cli, ['get-user-id', *config, '--pub-key', key], folder / 'lookup.json')
-    require(account['status'] == 'registered' and account['user_id'] == uid and
+    discover = uid is None
+    if discover:
+        uid = account.get('user_id')
+    require(positive(uid) and uid < len(REALMS)*PER_REALM and
+            account['status'] == 'registered' and account['user_id'] == uid and
             digest(account['public_key_hash']) == key, 'Signer does not match --uid.')
     cp = checkpoint()
     pilot = rpc(REALMS[uid // PER_REALM], 'get_user_leaf_data', [cp, uid])
     require(pilot['user_id'] == uid and int(digest(pilot['public_key']), 16), 'Unregistered pilot.')
     require(leaf(uid, cp, 0, 0)[0] > 0, 'No test PSY for fees.')
-    return cli, config
+    return (cli, config, uid) if discover else (cli, config)
 
 
 def submit(work, name, details, cli, args):

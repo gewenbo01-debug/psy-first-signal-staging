@@ -10,6 +10,7 @@ import hashlib
 from http.client import HTTPException
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -36,21 +37,25 @@ def _canonical(obj):
     return json.dumps(obj, sort_keys=True, allow_nan=False, separators=(',', ':'))
 
 
-def _build(game, uid, moves, out):
+def _build(game, uid, moves, out, html=None):
     require(chain.positive(uid) and uid < chain.PER_REALM * len(chain.REALMS), 'Invalid Staging pilot.')
     require(type(moves) is int and moves >= 0, 'Expected packed moves.')
     require(isinstance(game['id'], str) and game['id'].strip(), 'Missing release ID.')
     definition = game['rules']
     rules.validate_rules(definition)
     score = rules.score(definition, moves)
-    manifest = rules.compile_rules(definition, out)
-    rules.simulate_check(definition, out)
+    binding = rules.binding_hash(game, html) if html is not None else None
+    extra = [binding] if binding else []
+    manifest = rules.compile_rules(definition, out, *extra)
+    rules.simulate_check(definition, out, *extra)
     artifact = out / 'build/compilation_artifact.json'
     digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
     require(not artifact.is_symlink() and digest == manifest['artifact_sha256'],
             'Generated artifact digest mismatch.')
     release = dict(uid=uid, moves=moves, artifactHash=digest,
                    codeHash=chain.digest(manifest['code_sha256']), methodId=manifest['method_id'])
+    if binding:
+        release['binding'] = binding
     intent = dict(id=game['id'], rulesHash=hashlib.sha256(_canonical(definition).encode()).hexdigest(),
                   **release)
     return artifact, release, intent, score
@@ -109,10 +114,10 @@ def _history(release, score, tx, cp, ready):
                 points=points, win=bool(win))
 
 
-def verify(game, proof):
+def verify(game, proof, html=None):
     """Recompile, verify the public deployment and compare all slots at cp-1 and cp."""
     with tempfile.TemporaryDirectory() as tmp:
-        _, release, _, score = _build(game, proof['uid'], proof['moves'], Path(tmp))
+        _, release, _, score = _build(game, proof['uid'], proof['moves'], Path(tmp), html)
     deploy = chain.digest(proof['deployHash'])
     tx = chain.digest(proof['txHash'])
     release.update(_deployment(deploy, release['uid'], wait=False))
@@ -141,7 +146,50 @@ def _send(work, name, intent, args):
         return chain.submit(work, name, intent, cli, [args[0], *config, *args[1:]])
 
 
-def stage(game, workspace, uid, moves, send=False):
+def discover_uid():
+    with tempfile.TemporaryDirectory() as tmp:
+        return chain.preflight(None, Path(tmp))[2]
+
+
+def _attach(artifact, release, entry):
+    # Generate the unsigned deployment command locally. Only the explicitly
+    # authorized subsequent submission may broadcast a deployment.
+    require('IS_DEPLOY' not in os.environ, 'Unset IS_DEPLOY for local preparation.')
+    with tempfile.TemporaryDirectory() as tmp:
+        temp = Path(tmp)
+        cli, config = chain.preflight(release['uid'], temp)
+        ready = temp/'ready.json'
+        chain.native(cli, ['deploy-contract', *config, '--contract-path', str(artifact),
+                           '--output-path', str(ready), '--user-id', str(release['uid'])],
+                     temp/'prepared.json')
+        method = chain.receipt(ready)['deploy_contract']['code_definition']['functions'][0]
+        require(hashlib.sha256(bytes(method['code'])).hexdigest() == release['codeHash'],
+                'Wallet produced different contract code.')
+        tx = _sibling('arcade_metadata').register(artifact, ready, entry)
+        _report('metadata_registered', binding=entry['binding'], deployHash=tx)
+        return chain.digest(tx)
+
+
+def verify_metadata(release, entry, wait=False):
+    url = chain.SERVICES+'/api/v1/get/contract/info?contract_id='+str(release['cid'])
+    for i in range(20 if wait else 1):
+        if i:
+            time.sleep(3)
+        try:
+            record = chain.fetch(url).get('data')
+        except (OSError,HTTPException):
+            continue
+        if not record:
+            continue
+        require((record['contract_id'], record['deployer'], record['checkpoint_id']) ==
+                (release['cid'], release['uid'], release['deployCp']), 'Incorrect public deployment record.')
+        require(_canonical(record['metadata'].get('psy_arcade_v2')) == _canonical(entry),
+                'Missing or altered game metadata. Do not deploy again.')
+        return
+    raise chain.Stop('Waiting for public game metadata. Keep this workspace.')
+
+
+def stage(game, workspace, uid, moves, send=False, html=None):
     """Use a dedicated external directory per release. Only explicit True authorizes new writes."""
     require(type(send) is bool, 'send must be a boolean.')
     work = Path(workspace).expanduser().resolve()
@@ -151,21 +199,34 @@ def stage(game, workspace, uid, moves, send=False):
         work.mkdir(mode=0o700, parents=True, exist_ok=True)
     require(work.is_dir(), 'No staging workspace found.')
     with tempfile.TemporaryDirectory() as tmp:
-        artifact, release, intent, score = _build(game, uid, moves, Path(tmp))
+        artifact, release, intent, score = _build(game, uid, moves, Path(tmp), html)
+        entry = None
+        registered = None
+        if html is not None:
+            require(score['win'] and moves == sum(c*4**i for i,c in enumerate(game['solution'])),
+                    'The author must confirm the exact winning route.')
+            entry = {k:release[k] for k in ('binding','codeHash','artifactHash')}
+            entry.update(game=game, html=html)
         fresh = not _recorded(work, 'deploy', intent)
         if fresh:
             require(send and not any(work.iterdir()), 'Deployment needs explicit send and an empty workspace.')
+            if entry:
+                registered = _attach(artifact, release, entry)
             deployed = _send(work, 'deploy', intent, [
                 'deploy-contract', '--contract-path', str(artifact), '--output-path', str(work / 'ready.json'),
                 '--is-deploy', '--user-id', str(uid)])
         else:
             deployed = chain.receipt(work / 'deploy.json')
     tx = chain.digest(deployed['tx_hash'])
+    require(registered is None or registered == tx, 'Deployment hash differs from registered metadata.')
     _report('deployment_receipt', deployHash=tx)
     release.update(_deployment(tx, uid, wait=fresh))
     ready = chain.receipt(work / 'ready.json')['deploy_contract']['code_definition']
     require(isinstance(ready, dict), 'Missing code in the native deployment file.')
     _code(release, release['deployCp'], ready)
+    if entry:
+        verify_metadata(release, entry, wait=fresh)
+        _report('indexed_release', cid=release['cid'], uid=uid)
     intent.update(release)
     if _recorded(work, 'settle', intent):
         settled = chain.receipt(work / 'settle.json')

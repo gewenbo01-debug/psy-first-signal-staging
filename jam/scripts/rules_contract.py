@@ -1,6 +1,6 @@
 """Offline Psy compiler for finite-state score games. Requires Python 3.10+.
 
-Only validated integers from the transition table enter the source. No network
+Only validated integers from the rules and release digest enter the source. No network
 or wallet is used. Set PSY_COMPILER to the path of the Psy 0.1.2 CLI if needed.
 """
 
@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import struct
 import subprocess
 import tempfile
@@ -64,9 +65,27 @@ def score(rules, moves):
     return {"state": state, "points": points, "win": points >= rules["target"]}
 
 
-def contract_source(rules):
+def binding_hash(game, html):
+    """Commit to the complete release before its on-chain receipt exists."""
+    payload = json.dumps({"game": game, "html": html}, sort_keys=True, ensure_ascii=False,
+                         allow_nan=False, separators=(",", ":")).encode("utf8")
+    return hashlib.sha256(b"Psy Arcade release v2\x00" + payload).hexdigest()
+
+
+def _binding_words(binding):
+    if type(binding) is not str or not re.fullmatch(r"[0-9a-f]{64}", binding):
+        raise ValueError("Expected a lowercase SHA-256 release digest.")
+    return list(struct.unpack(">8I", bytes.fromhex(binding)))
+
+
+def contract_source(rules, binding=None):
     """Generate fixed, bounded code. Do not pass through names or user text."""
     validate_rules(rules)
+    # Preserve the V1 source byte-for-byte when no binding is requested.
+    event = ""
+    if binding is not None:
+        words = ", ".join(map(str, _binding_words(binding)))
+        event = f"\n        psystd::emit_event({words});"
     rows = []
     for i, row in enumerate(rules["table"]):
         # Four byte-sized states fit one u32. Omit the zero timeout gain so
@@ -77,7 +96,7 @@ def contract_source(rules):
             targets = targets + row{i} * {destinations};
             gains = gains + row{i} * {rewards};""")
     transitions = "\n".join(rows)
-    return f"""// Psy Arcade v1. Validates a sequence of choices and scores it.
+    return f"""// Psy Arcade v{1 if binding is None else 2}. Validates a sequence of choices and scores it.
 // No clock, proof of human input, token transfers or prizes.
 #[contract]
 pub struct ArcadeGame {{
@@ -137,7 +156,7 @@ impl ArcadeGame {{
         self.wins += win;
         self.last_checkpoint = ctx.checkpoint_id;
         self.last_win = win;
-        psystd::emit_event(1, ctx.user_id, round, moves, state, points, self.best, win);
+        psystd::emit_event(1, ctx.user_id, round, moves, state, points, self.best, win);{event}
     }}
 }}
 """
@@ -180,9 +199,9 @@ def _metadata(build):
             "code_sha256": hashlib.sha256(code).hexdigest()}
 
 
-def compile_rules(rules, out_dir):
+def compile_rules(rules, out_dir, binding=None):
     """Compile the rules into main.psy.rs and build/ under the selected directory."""
-    source = contract_source(rules)
+    source = contract_source(rules, binding)
     root = Path(out_dir)
     build = root / "build"
     build.mkdir(parents=True, exist_ok=True)
@@ -242,7 +261,7 @@ def _check(ok, description):
         raise ValueError("Game simulation failed: " + description)
 
 
-def simulate_check(rules, out_dir):
+def simulate_check(rules, out_dir, binding=None):
     """Compare scored vectors to the compiled contract. Raise on any mismatch.
 
     SKY_RELAY_VM optionally selects the native adapter in contract/verify_vm.rs
@@ -253,7 +272,7 @@ def simulate_check(rules, out_dir):
         # Rebuild independently so the simulator can never execute arbitrary
         # code supplied through a project or a stale compilation artifact.
         path = Path(out_dir)
-        compile_rules(rules, stage)
+        compile_rules(rules, stage, binding)
         for file in ["main.psy.rs", *("build/" + name for name in FILES)]:
             _check((stage / file).read_bytes() == (path / file).read_bytes(), file + " differs from rules")
         vm = os.environ.get("SKY_RELAY_VM")
@@ -298,8 +317,11 @@ def simulate_check(rules, out_dir):
             points, win = expected["points"], int(expected["win"])
             _check(state == [previous[0]+1, word, expected["state"], points, max(previous[4], points),
                              previous[5]+win, cp, win], f"state mismatch for moves {word}")
+            events = [[1, uid, *state[:5], win]]
+            if binding is not None:
+                events.append(_binding_words(binding))
             _check(result["events"] == [{"user_id": uid, "contract_id": cid, "checkpoint_id": cp,
-                                         "data": [1, uid, *state[:5], win]}], "event mismatch")
+                                         "data": data} for data in events], "event mismatch")
         reject("stale round", state[0]-1, words[-1], state)
         reject("stale round", state[0]+1, 0, state)
         reject("direct wallet call required", 0, 0, caller=cid)

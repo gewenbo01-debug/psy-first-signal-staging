@@ -16,8 +16,8 @@ const art = {
   mint: ['#74dec5','#aaffed','<g transform="rotate(-12 40 40)"><path d="M40 4 69 53 50 49 40 71 30 49 11 53z" fill="#176077"/><path d="M40 4 64 48 48 41 40 63 32 41 16 48z" fill="#f6fffe"/><path d="M40 12 48 41 40 62 32 41z" fill="#16ccab"/><path d="m40 18 4 15-4 4-4-4z" fill="#034482"/></g>']
 }
 
-export function icon(name) {
-  const [night,day,drawing]=Object.hasOwn(art,name)?art[name]:art.creator
+export function icon(name,genre=null) {
+  const [night,day,drawing]=genre?art[({Puzzle:'pixels',Timing:'echo',Strategy:'power',Memory:'pairs',Adventure:'lander'})[genre]||'creator']:Object.hasOwn(art,name)?art[name]:art.creator
   const id='ink-'+name
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')

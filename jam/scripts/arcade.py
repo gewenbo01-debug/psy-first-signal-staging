@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Psy Arcade release runner. Only ship --send signs, only --publish writes the public catalog."""
+"""Psy Arcade release runner. launch --send uses only the author wallet. Legacy curated releases require a separate publisher."""
 import argparse
 import hashlib
 import json
@@ -111,11 +111,13 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-def play(url, entry, output, moves, listed):
+def play(url, entry, output, moves, listed, community=False):
     with tempfile.TemporaryDirectory() as temp:
         definition = Path(temp)/'rules.json'
         definition.write_bytes(canonical(entry['game']))
         args = [sys.executable, '-B', 'scripts/play_game.py', url, definition, '--output', output]
+        if community:
+            args.extend(['--community-id',str(entry['proof']['cid'])])
         observed = int(isolated(args + (['--listed'] if listed else [])))
         require(observed == moves, 'Browser replay differs from the scored solution.')
         return observed
@@ -153,8 +155,47 @@ def reserve(work, entry, uid):
                 'This release is frozen. Restore the original source, signer and workspace.')
 
 
+def check_circuit(game, binding, manifest):
+    # Fail before signing if the independent browser verifier cannot reproduce this release.
+    code = """
+import {releaseCode} from './src/arcade-circuit.js'
+import {createHash} from 'node:crypto'
+import fs from 'node:fs'
+const [rules,hash]=JSON.parse(fs.readFileSync(0,'utf8'))
+console.log(createHash('sha256').update(releaseCode(rules,hash)).digest('hex'))
+"""
+    actual = isolated(['node','--input-type=module','-e',code],
+                      canonical([game['rules'],binding])).decode().strip()
+    require(actual == manifest['code_sha256'], 'Browser and native compilers disagree. No signing.')
+
+
+def launch(args, work, entry, played, result):
+    game = entry['game']
+    room = work/'community'
+    saved = room/'intent.json'
+    if saved.exists():
+        uid = json.loads(read(saved, 4096))['uid']
+        require(args.uid is None or args.uid == uid, 'Wrong signer for this release.')
+    else:
+        require(args.send, 'No release to recover. New launches require --send.')
+        uid = args.uid if args.uid is not None else staging.discover_uid()
+    require(type(uid) is int and 0 < uid < 2**21, 'Invalid Staging user.')
+    room.mkdir(exist_ok=True, mode=0o700)
+    reserve(room, entry, uid)
+    proof = staging.stage(game, room/'chain', uid, played, send=args.send, html=entry['html'])
+    entry['proof'] = proof
+    validate(entry, False)
+    ready = room/'release.json'
+    ready.write_bytes(canonical(entry))
+    url = 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/'
+    link = url+'#community-'+str(proof['cid'])
+    info('Staging confirmed. Receipt '+str(ready)+' · Checking '+link)
+    result.update(release=str(ready),url=link,proof=proof)
+    play(url, entry, room/'live', played, True, community=True)
+
+
 def run(args):
-    preview = args.command in ('check','ship','preview')
+    preview = args.command in ('check','ship','preview','launch')
     entry = source(args.path) if preview else json.loads(read(args.path, 262144), object_pairs_hook=unique)
     moves = validate(entry, preview)
     game = entry['game']
@@ -175,14 +216,25 @@ def run(args):
     if preview:
         contract = work/'contract'
         info('Compiling game rules and running contract simulations')
-        compiler.compile_rules(game['rules'], contract)
-        compiler.simulate_check(game['rules'], contract)
+        if args.command in ('launch','check'):
+            binding = compiler.binding_hash(game,entry['html'])
+            manifest = compiler.compile_rules(game['rules'], contract, binding)
+            compiler.simulate_check(game['rules'], contract, binding)
+            check_circuit(game, binding, manifest)
+        else:
+            compiler.compile_rules(game['rules'], contract)
+            compiler.simulate_check(game['rules'], contract)
     else:
         info('Rebuilding the contract and checking public deployment and historical state')
-        staging.verify(game, entry['proof'])
+        if 'binding' in entry['proof']:
+            staging.verify(game, entry['proof'], entry['html'])
+        else:
+            staging.verify(game, entry['proof'])
     info('Testing a loss, a win and replay in desktop and touch browsers')
     played = test(entry, work/'browser', moves)
     result = dict(id=game['id'], work=str(work), moves=played, **compiler.score(game['rules'], played))
+    if args.command == 'launch':
+        launch(args, work, entry, played, result)
     if args.command == 'ship':
         if args.publish and not (work/'chain/deploy.started').exists():
             publisher.check_available(game['id'])
@@ -211,11 +263,11 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest='command', required=True)
-    for name in ('check','preview','ship','verify','publish'):
+    for name in ('check','preview','launch','ship','verify','publish'):
         p = actions.add_parser(name, allow_abbrev=False)
         p.add_argument('path', type=Path, help='release.json' if name in ('verify','publish') else 'Game source directory')
         p.add_argument('--work', type=Path, help='Private persistent output directory outside the SDK')
-        if name == 'ship':
+        if name in ('ship','launch'):
             p.add_argument('--uid', type=int, default=os.getenv('PSY_ARCADE_UID'))
             p.add_argument('--send', action='store_true', help='Authorize one test deployment and first round')
         if name in ('ship','publish'):

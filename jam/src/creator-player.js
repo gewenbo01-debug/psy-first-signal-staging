@@ -19,6 +19,7 @@ const styles = `
     -webkit-tap-highlight-color:transparent}
   #creatorPlayer :is(button,a):focus-visible {outline:3px solid white; outline-offset:3px}
   #creatorPlayer .cpHeader {display:flex; align-items:center; gap:10px; justify-content:space-between}
+  #creatorOrigin {display:block; font:500 12px/1.25 var(--mono); color:var(--aqua); margin:0 0 7px}
   #creatorTitle {margin:0; font:italic 900 clamp(25px,8.7cqw,41px)/1.04 Archivo,Arial,sans-serif;
     letter-spacing:-.04em; word-spacing:0; text-wrap:balance; overflow-wrap:anywhere}
   #creatorBack {flex:none; color:var(--quiet); font-size:14px; gap:4px}
@@ -77,7 +78,8 @@ const styles = `
     #creatorPlayer .cpStaging {font-size:13px}
   }
   @container (max-width:310px) {
-    #creatorTitle {font-size:21px}
+    #creatorOrigin {display:block; font:500 12px/1.25 var(--mono); color:var(--aqua); margin:0 0 7px}
+  #creatorTitle {font-size:21px}
     #creatorBack svg {display:none}
     #creatorControls {gap:5px}
     #creatorPlayer .cpActions {gap:8px}
@@ -108,6 +110,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
   // All creator-provided strings go through textContent or the sandboxed srcdoc.
   panel.innerHTML = `
     <style>${styles}</style>
+    <small id="creatorOrigin" hidden></small>
     <div class="cpHeader">
       <h2 id="creatorTitle"></h2>
       <button id="creatorBack" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg><span></span></button>
@@ -150,7 +153,17 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
   get('#creatorBack span').textContent = exitLabel
   get('#creatorTurns').textContent = turns
   get('#creatorGoal').textContent = target
-  if (proof) get('#creatorProof').href = './games/' + encodeURIComponent(game.id) + '.json'
+  if (proof) panel.dataset.cid = String(proof.cid)
+  if (proof?.binding) {
+    const origin = get('#creatorOrigin')
+    origin.hidden = false
+    origin.textContent = 'Community · Pilot '+proof.uid+' · #'+proof.cid
+    const link = get('#creatorProof')
+    link.href = 'https://services-stg.psy-protocol.xyz/api/v1/get/contract/info?contract_id='+proof.cid
+    link.textContent = 'Contract record ↗'
+    link.setAttribute('aria-label','Public contract record')
+    get('#creatorNotice').textContent = 'Optional · Contract '+proof.cid+' · Public choices · Test PSY fee'
+  } else if (proof) get('#creatorProof').href = './games/' + encodeURIComponent(game.id) + '.json'
 
   let choices = [], phase = 'intro', score = evaluate(rules, choices)
   let best = 0, busy = false, checking = false, submitted = false

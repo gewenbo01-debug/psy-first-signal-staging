@@ -32,7 +32,7 @@ class Tests(unittest.TestCase):
         self.work = Path(tmp.name)/'out'
         self.args = argparse.Namespace(path=self.game, work=self.work, uid=37, send=True,
                                        command='ship', publish=True)
-        for target in ('compiler.compile_rules', 'compiler.simulate_check', 'test','staging.stage',
+        for target in ('check_circuit', 'compiler.compile_rules', 'compiler.simulate_check', 'test','staging.stage',
                        'staging.verify','publisher.check_available','publisher.publish',
                        'publisher.wait_published','play'):
             stub = patch('arcade.'+target)

@@ -2,6 +2,7 @@
 
 Use play(base_url, game_dict, output_dir, listed=True) or run
 python3 -B scripts/play_game.py http://localhost:4173/ path/to/game.json --output /tmp/play
+Add --community-id CID to test the contract link and the Community shelf.
 """
 import argparse
 import base64
@@ -17,6 +18,51 @@ from playwright.sync_api import Error, TimeoutError, expect, sync_playwright
 
 
 PUBLIC = 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/'
+SERVICES = 'https://services-stg.psy-protocol.xyz/api/v1/get/'
+RPC_READS = {
+    'https://coordinator-stg.psy-protocol.xyz/': {
+        'psy_get_latest_checkpoint_id': 0, 'psy_get_contract_code_definition': 2,
+    },
+    **{f'https://realm{i}-stg.psy-protocol.xyz/': {
+        'psy_check_user_id_in_realm': 1, 'psy_get_user_contract_state_tree_leaf_hash': 4,
+    } for i in (0, 1)},
+}
+
+
+def _community_read(req, page):
+    """Allow only top-level, read-only discovery and on-chain verification."""
+    if req.resource_type not in ('fetch', 'xhr'):
+        return False
+    try:
+        if req.frame != page.main_frame:
+            return False
+    except Error:  # The request belongs to a worker or has no associated frame.
+        return False
+    if req.method == 'GET' and req.url.startswith(SERVICES):
+        path = req.url[len(SERVICES):]
+        info = re.fullmatch(r'contract/info\?contract_id=([1-9][0-9]{0,9})', path)
+        if info:
+            return int(info[1]) <= 0xffffffff
+        search = re.fullmatch(r'search/contracts\?function_name=settle_game&limit=12&offset=([0-9]{1,10})', path)
+        return bool(search and int(search[1]) % 12 == 0)
+    if req.method != 'POST' or req.url not in RPC_READS:
+        return False
+    try:
+        rpc = json.loads(req.post_data or '', object_pairs_hook=_unique_fields)
+    except ValueError:
+        return False
+    return (type(rpc) is dict and rpc.keys() == {'jsonrpc', 'method', 'id', 'params'}
+            and rpc['jsonrpc'] == '2.0' and type(rpc['id']) is int
+            and type(rpc['method']) is str and type(rpc['params']) is list
+            and RPC_READS[req.url].get(rpc['method']) == len(rpc['params'])
+            and all(type(n) is int and 0 <= n <= 0xffffffff for n in rpc['params']))
+
+
+def _unique_fields(items):
+    result = dict(items)
+    if len(result) != len(items):
+        raise ValueError('Duplicate RPC field')
+    return result
 
 
 def _require(condition, reason):
@@ -105,7 +151,7 @@ def _painted(page, path=None):
     raise RuntimeError('Scene appears blank or too small')
 
 
-def _exercise(page, url, game, output, listed, mobile, loss):
+def _exercise(page, url, game, output, listed, mobile, loss, community_id):
     get = page.locator
 
     def press(el):
@@ -114,22 +160,40 @@ def _exercise(page, url, game, output, listed, mobile, loss):
         else:
             el.click()
 
-    entry = url + '#' + game['id']
+    slug = game['id'] if community_id is None else f'community-{community_id}'
+    entry = url + '#' + slug
     shelf = url + '#games'
-    card = get('[data-game="' + game['id'] + '"]')
+    card = get('[data-game="' + slug + '"]')
     rules = game['rules']
     via_shelf = listed and mobile
     page.goto(shelf if via_shelf else entry, wait_until='load', timeout=45000)
     expect(page).to_have_title(re.compile('Psy Arcade|Sky Relay'))
     if via_shelf:
-        card.wait_for(state='visible', timeout=17000)
+        if community_id is not None:
+            press(get('#categories').get_by_role('button', name='Community', exact=True))
+            # Older releases can be on later pages. Share one listing deadline
+            # across all pages, and never repeatedly refresh the last page.
+            more = get('#communityNext:visible').filter(has_text='More releases')
+            deadline = time.monotonic() + 55
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(f'Missing Community listing for {slug}')
+                card.or_(more).first.wait_for(state='visible', timeout=remaining * 1000)
+                if card.is_visible():
+                    break
+                press(more)
+        else:
+            card.wait_for(state='visible', timeout=55000 if url == PUBLIC else 17000)
         expect(card).to_contain_text(game['title'])
         press(card)
     player = get('#creatorPlayer')
     # A direct link can require two sequential reads (catalog and entry).
-    player.wait_for(state='visible', timeout=33000 if url == PUBLIC else 10000)
+    player.wait_for(state='visible', timeout=55000 if url == PUBLIC or community_id else 10000)
     expect(page).to_have_url(entry)
     expect(player).to_have_attribute('data-phase', 'intro')
+    if community_id is not None:
+        expect(player).to_have_attribute('data-cid', str(community_id))
     expect(get('#miniGame')).not_to_contain_text('Loading ' + game['title'] + '…')
     expect(get('#creatorTitle')).to_have_text(game['title'])
     expect(get('#creatorGoal')).to_have_text(str(rules['target']))
@@ -203,7 +267,7 @@ def _exercise(page, url, game, output, listed, mobile, loss):
     run(loss, False, high)
     # Exercise missing and declined wallets only on the local isolated copy.
     # A real wallet must never be present, including on the public smoke test.
-    if listed and mobile and url != PUBLIC:
+    if listed and mobile and url != PUBLIC and community_id is None:
         _require(page.evaluate('window.__qaWalletReads === 0'), 'Unexpected wallet access')
         press(get('#creatorSettle'))
         expect(get('#creatorStatus')).to_contain_text('Install Psy Wallet')
@@ -233,7 +297,7 @@ def _exercise(page, url, game, output, listed, mobile, loss):
     return moves
 
 
-def _profile(browser, url, game, output, listed, mobile, loss):
+def _profile(browser, url, game, output, listed, mobile, loss, community_id):
     for attempt in range(1, 4):
         errors, network = [], []
         # The opaque frame already forbids service workers. Playwright's worker
@@ -246,6 +310,15 @@ def _profile(browser, url, game, output, listed, mobile, loss):
             req = route.request
             if req.method in ('GET', 'HEAD') and req.url.startswith(url):
                 return route.continue_()
+            if community_id is not None and _community_read(req, page):
+                # Do not follow redirects to another destination or replay a POST.
+                try:
+                    response = route.fetch(max_redirects=0, timeout=15000)
+                    if not 300 <= response.status < 400:
+                        return route.fulfill(response=response)
+                except Error as exc:
+                    network.append(str(exc).splitlines()[0])
+                    return route.abort()
             errors.append('Unexpected request: ' + req.method + ' ' + req.url.split('?')[0])
             route.abort()
 
@@ -260,7 +333,7 @@ def _profile(browser, url, game, output, listed, mobile, loss):
             page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
             page.on('response', lambda r: network.append(f'HTTP {r.status} {r.url}') if r.status >= 400 else None)
             page.on('requestfailed', lambda req: network.append(req.failure or 'Request failed'))
-            moves = _exercise(page, url, game, output, listed, mobile, loss)
+            moves = _exercise(page, url, game, output, listed, mobile, loss, community_id)
             _require(not errors and not network, 'Browser errors: ' + '; '.join(errors + network))
             return moves
         except Exception as exc:
@@ -275,12 +348,15 @@ def _profile(browser, url, game, output, listed, mobile, loss):
         time.sleep(2 ** attempt)
 
 
-def play(url, game, output=None, listed=False):
+def play(url, game, output=None, listed=False, community_id=None):
     """Verify independent desktop and touch rounds. Return the winning packed moves."""
     url = url.rstrip('/') + '/'
     _require(url == PUBLIC or re.fullmatch(r'http://(?:localhost|127\.0\.0\.1):\d{1,5}/(?:jam/)?', url),
              'Expected a local arcade or the Psy Arcade Pages URL')
     _require(re.fullmatch(r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*', game['id']), 'Invalid game ID')
+    if community_id is not None:
+        _require(type(community_id) is int and 0 < community_id <= 0xffffffff, 'Invalid community contract ID')
+        listed = True
     rules = game['rules']
     _require(2 <= rules['turns'] <= 15 and 2 <= rules['actions'] <= 3 and
              len(game['solution']) == rules['turns'] and
@@ -293,8 +369,8 @@ def play(url, game, output=None, listed=False):
     with tempfile.TemporaryDirectory() as home, sync_playwright() as pw:
         browser = _launch(pw, home)
         try:
-            desktop = _profile(browser, url, game, output, listed, False, loss)
-            mobile = _profile(browser, url, game, output, listed, True, loss)
+            desktop = _profile(browser, url, game, output, listed, False, loss, community_id)
+            mobile = _profile(browser, url, game, output, listed, True, loss, community_id)
             _require(desktop == mobile, 'Desktop and phone reported different winning moves')
             return desktop
         finally:
@@ -307,5 +383,6 @@ if __name__ == '__main__':
     parser.add_argument('game', type=Path)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--listed', action='store_true')
+    parser.add_argument('--community-id', type=int)
     args = parser.parse_args()
-    print(play(args.url, json.loads(args.game.read_text(encoding='utf8')), args.output, args.listed))
+    print(play(args.url, json.loads(args.game.read_text(encoding='utf8')), args.output, args.listed, args.community_id))

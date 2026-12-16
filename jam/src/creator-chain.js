@@ -34,7 +34,7 @@ function forget(e,r) {
 }
 const id=r=>r.round+':'+r.moves
 const attempt=(e,r)=>walletAttempt(e.proof.cid,r.uid,method,id(r))
-async function codeAt(e,cp) {
+export async function codeAt(e,cp) {
   const code=await contractAt(cp,e.proof.cid)
   const f=code.functions?.[0]
   if(code.state_tree_height!==3||code.functions?.length!==1||f?.method_id!==397247112||f.num_inputs!==2||

@@ -1,4 +1,5 @@
 import { icon } from './game-art.js'
+import { communityGame,communityPage } from './community.js'
 import { creatorId, loadCreatorGames } from './creator-catalog.js'
 import { catalog as builtins, games as builtinGames } from './library.js'
 import { colors, createProfile } from './profile.js'
@@ -66,11 +67,52 @@ export function createArcade({show,home,launch,tone,canBoost}) {
       return button
     }))
   }
+  let page=0,more=false,loading=false,notice=''
+  function register(item){
+    const i=games.findIndex(g=>g.id===item.id)
+    if(i!==-1){
+      if(!games[i].author)throw Error('Reserved game ID.')
+      games[i]=item
+      catalog[catalog.findIndex(g=>g.id===item.id)]=item
+    }else{
+      games.push(item)
+      catalog.push(item)
+    }
+  }
+  function updateShelf(){
+    if(document.body.dataset.view==='gameShelf')drawList()
+  }
+  async function discover(reset=false){
+    if(loading)return
+    if(reset)page=0
+    loading=true
+    notice='Checking the release code and first scores on Psy Staging…'
+    updateShelf()
+    try {
+      const result=await communityPage(page,item=>{register(item);updateShelf()})
+      more=result.more
+      page++
+      notice=result.rejected?'Some releases are still pending or could not be verified.':''
+    }catch{
+      notice='The Staging index is unavailable. Try again shortly.'
+    }finally{
+      loading=false
+      updateShelf()
+    }
+  }
+  $('communityNext').onclick=()=>discover(!more)
   function drawList() {
     $('shelfMint').textContent=profile.available('mint',catalog)?'Unlocked · Equip in Hangar →':
       profile.count(catalog)+' / 3 games finished · View paints →'
     $('shelfRace').textContent=rush.todayBest() ? 'Today’s best · '+rush.todayBest()+' pts →':'Take on Daily Rush →'
-    const list=catalog.filter(game=>filter==='All'|| (filter==='Finished' ? profile.cleared(game.id) : game.genre===filter))
+    const community=filter==='Community'
+    const list=community ? catalog.filter(g=>g.author).sort((a,b)=>b.cid-a.cid) :
+      catalog.filter(game=>filter==='Finished'?profile.cleared(game.id):filter==='All'||game.genre===filter)
+    $('communityNote').hidden=!community
+    $('communityState').hidden=!community||!notice
+    $('communityState').textContent=notice
+    $('communityNext').hidden=!community||loading
+    $('communityNext').textContent=more?'More releases':'Refresh releases'
     $('totalGames').textContent=list.length+' '+(list.length===1?'game':'games')
     for(const button of $('categories').children) button.setAttribute('aria-pressed',String(filter===button.textContent))
     $('catalog').replaceChildren(...list.map(game=>{
@@ -78,24 +120,29 @@ export function createArcade({show,home,launch,tone,canBoost}) {
       if (game.mount) item.onclick=()=>launchGame(game)
       else item.href=new URL('arcade/#'+game.id,base).href
       item.dataset.game=game.id
-      const art=icon(game.id)
+      const art=icon(game.id,game.author ? game.genre : null)
       const label=text('span','')
       const status=profile.cleared(game.id)
-      const meta=game.genre+(status ? game.mount ? '  ·  Best '+profile.best(game) : '  ·  Cleared' : '  ·  '+game.crew)
+      const meta=game.author ? 'Community · '+game.author+(status?' · Best '+profile.best(game):'') : game.genre+(status ? game.mount ? '  ·  Best '+profile.best(game) : '  ·  Cleared' : '  ·  '+game.crew)
       label.append(text('small',meta),text('strong',game.title),text('span',game.pitch))
       item.append(art,label,text('b','↗'))
       return item
     }))
-    if (!list.length) $('catalog').append(text('p','Finish a game to see it here. Try Pulse Lab for a five-tap warmup.'))
+    if(community&&!list.length&&!notice)$('catalog').append(text('p','No verified releases on this page.'))
+    if (!community&&!list.length) $('catalog').append(text('p','Finish a game to see it here. Try Pulse Lab for a five-tap warmup.'))
   }
   function library() {
     screen('gameShelf','#games')
     drawList()
   }
   function categories() {
-    $('categories').replaceChildren(...['All',...new Set(catalog.map(g=>g.genre)),'Finished'].map(category=>{
+    $('categories').replaceChildren(...['All','Community',...new Set(catalog.map(g=>g.genre)),'Finished'].map(category=>{
       const filterBtn=text('button',category)
-      filterBtn.onclick=()=>{ filter=category; drawList() }
+      filterBtn.onclick=()=>{
+        filter=category
+        if(filter==='Community')discover(true)
+        drawList()
+      }
       return filterBtn
     }))
   }
@@ -119,6 +166,33 @@ export function createArcade({show,home,launch,tone,canBoost}) {
   on('#trainBoost',()=>launchGame(games.find(g=>g.id==='pulse'),rush.returnToRace))
   function route(hash) {
     if (hash==='#games') library()
+    else if (hash==='#community'){
+      filter='Community'
+      library()
+      discover(true)
+    }
+    else if (/^#community-[1-9][0-9]{0,9}$/.test(hash)){
+      const cid=Number(hash.slice(11))
+      screen('miniGame',hash)
+      const panel=$('miniGame')
+      panel.replaceChildren(text('h2','Community'),text('p','Verifying contract '+cid+' and the first score on Psy Staging…'))
+      const active=()=>location.hash===hash && document.body.dataset.view==='miniGame'
+      const back=text('button','All games')
+      back.onclick=library
+      panel.append(back)
+      communityGame(cid).then(item=>{
+        if(!active())return
+        register(item)
+        filter='Community'
+        launchGame(item)
+      }).catch(()=>{
+        if(!active())return
+        const retry=text('button','Check again')
+        retry.className='primary'
+        retry.onclick=()=>route(hash)
+        panel.replaceChildren(text('h2','Release unavailable'),text('p','Could not verify the game and the author’s first round. No wallet is needed to retry.'),retry,back)
+      })
+    }
     else if (hash==='#studio') rush.studio()
     else if (hash==='#hangar') hangar()
     else if (hash==='#rush'||hash==='#playtest'||hash.startsWith('#rush=')) rush.open(hash)

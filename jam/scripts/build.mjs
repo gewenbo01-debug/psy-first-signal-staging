@@ -23,7 +23,7 @@ function sources() {
     ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']
       .map(name => 'contract/build/' + name),
   ];
-  for (const name of ['scripts/arcade.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
+  for (const name of ['scripts/arcade.py','scripts/arcade_metadata.py','tests/arcade_metadata.py','tests/arcade_circuit.py','tests/launch.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
     'tests/arcade.py','tests/rules_contract.py','tests/stage_game.py','tests/publish_game.py','moon-contract/test_contract.py', 'scripts/moon-staging.py', 'tests/moon-cli.py', 'receipts/moon-proof.json', 'contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json', 'receipts/duo.json', 'receipts/duo-proof.json', 'receipts/solo-staging.json', 'receipts/solo-proof.json']) {
     if (existsSync(join(root, name))) names.push(name);
   }
@@ -103,7 +103,7 @@ function guide(markdown) {
     heading => heading + `<div class="agentKit">
       <label for="agent-idea">Your game idea <span>· optional</span></label>
       <textarea id="agent-idea" rows="2" maxlength="1000" placeholder="Describe your game in one sentence."></textarea>
-      <label class="ship"><input type="checkbox" id="agent-ship"> Authorize one Psy Staging deployment, one settlement and a public Arcade listing. Test fees apply.</label>
+      <label class="ship"><input type="checkbox" id="agent-ship"> Authorize one Psy Staging deployment and one first-round settlement with my wallet. List my game in Community. Test fees apply.</label>
       <div class="audit"><button type="button" class="zip" id="agent-copy">Copy agent prompt</button><a href="BUILD.md" download>Download BUILD.md</a></div>
       <p id="agent-status" role="status"></p>
       <textarea id="agent-prompt" aria-label="Agent task" readonly hidden rows="7"></textarea>

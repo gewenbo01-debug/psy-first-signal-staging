@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="frame-src 'self'; object-src 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f6faff">
   <meta name="description" content="Build a track, challenge a ghost or fly a co-signed relay on Psy Staging. Play Sky Relay and the Psy Arcade collection.">
@@ -115,7 +116,13 @@
         </div>
         <div id="browse"><div id="categories" aria-label="Filter games"></div><span id="totalGames"></span></div>
         <p id="catalogStatus" hidden>Couldn’t load the latest games. Reload to try again.</p>
+        <div id="communityNote" hidden>
+          <div><strong>Built by players</strong><p>Each game has a verified first round on Psy Staging. Play free. Only use Psy Wallet for optional score settlement.</p></div>
+          <a href="guide.html#build-with-an-agent">Publish your game ↗</a>
+        </div>
+        <p id="communityState" role="status" hidden></p>
         <div id="catalog"></div>
+        <button id="communityNext" type="button" hidden>More releases</button>
         <div class="moreLinks"><a id="firstFlight">First Flight · Astronaut training ↗</a><a id="weekly">Weekly rescue ↗</a><a href="guide.html#build-with-an-agent">Add a game ↗</a></div>
       </div>
     </section>

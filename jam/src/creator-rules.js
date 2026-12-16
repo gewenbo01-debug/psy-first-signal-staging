@@ -55,9 +55,13 @@ export function validateEntry(entry,preview=false) {
   const p=entry.proof
   if(preview&&p===null)return entry
   const s=evaluate(g.rules,g.solution)
-  check(keys(p,'cid uid deployHash deployCp txHash cp execution moves state points win artifactHash codeHash methodId')&&
+  const common='cid uid deployCp cp execution moves state points win codeHash methodId'
+  const bound=hex(p?.binding)
+  const publicRead=bound&&keys(p,common+' binding')
+  const receipt=keys(p,common+' deployHash txHash artifactHash'+(bound?' binding':''))&&
+    [p.deployHash,p.txHash,p.artifactHash].every(hex)
+  check((publicRead||receipt)&&hex(p?.codeHash)&&
     uint(p.cid,1,4294967295)&&uint(p.uid,1,2097151)&&p.methodId===397247112&&
-    [p.deployHash,p.txHash,p.artifactHash,p.codeHash].every(hex)&&
     uint(p.cp,1,4294967295)&&uint(p.deployCp,1,p.cp-1)&&uint(p.execution,p.deployCp,p.cp)&&
     ['moves','state','points','win'].every(k=>s[k]===p[k]),'Invalid Staging game receipt.')
   return entry

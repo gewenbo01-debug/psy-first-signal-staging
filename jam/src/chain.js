@@ -381,3 +381,19 @@ export async function settleRun(pilot, replay, onStatus) {
     confirmed: settled(before), inputs, check: settled,
   }), onStatus);
 }
+
+// A signed first round may be followed by more games. Find the first
+// inclusion checkpoint without relying on the optional user-call index.
+export async function authorHistory(cid,uid){
+  if(!Number.isSafeInteger(cid)||cid<=0||!Number.isSafeInteger(uid)||uid<=0||uid>=2**21)
+    throw Error('Invalid Staging author.')
+  const host=realms[Math.floor(uid/2**20)]
+  const [head,registered]=await Promise.all([rpc(coordinator,'get_latest_checkpoint_id',[]),
+    rpc(host,'check_user_id_in_realm',[uid])])
+  if(registered!==true||!Number.isSafeInteger(head)||head<1||head>maxWord)throw Error('Unknown Staging author.')
+  async function leaf(cp,i){
+    if(!Number.isSafeInteger(cp)||cp<1||cp>head)throw Error('Invalid history checkpoint.')
+    return decodeLeaf(await rpc(host,'get_user_contract_state_tree_leaf_hash',[cp,uid,cid,i]),false)
+  }
+  return {head,leaf}
+}

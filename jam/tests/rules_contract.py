@@ -83,6 +83,42 @@ class GameRules(unittest.TestCase):
         self.assertEqual(best["points"], max(run["points"] for run in all_scores))
         self.assertTrue(best["win"])
 
+    def test_release_hash_uses_domain_canonical_json_and_exact_utf8(self):
+        html = "<p>☀</p>"
+        digest = rc.binding_hash({"z": 1, "a": "花"}, html)
+        self.assertEqual(digest, "cd2fb693fc860fd018de95a354e6765d193504e1eb2aa650dd5f8332cf0eab09")
+        self.assertEqual(digest, rc.binding_hash({"a": "花", "z": 1}, html))
+        self.assertNotEqual(digest, rc.binding_hash({"a": "花", "z": 2}, html))
+        self.assertNotEqual(digest, rc.binding_hash({"a": "花", "z": 1}, html + "\n"))
+        with self.assertRaises(ValueError):
+            rc.binding_hash({"a": float("nan")}, html)
+        for invalid in ["", digest.upper(), digest[:-1], digest+"\n", "0x"+digest, "g"*64,
+                        digest.encode(), True, 0, "0); untrusted("]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                rc.compile_rules(REACTOR, self.root, invalid)
+        self.assertFalse(self.root.exists())
+
+    def test_bound_release_changes_runtime_code_without_changing_v1(self):
+        legacy = rc.compile_rules(REACTOR, self.root)
+        self.assertEqual(hashlib.sha256(rc.contract_source(REACTOR).encode()).hexdigest(),
+                         "940bbcab9d34c0a8ca3a351cc54302e323ebe328e5c3092451e7718fd9e73730")
+        self.assertEqual(legacy["code_sha256"], "abaed25726987eb382e8eaba26bf4fbff127c46fd379d31c663aa58ee4cdb535")
+        self.assertEqual(legacy, rc.compile_rules(REACTOR, self.root, None))
+        game = {"id": "reactor", "rules": REACTOR}
+        original = rc.binding_hash(game, "<p>Light</p>")
+        changed = rc.binding_hash(game, "<p>Night</p>")
+        hashes = [legacy]
+        for binding in [original, changed, "00000000ffffffff"*4]:
+            hashes.append(rc.compile_rules(REACTOR, self.root, binding))
+            words = [str(int(binding[i:i+8], 16)) for i in range(0, 64, 8)]
+            self.assertIn("psystd::emit_event(" + ", ".join(words) + ");",
+                          (self.root / "main.psy.rs").read_text())
+            rc.simulate_check(REACTOR, self.root, binding)
+            with self.assertRaisesRegex(ValueError, "differs from rules"):
+                rc.simulate_check(REACTOR, self.root, changed if binding == original else original)
+        for key in ["artifact_sha256", "code_sha256"]:
+            self.assertEqual(len({item[key] for item in hashes}), len(hashes))
+
     def test_compiled_graphs_and_native_code_digests(self):
         seen = set()
         for game in [REACTOR, TRIO, MAZE, {**TRIO, "turns": 1, "target": 1}]:
