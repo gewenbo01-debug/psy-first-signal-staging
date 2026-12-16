@@ -1,0 +1,320 @@
+import { COURSES, verifyReplay } from './session.js';
+import { tally } from './game.js';
+
+const coordinator = 'https://coordinator-stg.psy-protocol.xyz';
+const realms = [0, 1].map(n => `https://realm${n}-stg.psy-protocol.xyz`);
+const maxWord = 0xffffffff;
+const validUid = uid => Number.isInteger(uid) && uid > 0 && uid < 2 ** 24;
+const sameKey = (a, b) => a.every((word, i) => word === b[i]);
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function within(promise, ms, error) {
+  let timer;
+  try {
+    return await Promise.race([promise, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(error), ms);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function getWallet() {
+  const wallet = globalThis.window?.psy;
+  if (!wallet?.request) throw Error('Install Psy Wallet and reload this page.');
+  return wallet;
+}
+
+function onStaging(config) {
+  try {
+    const urls = config?.coordinator_configs?.flatMap(c => c.rpc_url);
+    return urls?.length > 0 && urls.every(url => new URL(url).origin === coordinator) &&
+      (config.realm_configs ?? []).every(c =>
+        [c.rpc_url].flat().every(url => realms.includes(new URL(url).origin)));
+  } catch {
+    return false;
+  }
+}
+
+async function checkWallet(wallet, address) {
+  const config = await wallet.request({ method: 'psy_getNetworkConfig' });
+  if (!onStaging(config)) throw Error('Switch Psy Wallet to Staging and reconnect.');
+  const raw = await wallet.request({ method: 'psy_getUserId', params: [address] });
+  const uid = Number(raw);
+  if (!['number', 'bigint', 'string'].includes(typeof raw) || !/^\d+$/.test(String(raw)) || !validUid(uid)) {
+    throw Error('Register a pilot on Psy Staging first.');
+  }
+  // Check the selected account last. An approved address may no longer be active.
+  const selected = wallet.accounts ? await wallet.accounts() :
+    await wallet.request({ method: 'psy_accounts', params: [] });
+  if (wallet !== getWallet() || !Array.isArray(selected) || selected[0] !== address) {
+    throw Error('Wallet account changed. Reconnect your pilot.');
+  }
+  return uid;
+}
+
+async function activeUid(wallet, address) {
+  let changed = false;
+  const markChanged = () => { changed = true; };
+  const accountChanged = accounts => { if (accounts?.[0] !== address) markChanged(); };
+  const watch = wallet.on && wallet.removeListener;
+  if (watch) {
+    wallet.on('chainChanged', markChanged);
+    wallet.on('accountsChanged', accountChanged);
+  }
+  try {
+    const uid = await within(checkWallet(wallet, address), 12000, Error('Unlock Psy Wallet and reconnect.'));
+    if (changed) throw Error('Wallet changed. Reconnect your pilot.');
+    return uid;
+  } finally {
+    if (watch) {
+      wallet.removeListener('chainChanged', markChanged);
+      wallet.removeListener('accountsChanged', accountChanged);
+    }
+  }
+}
+
+export async function connectPilot() {
+  const wallet = getWallet();
+  const accounts = await wallet.requestAccounts();
+  const address = Array.isArray(accounts) && accounts[0];
+  if (!address || typeof address !== 'string') throw Error('Wallet connection declined.');
+  return { address, uid: await activeUid(wallet, address) };
+}
+
+async function rpc(host, method, params) {
+  try {
+    const res = await fetch(host, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'psy_' + method, params }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) throw Error();
+    const { result, error } = await res.json();
+    if (error || result == null) throw Error();
+    return result;
+  } catch {
+    throw Error('Could not read Psy Staging. Try again.');
+  }
+}
+
+// Each RPC leaf is a big-endian string of four felts, lowest slot last.
+function decodeLeaf(hex) {
+  if (typeof hex !== 'string' || !/^[0-9a-f]{64}$/i.test(hex)) throw Error('Invalid Staging leaf.');
+  return hex.match(/.{16}/g).reverse().map(word => {
+    const value = parseInt(word, 16);
+    if (value > maxWord) throw Error('Invalid Staging word.');
+    return value;
+  });
+}
+
+export async function readRun(cid, uid) {
+  if (!Number.isSafeInteger(cid) || cid <= 0 || !validUid(uid)) throw Error('Invalid contract or pilot ID.');
+  const [cp, ...hosts] = await Promise.all([
+    rpc(coordinator, 'get_latest_checkpoint_id', []),
+    ...realms.map(host => rpc(host, 'check_user_id_in_realm', [uid])),
+  ]);
+  if (!Number.isSafeInteger(cp) || cp <= 0) throw Error('Invalid Staging checkpoint.');
+  if (hosts.filter(value => value === true).length !== 1) throw Error('Could not locate this Staging pilot.');
+  const host = realms[hosts.indexOf(true)];
+  const leaves = await Promise.all([0, 1, 2, 3, 4, 5].map(i =>
+    rpc(host, 'get_user_contract_state_tree_leaf_hash', [cp, uid, cid, i]).then(decodeLeaf)));
+  const fields = leaves.flat();
+  const [round, course, deadline, status, moves, hits, best, finished, ...publicKey] = fields;
+  const invalid = status === 0 ? fields.some(Boolean) :
+    status > 2 || !round || !COURSES.includes(course) || !deadline || deadline > cp + 90 ||
+    publicKey.includes(maxWord) || moves > 65535 || (moves & (moves >> 1) & 0x5555) ||
+    best > 8 || hits > best || finished > round || (status === 2 && !finished);
+  if (invalid) throw Error('Unexpected Sky Relay state on Staging.');
+  return { cp, round, course, deadline, status, moves, hits, best, finished, publicKey };
+}
+
+function txHash(value) {
+  for (let i = 0; value && i < 6; i++) {
+    if (typeof value === 'string') {
+      const clean = value.trim().replace(/^0x/i, '');
+      if (/^[a-f\d]{64}$/i.test(clean)) return clean.toLowerCase();
+      try { value = JSON.parse(value); } catch { return null; }
+    } else {
+      value = value.content_hash ?? value.tx_hash ?? value.txHash ?? value.sendTxHash ??
+        value.transaction_hash ?? value.hash ?? value.result;
+    }
+  }
+  return null;
+}
+
+function pending(hash, message = 'Confirmation pending. Check Psy Wallet activity.') {
+  return Object.assign(Error(message), { pending: true, hash });
+}
+
+// A marker survives a reload while the wallet is proving. Store only public
+// identifiers and an optional transaction hash, never session secrets.
+const attempts = new Map();
+function load(key) {
+  if (attempts.has(key)) return attempts.get(key);
+  try { return JSON.parse(window.localStorage.getItem(key)); }
+  catch { return null; }
+}
+
+function save(key, record) {
+  try {
+    if (record) window.localStorage.setItem(key, JSON.stringify(record));
+    else window.localStorage.removeItem(key);
+    attempts.delete(key);
+  } catch {
+    // Quota errors can block writes even when reads still succeed.
+    attempts.set(key, record);
+  }
+}
+
+const busy = new Set();
+async function exclusive(key, action) {
+  const conflict = () => pending(null, 'Another tab is handling this pilot. Check Psy Wallet activity.');
+  if (busy.has(key)) throw conflict();
+  busy.add(key);
+  try {
+    const locks = globalThis.navigator?.locks;
+    if (!locks) return await action();
+    return await locks.request(key, { ifAvailable: true }, lock => {
+      if (!lock) throw conflict();
+      return action();
+    });
+  } finally {
+    busy.delete(key);
+  }
+}
+
+async function send(wallet, address, call, key, id) {
+  save(key, { id, hash: null });
+  let result;
+  try {
+    result = await wallet.sendTransaction(address, call);
+  } catch (error) {
+    const reason = String(error?.message || error);
+    const rejected = Number(error?.code) === 4001 ||
+      /^(?:(?:user|wallet|request|transaction) )?(?:reject(?:ed)?|declined|cancelled|canceled|denied)\b/i.test(reason);
+    const unsent = /^failed to send request to wallet|^insufficient (?:funds|balance|gas)|^wallet not found/i.test(reason);
+    if (!txHash(error) && (rejected || unsent)) {
+      if (load(key)?.id === id) save(key, null);
+      throw Error(rejected ? 'Cancelled in Psy Wallet.' : reason);
+    }
+    // A timeout, disconnection or malformed result can follow a successful send.
+    result = error;
+  }
+  const hash = txHash(result);
+  if (!hash && result?.success === false) {
+    if (load(key)?.id === id) save(key, null);
+    throw Error(result.message || 'Psy Wallet could not submit this transaction.');
+  }
+  if (hash && load(key)?.id === id) save(key, { id, hash });
+  return hash;
+}
+
+// The plan checks the current round, then either returns its confirmed result
+// or describes one wallet call and the exact state change to wait for.
+function transact(cid, { uid, address }, method, id, plan, report = () => {}) {
+  const lock = `sky-relay:stg:${cid}:${uid}`;
+  const key = lock + ':' + method;
+  return exclusive(lock, async () => {
+    report('Checking the round on Psy Staging…');
+    const previous = load(key);
+    const known = previous?.id === id;
+    let hash = known ? txHash(previous.hash) : null;
+    const before = await readRun(cid, uid).catch(error => {
+      if (known) throw pending(hash);
+      throw error;
+    });
+    const { confirmed, inputs, check } = plan(before);
+    if (confirmed) return { ...confirmed, hash };
+    if (known) throw pending(hash);
+
+    const wallet = getWallet();
+    if (!wallet.sendTransaction) throw Error('Update Psy Wallet to sign transactions.');
+    if (await activeUid(wallet, address) !== uid) throw Error('Pilot ID changed. Reconnect your wallet.');
+    // Also check here for browsers without Web Locks. A second tab may have
+    // submitted while this tab was checking the wallet.
+    const latest = load(key);
+    if (latest?.id === id) throw pending(txHash(latest.hash));
+    const call = { contract_id: BigInt(cid), method_name: method, inputs: inputs.map(BigInt) };
+    report(method === 'settle' ? 'Confirm your score in Psy Wallet…' : 'Approve the session in Psy Wallet…');
+    hash = await within(send(wallet, address, call, key, id), 90000, pending(null));
+
+    report('Waiting for Staging confirmation…');
+    const until = Date.now() + 60000;
+    for (let i = 0; i < 20 && Date.now() < until; i++) {
+      if (i) await sleep(2500);
+      // Only repeat reads. The wallet may have sent the transaction even if
+      // no hash came back or the RPC was temporarily unavailable.
+      const state = await readRun(cid, uid).catch(() => null);
+      if (!state || state.cp < before.cp) continue;
+      const result = check(state);
+      if (result) return { ...result, hash };
+    }
+    throw pending(hash);
+  });
+}
+
+export async function openRun(cid, pilot, course, publicKey, onStatus) {
+  const pk = Array.isArray(publicKey) ? [...publicKey] : [];
+  if (!COURSES.includes(course) || pk.length !== 16 || !pk.some(Boolean) ||
+      pk.some(word => !Number.isInteger(word) || word < 0 || word >= maxWord)) {
+    throw Error('Invalid course or session key.');
+  }
+  const uid = pilot.uid;
+  function opened(state) {
+    const { cp, round, deadline } = state;
+    if (state.status !== 1 || state.course !== course || !sameKey(pk, state.publicKey)) {
+      throw Error('Another round is active. Start with a fresh session key.');
+    }
+    if (cp > deadline) throw Error('Session expired. Start a new round.');
+    return { cp, context: { cid, uid, round, course, deadline } };
+  }
+  return transact(cid, pilot, 'open_session', pk.join(','), before => {
+    if (sameKey(pk, before.publicKey)) return { confirmed: opened(before) };
+    if (before.round === maxWord || before.cp > maxWord - 90) throw Error('Staging round limit reached.');
+    return {
+      inputs: [before.round, course, ...pk],
+      check(state) {
+        if (state.round <= before.round) return null;
+        if (state.round !== before.round + 1) throw Error('A later round replaced this session.');
+        return opened(state);
+      },
+    };
+  }, onStatus);
+}
+
+function checkResult(replay, state) {
+  const { round, course, deadline } = replay.context;
+  const { moves } = replay.receipts[7];
+  const pk = replay.publicKey;
+  if (state.round !== round || state.course !== course || state.deadline !== deadline ||
+      !sameKey(pk, state.publicKey)) throw Error('This replay does not match the current round.');
+  if (state.status === 2) {
+    if (state.moves !== moves) throw Error('Different moves already settled this round.');
+    const { cp, hits, best, finished } = state;
+    if (hits !== tally(course, moves)) throw Error('The confirmed score differs from the replay.');
+    return { cp, hits, best, finished };
+  }
+  if (state.cp > deadline) throw Error('Session expired. Start a new round.');
+  return null;
+}
+
+// A recovery check never needs a wallet permission or a signature.
+export async function inspectRun(replay) {
+  if (!verifyReplay(replay) || !replay.context.cid) throw Error('Invalid Staging replay.');
+  return checkResult(replay, await readRun(replay.context.cid, replay.context.uid));
+}
+
+export async function settleRun(pilot, replay, onStatus) {
+  if (!verifyReplay(replay)) throw Error('Could not verify all eight signed moves.');
+  const { cid, uid, round, course, deadline } = replay.context;
+  if (!uid || uid !== pilot.uid) throw Error('Reconnect the pilot who opened this round.');
+  const pk = [...replay.publicKey];
+  const { moves, signature } = replay.receipts[7];
+  const inputs = [round, moves, ...signature];
+  const settled = state => checkResult(replay, state);
+  const id = [round, course, deadline, ...pk].join(',');
+  return transact(cid, pilot, 'settle', id, before => ({
+    confirmed: settled(before), inputs, check: settled,
+  }), onStatus);
+}

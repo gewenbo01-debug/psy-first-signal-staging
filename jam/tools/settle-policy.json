@@ -1,0 +1,28 @@
+{
+  "per_transaction": {
+    "All": [
+      {
+        "Contract": 3141
+      },
+      {
+        "Method": 2227331213
+      },
+      {
+        "Input": {
+          "word": 0,
+          "comparison": "Eq",
+          "value": 1
+        }
+      },
+      {
+        "Input": {
+          "word": 1,
+          "comparison": "Lte",
+          "value": 65535
+        }
+      }
+    ]
+  },
+  "min_tx_count": 1,
+  "max_tx_count": 1
+}

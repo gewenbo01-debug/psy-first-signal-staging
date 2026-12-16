@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' https://services-stg.psy-protocol.xyz; base-uri 'none'; form-action 'none'">
+  <title>Deploy Sky Relay · Psy Staging</title>
+  <link rel="icon" href="../assets/psy-wordmark.svg">
+  <style>
+    :root { color-scheme:light; --ink:#0e2c62; --blue:#174dbd; --muted:#48638a; --line:#ccdaef; }
+    * { box-sizing:border-box }
+    [hidden] { display:none!important }
+    body { margin:0 auto; max-width:848px; padding:0 24px 54px; font:16px/1.5 system-ui,sans-serif; color:var(--ink); background:#f6faff }
+    nav, .actions, .entry { display:flex; align-items:center; gap:12px }
+    nav { padding:24px 0; justify-content:space-between; border-bottom:1px solid var(--line) }
+    nav img { width:64px; display:block }
+    a { color:var(--blue); text-underline-offset:4px; font-weight:600 }
+    a:hover { text-decoration-thickness:2px }
+    header { padding:32px 0 18px }
+    h1,h2,p,dl { margin:0 }
+    h1,h2 { font-family:"Avenir Next",system-ui,sans-serif; line-height:1.14; letter-spacing:-.04em }
+    h1 { font-size:clamp(34px,5vw,48px); margin:6px 0 10px }
+    h2 { font-size:22px; margin-bottom:12px }
+    code, .network, input, dd, .identity { font:14px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace; overflow-wrap:anywhere }
+    .network { text-transform:uppercase; letter-spacing:.11em; font-size:13px; font-weight:700; color:var(--blue) }
+    .network::before { content:""; display:inline-block; width:18px; height:9px; background:repeating-linear-gradient(115deg,var(--blue) 0 3px,transparent 3px 6px); margin-right:8px }
+    p,dt { color:var(--muted) }
+    .build { padding:20px 22px; background:white; border:1px solid var(--line); border-radius:14px }
+    dl { display:grid; grid-template-columns:95px minmax(0,1fr); gap:8px 10px; font-size:14px }
+    dd { margin:0; white-space:pre-wrap }
+    #digest { user-select:all; color:var(--blue) }
+    section { padding:24px 0 }
+    section:last-child { border-top:1px solid var(--line) }
+    .actions { flex-wrap:wrap; margin:14px 0 10px }
+    button,input { border:1px solid var(--line); color:var(--ink); background:white; padding:10px 16px; min-height:44px; border-radius:9px }
+    button { font:600 15px/1.4 system-ui,sans-serif; cursor:pointer }
+    button:hover:enabled { border-color:var(--blue); color:var(--blue) }
+    #deploy { color:white; background:var(--blue); border-color:var(--blue) }
+    #deploy:enabled:hover { background:var(--ink) }
+    button:disabled, #deploy:disabled { cursor:default; color:#53698c; background:#e6effb; border-color:#dae5f5 }
+    :focus-visible { outline:3px solid var(--blue); outline-offset:3px }
+    label,.note { font-size:14px }
+    .entry { margin:6px 0 10px }
+    input { min-width:0; flex:1; padding:10px; font-size:15px }
+    [role=status],.identity { overflow-wrap:anywhere }
+    .identity { margin-bottom:8px }
+    [data-error=true] { color:#992d22 }
+    #result { margin-top:18px; background:#e6effb; border-left:4px solid var(--blue); padding:16px; overflow-wrap:anywhere }
+    #result p { color:var(--ink); margin-top:6px }
+    #contract-id { font-size:24px; user-select:all }
+    #cancelled { margin-top:12px }
+    @media(max-width:620px){
+      body { padding:0 16px 32px }
+      nav { padding:18px 0 }
+      header { padding:24px 0 16px }
+      .build { padding:16px }
+      dl { grid-template-columns:minmax(0,1fr); gap:2px }
+      dt:not(:first-child) { margin-top:8px }
+      .entry { align-items:stretch; flex-direction:column; gap:8px }
+      .actions button { flex:1 }
+      input { font-size:16px }
+    }
+  </style>
+</head>
+<body>
+  <nav aria-label="Game jam">
+    <img src="../assets/psy-wordmark.svg" alt="Psy">
+    <a href="../guide.html">Back to the guide</a>
+  </nav>
+  <main>
+    <header>
+      <div class="network">Psy Staging</div>
+      <h1>Deploy Sky Relay</h1>
+      <p>Check the build against your local file, then approve one deployment in Psy Wallet.</p>
+    </header>
+    <section class="build" aria-label="Compiled contract">
+      <h2><a href="../contract/build/compilation_artifact.json" download>Contract artifact</a></h2>
+      <p id="loader" role="status">Reading the compiled contract…</p>
+      <dl id="metadata" hidden>
+        <dt>Contract</dt><dd id="name"></dd>
+        <dt>Methods</dt><dd id="methods"></dd>
+        <dt>SHA-256</dt><dd id="digest"></dd>
+      </dl>
+    </section>
+    <section aria-label="Wallet">
+      <h2>Staging wallet</h2>
+      <p id="identity">Connect a registered Staging account. Connecting alone sends no transaction.</p>
+      <div class="actions">
+        <button id="connect" disabled>Connect</button>
+        <button id="deploy" disabled>Deploy</button>
+      </div>
+      <p id="status" role="status"></p>
+      <button id="cancelled" hidden>I confirmed the request was cancelled</button>
+    </section>
+    <section aria-label="Deployment receipt">
+      <h2>Check a deployment</h2>
+      <label for="hash">Transaction hash from Psy Wallet</label>
+      <div class="entry">
+        <input id="hash" type="text" placeholder="64 hexadecimal characters" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="68">
+        <button id="check" disabled>Check receipt</button>
+      </div>
+      <p class="note">Checking is read-only. If the wallet is still processing, keep the hash and check again here.</p>
+      <p id="receipt" role="status"></p>
+      <div id="result" hidden role="status">
+        <strong>Contract ID <code id="contract-id"></code></strong>
+        <p id="instruction"></p>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    const $ = id => document.getElementById(id);
+    const coordinator = 'https://coordinator-stg.psy-protocol.xyz';
+    const service = 'https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/';
+    const hex = /^[a-f0-9]{64}$/;
+    let artifact, digest, account, provider, pending, busy = false, epoch = 0;
+    const show = (id, text, error = false) => {
+      $(id).textContent = text;
+      $(id).dataset.error = String(error);
+    };
+    const normalize = value => {
+      const s = typeof value === 'string' ? value.trim().toLowerCase().replace(/^0x/, '') : '';
+      return hex.test(s) ? s : '';
+    };
+    function walletHash(raw) {
+      for (let i = 0; raw != null && i < 5; i++) {
+        if (typeof raw === 'string') {
+          if (normalize(raw)) return normalize(raw);
+          try { raw = JSON.parse(raw); } catch { return ''; }
+        } else {
+          raw = raw.content_hash ?? raw.tx_hash ?? raw.txHash ?? raw.sendTxHash ?? raw.transaction_hash ?? raw.hash ?? raw.result;
+        }
+      }
+      return '';
+    }
+    function controls() {
+      $('connect').disabled = busy || self !== top;
+      $('deploy').disabled = busy || !account || !artifact || !!pending || !!$('hash').value.trim();
+      $('check').disabled = busy || !account || !$('hash').value.trim();
+      $('hash').readOnly = busy || !!pending?.hash;
+      $('cancelled').hidden = busy || !pending || !!pending.hash || !!pending.blocked;
+    }
+    async function loadBuild() {
+      try {
+        if (!window.isSecureContext) throw Error('Use localhost or HTTPS to verify the build.');
+        const response = await fetch('../contract/build/compilation_artifact.json', {
+          mode:'same-origin', redirect:'error', cache:'no-store', signal:AbortSignal.timeout(15000)
+        });
+        if (!response.ok) throw Error('Cannot load the build. Serve the project with npm run dev.');
+        const bytes = await response.arrayBuffer();
+        const hash = await crypto.subtle.digest('SHA-256', bytes);
+        digest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+        const obj = JSON.parse(new TextDecoder().decode(bytes), (_, v) => {
+          if (typeof v === 'number' && !Number.isSafeInteger(v)) throw Error('This build contains unsupported numeric values.');
+          return v;
+        });
+        const contract = obj.abi?.contract;
+        const defs = obj.circuit_definitions;
+        if (!contract?.name || !Array.isArray(defs) || !defs.length ||
+            !Array.isArray(contract.methods) || defs.length !== contract.methods.length ||
+            !contract.methods.every(m => defs.some(d => d.name === m.name && d.method_id === m.method_id))) {
+          throw Error('The contract methods and circuits do not match. Rebuild the contract.');
+        }
+        show('name', contract.name + ' · ABI ' + obj.abi.schema_version + ' · ' + bytes.byteLength.toLocaleString('en-US') + ' bytes');
+        show('methods', contract.methods.map(m => m.name + '(' + m.inputs.map(i => i.name).join(', ') + ')').join('\n'));
+        show('digest', digest);
+        $('loader').hidden = true;
+        $('metadata').hidden = false;
+        artifact = obj;
+      } catch (e) {
+        show('loader', 'Build unavailable. ' + e.message, true);
+      }
+      controls();
+    }
+
+    // Only public deployment references go into storage. Keep one slot per registered account.
+    const key = a => 'psy:sky-relay:staging:deploy:v1:' + a.uid;
+    function saved(a) {
+      const value = localStorage.getItem(key(a));
+      if (!value) return null;
+      const item = JSON.parse(value);
+      if (!hex.test(item.digest) || (item.hash !== '' && !normalize(item.hash))) throw Error('Invalid saved deployment. Check your wallet history.');
+      return item;
+    }
+    function restore() {
+      if (!account) return;
+      try { pending = saved(account); }
+      catch {
+        pending = {hash:'', blocked:true};
+        show('status','Storage is unavailable. Restore browser storage to deploy. You can still check a receipt.',true);
+        return;
+      }
+      $('hash').value = pending?.hash || '';
+      if (pending?.hash) show('status','Saved deployment found. Check its receipt below.');
+      else if (pending) show('status','A wallet request is unresolved. Find its hash in wallet activity before doing anything else.');
+      else show('status', 'Review the contract above. Deploy opens the wallet for approval.');
+    }
+    function disconnect() {
+      epoch++;
+      account = pending = null;
+      $('result').hidden = true;
+      $('hash').value = '';
+      $('identity').className = '';
+      $('connect').textContent = 'Connect';
+      show('identity','Connect a registered Staging account.');
+      show('status','Wallet changed. Reconnect to check this account.');
+      show('receipt','');
+      controls();
+    }
+    function bind(p) {
+      if (p === provider) return;
+      for (const event of ['accountsChanged','chainChanged','disconnect']) {
+        provider?.removeListener?.(event,disconnect);
+        p.on?.(event,disconnect);
+      }
+      provider = p;
+    }
+    async function verify(address, expectedUid) {
+      const p = provider, token = epoch;
+      const cfg = await p.request({method:'psy_getNetworkConfig'});
+      const urls = cfg?.coordinator_configs?.flatMap(c => c.rpc_url);
+      const realms = ['https://realm0-stg.psy-protocol.xyz','https://realm1-stg.psy-protocol.xyz'];
+      const origin = url => { try { return new URL(url).origin; } catch { return ''; } };
+      if (!urls?.length || !urls.every(url => origin(url) === coordinator) ||
+          !(cfg.realm_configs || []).every(c => [c.rpc_url].flat().every(url => realms.includes(origin(url))))) {
+        throw Error('Switch Psy Wallet to Staging and reconnect.');
+      }
+      const raw = await p.request({method:'psy_getUserId',params:[address]});
+      const uid = Number(raw);
+      if (!/^\d+$/.test(String(raw)) || !Number.isSafeInteger(uid) || uid <= 0 || uid >= 2 ** 24) throw Error('Register this account on Staging first.');
+      const selected = typeof p.accounts === 'function' ? await p.accounts() : await p.request({method:'psy_accounts'});
+      if (!address || (selected?.accounts ?? selected)?.[0] !== address || (expectedUid && uid !== expectedUid) ||
+          p !== window.psy || token !== epoch) throw Error('The active wallet changed. Reconnect before continuing.');
+      return {uid,address};
+    }
+    async function recheck(a) {
+      try { await verify(a.address, a.uid); }
+      catch (e) {
+        if (account === a) disconnect();
+        throw e;
+      }
+    }
+    async function run(action) {
+      if (busy || self !== top) return;
+      busy = true;
+      controls();
+      try { await action(); }
+      catch (e) { show('status',e?.message || 'Wallet request failed. Check the extension.',true); }
+      finally { busy = false; controls(); }
+    }
+    $('connect').onclick = () => run(async () => {
+      const previousHash = account ? '' : $('hash').value;
+      disconnect();
+      if (!window.psy?.requestAccounts) throw Error('Open this page with the Psy Wallet extension installed and unlocked.');
+      bind(window.psy);
+      show('status','Approve the connection in Psy Wallet.');
+      const result = await provider.requestAccounts();
+      const address = (result?.accounts ?? result)?.[0];
+      if (typeof address !== 'string' || !address) throw Error('No account selected.');
+      account = await verify(address);
+      show('identity','User ' + account.uid + ' · ' + address);
+      $('identity').className = 'identity';
+      $('connect').textContent = 'Reconnect';
+      restore();
+      if (!pending) $('hash').value = previousHash;
+    });
+    async function checkReceipt(a, hash) {
+      $('result').hidden = true;
+      if (!hash) return show('receipt','Enter the 64-character deployment hash from your wallet.',true);
+      show('receipt','Checking the Staging receipt…');
+      try {
+        const res = await fetch(service + hash, {redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});
+        if (account !== a) return;
+        const waiting = 'No included receipt yet. Check the hash and try again in a few moments.';
+        if (res.status === 404) return show('receipt',waiting);
+        if (!res.ok) throw Error('Staging receipts are unavailable. Try checking again later.');
+        const {data} = await res.json();
+        if (account !== a) return;
+        if (!data) return show('receipt',waiting);
+        if (normalize(data.content_hash) !== hash || data.tx_type !== 'DeployContract' || String(data.owner_user_id) !== String(a.uid)) {
+          throw Error('This receipt does not match the deployment hash, transaction type and connected user.');
+        }
+        if (data.status !== 'included') return show('receipt',waiting);
+        const id = data.result?.contract_id;
+        if (!Number.isSafeInteger(id) || id <= 0) throw Error('The receipt has no valid contract ID. Check again later.');
+        const tracked = pending && !pending.blocked && pending.hash === hash && pending.digest === digest;
+        show('receipt',tracked ? 'Deployment included on Staging.' : 'Account and deployment verified. Confirm this hash belongs to the intended build.');
+        show('contract-id',String(id));
+        show('instruction','Set CONTRACT_ID to ' + id + ' in src/config.js, then restart your game.');
+        $('result').hidden = false;
+        if (pending && !pending.blocked) {
+          const current = saved(a);
+          if (current && (!current.hash || current.hash === hash)) {
+            localStorage.removeItem(key(a));
+            pending = null;
+          }
+        }
+        show('status','Receipt confirmed. Your game can now use the contract ID below.');
+      } catch (e) {
+        if (account === a) show('receipt',e.message,true);
+      }
+    }
+    $('hash').oninput = () => {
+      $('result').hidden = true;
+      show('receipt','');
+      controls();
+    };
+    $('check').onclick = () => run(async () => {
+      const a = account;
+      await recheck(a);
+      if (account !== a) return;
+      const hash = normalize($('hash').value);
+      if (pending && !pending.blocked && !pending.hash && navigator.locks) {
+        await navigator.locks.request(key(a), {ifAvailable:true}, async lock => {
+          if (!lock) throw Error('A wallet request is still open in another tab. Check that tab first.');
+          if (account !== a) return;
+          if (saved(a)?.hash) return restore();
+          await checkReceipt(a,hash);
+        });
+      } else await checkReceipt(a,hash);
+    });
+    async function deployOnce(a) {
+      if (!a || !artifact || account !== a || $('hash').value.trim()) return;
+      await recheck(a);
+      if (account !== a) return;
+      if (saved(a)) return restore();
+      const marker = {digest,hash:''};
+      localStorage.setItem(key(a), JSON.stringify(marker));
+      pending = marker;
+      show('status','Confirm the deployment in Psy Wallet. Keep this page open while the wallet generates the proof.');
+      let raw;
+      try {
+        raw = await provider.request({method:'psy_deployContract',params:[a.address,artifact.circuit_definitions,artifact.abi]});
+      } catch (e) {
+        if (e?.code === 4001) {
+          localStorage.removeItem(key(a));
+          if (a === account) { pending = null; show('status','Deployment declined in the wallet.'); }
+        } else if (a === account) {
+          show('status','No submission confirmed. Check Psy Wallet for a hash or cancellation before continuing.',true);
+        }
+        return;
+      }
+      const hash = walletHash(raw);
+      if (!hash) throw Error('No usable hash returned. Look up the deployment in your wallet and paste its hash below.');
+      marker.hash = hash;
+      try { localStorage.setItem(key(a), JSON.stringify(marker)); }
+      catch { throw Error('Save this hash now. Browser storage failed. ' + hash); }
+      if (account !== a) return;
+      $('hash').value = hash;
+      show('status','Deployment submitted. The transaction hash is saved in this browser.');
+      await checkReceipt(a,hash);
+    }
+    $('deploy').onclick = () => run(async () => {
+      if (!account || pending) return;
+      const a = account;
+      if (!navigator.locks) throw Error('Use a browser with Web Locks to prevent duplicate submissions.');
+      await navigator.locks.request(key(a), {ifAvailable:true}, async lock => {
+        if (!lock) throw Error('Another tab is handling this deployment. Check its progress there.');
+        await deployOnce(a);
+      });
+    });
+    $('cancelled').onclick = () => run(async () => {
+      if (!account || !pending || pending.blocked || pending.hash) return;
+      const a = account;
+      await navigator.locks.request(key(a), {ifAvailable:true}, lock => {
+        if (!lock || account !== a || saved(a)?.hash) return restore();
+        if (!confirm('Only clear this request if Psy Wallet shows it was cancelled or failed before submission. Clear it now?')) return;
+        localStorage.removeItem(key(a));
+        restore();
+      });
+    });
+    addEventListener('storage', e => {
+      if (account && e.key === key(account) && !busy) { restore(); controls(); }
+    });
+    if (self !== top) show('status','Open the deployment page in its own tab.',true);
+    controls();
+    loadBuild();
+  </script>
+</body>
+</html>

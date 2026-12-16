@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Sky Relay developer guide · Psy Game Jam</title>
+<script defer src="verify-sample.js"></script>
+<link rel="icon" href="assets/psychonaut.png">
+<style>
+@font-face{font-family:Archivo;src:url(assets/archivo.woff2);font-style:italic;font-weight:100 900;font-display:swap}
+@font-face{font-family:Space;src:url(assets/space.woff2);font-weight:300 700;font-display:swap}
+@font-face{font-family:Plex;src:url(assets/mono.woff2);font-weight:500;font-display:swap}
+*{box-sizing:border-box}
+:root{color:#0e2c62;background:#f6faff;font:17px/1.65 Space,Arial,sans-serif;--line:#ccdaef;--blue:#174dbd;--mono:Plex,monospace}
+body{max-width:1230px;padding:0 clamp(18px,4vw,56px);margin:auto}
+header,header nav,footer{display:flex;align-items:center;justify-content:space-between;gap:18px}
+header,footer{padding:22px 0}
+header{border-bottom:1px solid var(--line)}
+header img{display:block;width:70px}
+header a,footer a{font-size:16px;font-weight:700}
+footer{border-top:1px solid var(--line);flex-wrap:wrap}
+a{color:var(--blue);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #256af4;outline-offset:4px}
+.zip{background:var(--blue);color:white;text-decoration:none;padding:10px 18px;border-radius:10px}
+.zip:hover{background:#0e2c62}
+.audit{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:24px 0}
+.audit button{font:600 16px Space,sans-serif;cursor:pointer;border:0}
+.audit p{margin:0;flex:1 1 220px;font-size:14px}
+.audit button:disabled{opacity:.75;cursor:progress}
+main{display:grid;grid-template-columns:minmax(180px,23%) minmax(0,1fr);gap:clamp(28px,6vw,92px);padding:48px 0 70px}
+aside{align-self:start;position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto;padding-right:14px}
+aside a,details a{display:block;padding:7px 2px;color:#345580;font-size:15px;line-height:1.35;text-decoration:none}
+aside a:hover,details a:hover{text-decoration:underline;color:var(--blue)}
+details{display:none}
+.tag,aside strong,summary{font:500 13px/1.5 var(--mono);color:var(--blue);text-transform:uppercase;letter-spacing:.08em}
+aside strong{display:block;margin-bottom:12px}
+article img{width:100%;height:auto;border-radius:16px;display:block;margin:22px 0}
+article,aside{min-width:0;overflow-wrap:anywhere}
+h1,h2,h3,h4{line-height:1.15;text-wrap:balance;letter-spacing:-.035em;scroll-margin-top:24px}
+h1{font:italic 900 clamp(44px,5.2vw,76px)/1.02 Archivo,sans-serif;letter-spacing:-.05em;word-spacing:.08em;margin:14px 0 24px;font-variation-settings:"wdth" 94}
+h2{font-size:clamp(27px,3vw,36px);margin:48px 0 20px;border-top:1px solid var(--line);padding-top:28px}
+h3{margin:32px 0 12px;font-size:23px}
+p,ul,ol,blockquote{margin:14px 0}
+li+li{margin-top:8px}
+ul,ol{padding-left:1.4em}
+li::marker{color:var(--blue);font-weight:bold}
+code,pre{font:500 .87em/1.65 var(--mono)}
+code{color:#103c94;background:#e5efff;border-radius:4px;padding:1px 4px}
+pre{max-width:100%;overflow:auto;padding:18px 20px;border-radius:12px;color:#eaf4ff;background:#0e2c62;tab-size:2}
+pre code{color:inherit;background:none;font-size:inherit;padding:0}
+blockquote{border-left:4px solid var(--blue);padding:4px 18px;background:#eaf2ff}
+table{display:block;overflow:auto;border-collapse:collapse;margin:20px 0;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:10px 14px;text-align:left;vertical-align:top;min-width:115px}
+th{background:#e5efff}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+article img{max-width:100%;height:auto}
+@media(max-width:800px){
+  main{display:block;padding:24px 0 40px}
+  aside{display:none}
+  details{display:block;margin-bottom:24px;padding:12px 0;border-bottom:1px solid var(--line)}
+  summary{cursor:pointer}
+  header{gap:8px;padding:16px 0}
+  header img{width:50px}
+  header nav{gap:12px}
+  header a,footer a{font-size:14px}
+  .zip{padding:10px 12px}
+  pre{padding:14px;font-size:13px}
+}
+@media(max-width:380px){header nav{gap:8px}.zip{padding:9px}header img{width:44px}}
+@media print{header,footer,aside,details{display:none}main{display:block}pre{white-space:pre-wrap;color:#0e2c62}}
+</style>
+</head>
+<body id="top">
+<header>
+  <a href="index.html"><img src="assets/psy-wordmark.svg" alt="Psy"></a>
+  <nav aria-label="Game"><a href="index.html">Play Sky Relay</a><a class="zip" href="sky-relay.zip" download>Download source</a></nav>
+</header>
+<main>
+  <aside><strong>On this page</strong><nav aria-label="Sections"><a href="#take-your-first-flight">Take your first flight</a>
+<a href="#run-the-starter">Run the starter</a>
+<a href="#make-it-your-game">Make it your game</a>
+<a href="#play-on-psy-staging">Play on Psy Staging</a>
+<a href="#wire-the-two-calls">Wire the two calls</a>
+<a href="#reproduce-the-signed-route">Reproduce the signed route</a>
+<a href="#deploy-your-own-contract">Deploy your own contract</a>
+<a href="#explore-programmable-keys">Explore programmable keys</a>
+<a href="#handle-failure-and-trust">Handle failure and trust</a>
+<a href="#test-the-wallet-flow">Test the wallet flow</a>
+<a href="#ship-a-jam-entry">Ship a jam entry</a></nav></aside>
+  <article>
+    <details><summary>On this page</summary><nav aria-label="Sections"><a href="#take-your-first-flight">Take your first flight</a>
+<a href="#run-the-starter">Run the starter</a>
+<a href="#make-it-your-game">Make it your game</a>
+<a href="#play-on-psy-staging">Play on Psy Staging</a>
+<a href="#wire-the-two-calls">Wire the two calls</a>
+<a href="#reproduce-the-signed-route">Reproduce the signed route</a>
+<a href="#deploy-your-own-contract">Deploy your own contract</a>
+<a href="#explore-programmable-keys">Explore programmable keys</a>
+<a href="#handle-failure-and-trust">Handle failure and trust</a>
+<a href="#test-the-wallet-flow">Test the wallet flow</a>
+<a href="#ship-a-jam-entry">Ship a jam entry</a></nav></details>
+    <div class="tag">Psy Game Jam / Developer guide</div>
+    <h1 id="build-a-game-on-psy">Build a game on Psy</h1>
+<p><strong>Give the player a move they can feel immediately, then give them a result they can verify.</strong> In Sky Relay, you fly a skimmer through eight rings over an ocean. The flight never pauses for a block. A Psy contract checks a signed route, calculates the score and records a personal best.</p>
+<p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/">Play Sky Relay</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip">Download the starter</a> · <a href="./contract/main.psy.rs">Read the contract</a></p>
+<p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/"><img src="./assets/sky-flight.jpg" alt="Sky Relay on Azure Bay. The skimmer approaches the first ring in the center lane."></a></p>
+<h2 id="take-your-first-flight">Take your first flight</h2>
+<p>Choose <strong>Fly now</strong>. Steer with the left and right arrow keys, A and D, or a tap on either side. Each press shifts the skimmer one lane. Follow the lane name at the top. You score one point each time the skimmer reaches the opening of a ring. Press <strong>P</strong> to pause. The flight log in the bottom right shows the signed moves.</p>
+<p>Start with Azure Bay. A perfect run goes <strong>center → left → center → right → right → center → left → center</strong>. The other three courses change the sequence and shorten the interval between rings.</p>
+<p>Choose <strong>Export replay</strong> after the finish. Practice runs locally with a fresh key. The exported JSON contains public data and signatures. Practice uses contract and player IDs of zero, so a practice run cannot turn into a Staging result.</p>
+<h2 id="run-the-starter">Run the starter</h2>
+<p>Use a recent Node.js 22 LTS release with npm, and a browser with WebGL 2. Extract the ZIP and open a terminal in the directory containing <code>package.json</code>. The starter includes the compiled contract. You can play and edit the client without installing a chain toolchain.</p>
+<pre><code class="language-sh">npm ci
+npm test
+npm run dev
+</code></pre>
+<p>Open <a href="http://localhost:4173/">localhost on port 4173</a>. Run these commands in a second terminal from the same directory. Replace the last path with your downloaded replay.</p>
+<pre><code class="language-sh">node scripts/verify-replay.mjs ~/Downloads/sky-relay-practice.json
+npm run build
+</code></pre>
+<p>The verifier checks all eight signatures, rejects changes to earlier moves and recalculates the score. The build produces a static <code>dist/</code> site. Restart the dev server after editing the source. Serve over HTTPS or localhost so Web Crypto and the wallet can run.</p>
+<h2 id="make-it-your-game">Make it your game</h2>
+<p>Start with a change you can see. In <a href="./src/game.js">src/game.js</a>, change Azure Bay from <code>beat: 2.65</code> to <code>beat: 3.2</code>. Restart the server. There are now 3.2 seconds between rings. The route and signature format stay the same. This is a good first experiment because it exposes exactly what the contract can verify.</p>
+<table>
+<thead>
+<tr>
+<th>Build a different game</th>
+<th>Keep the eight inputs</th>
+<th>Change the scene</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Rhythm game</td>
+<td>Three drum pads</td>
+<td>Pulse the target pad before each beat.</td>
+</tr>
+<tr>
+<td>Orbital courier</td>
+<td>Three docking ports</td>
+<td>Give the pilot eight deliveries.</td>
+</tr>
+<tr>
+<td>Robot relay</td>
+<td>Three instructions</td>
+<td>Let an agent pick a move, then show humans the replay.</td>
+</tr>
+</tbody></table>
+<p>For all three, keep the lane numbers and use the same scoring rule. Replace the Three.js scene in <a href="./src/sky.js">src/sky.js</a> and dispatch each decision through <a href="./src/main.js">src/main.js</a>. The view can change without another deployment. For competition, use a trusted source of timing or opponent input. A player can edit their local clock.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="./src/game.js">src/game.js</a></td>
+<td>Defines the courses, crossing rule and deterministic score.</td>
+</tr>
+<tr>
+<td><a href="./src/session.js">src/session.js</a></td>
+<td>Creates the temporary key, signs each move history and checks replays.</td>
+</tr>
+<tr>
+<td><a href="./src/chain.js">src/chain.js</a></td>
+<td>Checks the wallet and network, sends calls and reads confirmed state.</td>
+</tr>
+<tr>
+<td><a href="./contract/main.psy.rs">contract/main.psy.rs</a></td>
+<td>Authorizes a session, verifies the final route and updates the score.</td>
+</tr>
+<tr>
+<td><a href="./src/config.js">src/config.js</a></td>
+<td>Selects the Staging contract for your build.</td>
+</tr>
+</tbody></table>
+<h3 id="give-an-agent-the-controls">Give an agent the controls</h3>
+<p>Run this tiny offline <a href="./scripts/pilot.mjs">pilot</a>. It picks the target lane at every gate. The second run uses eight center moves instead. Neither command needs a wallet.</p>
+<pre><code class="language-sh">node scripts/pilot.mjs 18065 &gt; pilot.json
+node scripts/verify-replay.mjs pilot.json
+node scripts/pilot.mjs 18065 CCCCCCCC &gt; center.json
+node scripts/verify-replay.mjs center.json
+</code></pre>
+<p>Expect 8/8 and 4/8. Both histories have valid signatures. Change <code>decide()</code> to experiment with an agent that only sees the current target. The comparison is also a quick way to show why a valid signature alone cannot prove human skill.</p>
+<h2 id="play-on-psy-staging">Play on Psy Staging</h2>
+<p>The shared deployment is pending. You can play without a wallet or follow <strong>Deploy your own contract</strong> below and set the new ID in your local build.</p>
+<p>Use a registered <a href="https://wallet-stg.psy-protocol.xyz/">Psy Wallet for Staging</a> with test PSY for network fees. Use a wallet build compatible with the current Staging prover. The network configuration is published in <a href="https://github.com/PsyProtocol/psy-genesis/blob/mainnet-beta/config.json">Psy Genesis</a>. Staging uses magic <code>0x1337CF514544CF69</code>. The game&#39;s wallet adapter checks the coordinator and realm endpoints before sending.</p>
+<ol>
+<li>Select a course, then <strong>Psy Staging</strong> and <strong>Connect wallet</strong>. Check the numeric pilot and contract IDs. Connecting alone sends no transaction.</li>
+<li>Choose <strong>Open session</strong>. Review the contract, method and fee in the wallet. The first transaction registers a public key for this round. A new session replaces the previous unfinished round for this account and contract.</li>
+<li>Wait for the game to read back the new round, key and deadline. Fly through eight rings. The wallet stays out of the flight. Each move signs the entire route so far.</li>
+<li>Choose <strong>Settle run</strong>. The second transaction carries the final packed route and its session signature. After inclusion the client reads the player&#39;s state at a single checkpoint and checks the score. Open <strong>Flight log</strong> for the round and checkpoint.</li>
+</ol>
+<p>The deadline is the opening checkpoint plus <strong>90 checkpoints</strong>, inclusive. Actual elapsed time varies. Pausing the game does not pause the network. Settle promptly. Scores are the only reward. This game never requests a token approval, transfer or NFT claim.</p>
+<h2 id="wire-the-two-calls">Wire the two calls</h2>
+<p>The browser uses the injected <code>window.psy</code> provider. For another frontend, start from the <a href="https://github.com/PsyProtocol/psy-template/blob/main/dapp/src/lib/psy.ts">Psy dapp example</a> and the guarded calls in this starter. Keep the following operations behind separate user actions. This excerpt shows the data flow. Use the full adapter for wallet changes, rejection, recovery and pending state.</p>
+<pre><code class="language-js">import { CONTRACT_ID } from &#39;./src/config.js&#39;
+import { createSession, verifyReplay } from &#39;./src/session.js&#39;
+import { connectPilot, openRun, settleRun } from &#39;./src/chain.js&#39;
+
+// Connect on a user gesture, then show the pilot and course for review.
+const pilot = await connectPilot()
+const session = createSession()
+
+// Open after the player approves this course.
+const { context } = await openRun(CONTRACT_ID, pilot, 18065, session.publicKey)
+session.bind(context)
+const replay = { context, publicKey: session.publicKey, receipts: [] }
+
+// Call once at each crossing. Pass the actual lane, including misses.
+function onGate(lane) {
+  replay.receipts.push(session.record(lane))
+}
+
+// Settle only after the player reviews the result.
+async function onSettle() {
+  if (!verifyReplay(replay)) throw Error(&#39;Incomplete or invalid replay&#39;)
+  return settleRun(pilot, replay)
+}
+</code></pre>
+<p>Each wallet call uses <code>sendTransaction(address, { contract_id, method_name, inputs })</code> with a BigInt contract ID and BigInt inputs. The <a href="./contract/build/abi.json">ABI</a> flattens each array into 16 field elements. Each method takes 18 field elements in total.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Inputs in order</th>
+<th>Accepted effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>open_session</code> · <code>2518630453</code></td>
+<td>Previous round, course code, 16 public key words</td>
+<td>Increments the round, stores the course, deadline and key, sets status to 1.</td>
+</tr>
+<tr>
+<td><code>settle</code> · <code>2227331213</code></td>
+<td>Current round, packed moves, 16 signature words</td>
+<td>Verifies the signature, calculates hits, updates best and completed count, sets status to 2.</td>
+</tr>
+</tbody></table>
+<p>The contract requires a direct call from the player account. Each player&#39;s first expected round is zero. Read the current value for every subsequent opening. The same round cannot settle twice. The score fields still hold the previous result while a new session is open, so check the round and status before displaying a settlement.</p>
+<h2 id="reproduce-the-signed-route">Reproduce the signed route</h2>
+<p>Number lanes as left = 0, center = 1 and right = 2. Pack two bits per decision with the first gate in the lowest pair. Lane 3 is invalid. Both targets and actual moves use this format.</p>
+<pre><code class="language-js">const lanes = [1, 0, 1, 2, 2, 1, 0, 1]
+const moves = lanes.reduce((n, lane, i) =&gt; n + lane * 4 ** i, 0)
+console.assert(moves === 18065)
+</code></pre>
+<p>The four course codes are 18065, 25625, 25185 and 33929. To change an actual route, update both client allowlists in <code>game.js</code> and <code>session.js</code>, the contract&#39;s course check and your test fixtures. Compile and deploy the new contract before switching the client.</p>
+<p>Every receipt signs the following Poseidon digest. The final field is protocol version 1.</p>
+<pre><code class="language-text">poseidon_two_to_one(
+  [contract_id, user_id, round, course],
+  [deadline, gate_count, packed_moves, 1]
+)
+</code></pre>
+<p>Serialize the four 64-bit output words in order h3, h2, h1, h0, each big-endian. Sign those 32 bytes directly with secp256k1 ECDSA. The client emits low-S signatures. Public keys are x followed by y and signatures are r followed by s. Each component is eight 32-bit words, least significant word first. The VM reserves <code>0xffffffff</code>. The client regenerates a key or signature containing this word.</p>
+<p>The browser checks eight signed prefixes. The contract verifies the last signature with <code>gate_count = 8</code> and recomputes all eight hits. That keeps the on-chain payload fixed. The first seven receipts make the local history inspectable. They are absent from the settlement call.</p>
+<h2 id="deploy-your-own-contract">Deploy your own contract</h2>
+<p>The fastest path uses the included <a href="./contract/build/compilation_artifact.json">compilation artifact</a>. Check the source and compare its bundled artifact digest with the deployment page before signing.</p>
+<pre><code class="language-text">SHA-256  d53b2366c5b1c03c6159210f6789bf2a15a63b42644e4ce5c75e85a723b66d02
+</code></pre>
+<ol>
+<li>Open <a href="./tools/deploy.html">Deploy Sky Relay</a> from the local dev server or the hosted guide. Connect your registered Staging wallet.</li>
+<li>Review the methods and digest. Choose <strong>Deploy</strong> and confirm the fee in the wallet. This is a separate developer transaction. Players do not deploy a contract to play.</li>
+<li>Wait for an included deployment receipt. Copy the assigned contract ID into <code>src/config.js</code> in your local source. Restart the server and confirm the new ID on the connection screen.</li>
+<li>Fly and settle one round. Verify its exported JSON with <code>--staging</code>. Change one move in a copy and ensure verification fails.</li>
+</ol>
+<p>The source in this starter uses the Rust-style <code>.psy.rs</code> dialect. The compiled artifact is portable across the tested frontend and deployment path. To rebuild the original source use a compatible compiler. This command was tested with the Psy 0.1.2 toolchain&#39;s compiler.</p>
+<pre><code class="language-sh">psy_user_cli compile --source contract/main.psy.rs --output-dir contract/build
+python3 -B tests/contract.py
+</code></pre>
+<p>A CLI that expects the newer <code>.psy</code> grammar may reject <code>&amp;mut self</code>. Use the bundled build in that case. Compiler compatibility and deployment prover compatibility are separate checks. A verifier fingerprint mismatch means the coordinator rejected the deployment. Switch to a compatible Staging prover before trying again.</p>
+<h2 id="explore-programmable-keys">Explore programmable keys</h2>
+<p>The demo uses an <strong>application-level session key</strong>. The client keeps the secret in memory, binds it to one confirmed context and clears its key buffer on completion or exit. The contract accepts a score only for the current round of the calling account through its deadline. The session key has no wallet spending permission.</p>
+<p>For a separate exercise, a CLI with the SD key policy checker can test <a href="./tools/settle-policy.json">a single-call policy</a> offline. It restricts one batch to one call to the offline test contract 3141 and its settle method, round 1, and a 16-bit moves word. Try both commands. The second must fail because it names round 2.</p>
+<pre><code class="language-sh">psy_user_cli wallet sd-key-policy-check --definition tools/settle-policy.json --call 3141:2227331213:1,18065
+psy_user_cli wallet sd-key-policy-check --definition tools/settle-policy.json --call 3141:2227331213:2,18065
+</code></pre>
+<p>These are partial policy probes. They neither register a key nor submit an ABI-complete transaction. The policy checks a batch, while the contract enforces expiry, valid lanes, the signature and single settlement. Replace the contract ID in the policy if you deploy a fork.</p>
+<h2 id="handle-failure-and-trust">Handle failure and trust</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What your game should do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Wallet is absent or points to another network</td>
+<td>Offer practice. Require the Staging wallet and the registered account for writes.</td>
+</tr>
+<tr>
+<td>User rejects a prompt</td>
+<td>Keep the score. Allow an explicit retry.</td>
+</tr>
+<tr>
+<td>A request times out</td>
+<td>Check the wallet history and read the current round. An unknown result can still land. Never blindly submit twice.</td>
+</tr>
+<tr>
+<td>Player reloads mid-flight</td>
+<td>The ephemeral key is lost. Start a new session to replace the abandoned one.</td>
+</tr>
+<tr>
+<td>Player reloads after finishing</td>
+<td>Use <strong>Review saved run</strong> and <strong>Check run</strong>. This reads state first. An open, unexpired round can then be settled from the same wallet.</td>
+</tr>
+<tr>
+<td>Storage is unavailable</td>
+<td>Keep the tab open and export the replay. The file supports independent verification. The game has no replay import.</td>
+</tr>
+<tr>
+<td>A different round has opened or the deadline passed</td>
+<td>Keep the old replay for inspection and start a new round.</td>
+</tr>
+</tbody></table>
+<p>A local signature authenticates a sequence of decisions. The person controlling the browser can generate a perfect route, fork it or abandon a loss. Both the game key and wallet are controlled by that player. This demo gives immediate local feedback and later on-chain settlement. It provides no independent referee, proof of human play, Sybil protection, guaranteed settlement or network finality during flight.</p>
+<p>For a two-player game, bind both parties, the network, rules and match ID into the signed transcript. Define which state requires both signatures, how a player can challenge a conflicting result and how a stalled match expires. Keep prizes out until those rules and independent checks are in place.</p>
+<h2 id="test-the-wallet-flow">Test the wallet flow</h2>
+<p>The optional browser test uses Chrome, Python 3.10 or newer, Playwright and cryptography. Keep the local dev server running. The test injects a simulated wallet, intercepts all Staging traffic and checks exported signatures with OpenSSL. It exercises recovery without spending test PSY.</p>
+<pre><code class="language-sh">python3 -m venv .venv
+.venv/bin/python -m pip install playwright cryptography
+.venv/bin/python tests/browser.py
+.venv/bin/python tests/browser.py --mobile --before-reload
+</code></pre>
+<h2 id="ship-a-jam-entry">Ship a jam entry</h2>
+<p>Publish the contents of <code>dist/</code> to a static HTTPS host. Keep the included third-party licenses. A strong entry lets another developer play immediately, inspect a replay and trace a confirmed result to a contract. Include your playable URL, source, Staging contract ID and one public example replay. Use your own branding and review asset permissions before republishing.</p>
+
+  </article>
+</main>
+<footer><a href="#top">Back to top</a><a href="GAME_JAM.md" download>Download Markdown</a></footer>
+</body>
+</html>

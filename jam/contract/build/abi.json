@@ -1,0 +1,320 @@
+{
+  "schema_version": "2.0.0",
+  "contract": {
+    "name": "SkyRelay",
+    "state_tree_height": 5,
+    "state": [
+      {
+        "name": "round",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 0,
+        "felt_size": 1
+      },
+      {
+        "name": "course",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 1,
+        "felt_size": 1
+      },
+      {
+        "name": "deadline",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 2,
+        "felt_size": 1
+      },
+      {
+        "name": "status",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 3,
+        "felt_size": 1
+      },
+      {
+        "name": "last_moves",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 4,
+        "felt_size": 1
+      },
+      {
+        "name": "last_hits",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 5,
+        "felt_size": 1
+      },
+      {
+        "name": "best_hits",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 6,
+        "felt_size": 1
+      },
+      {
+        "name": "finished",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 7,
+        "felt_size": 1
+      },
+      {
+        "name": "pk",
+        "type": {
+          "kind": "array",
+          "item": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "length": 16,
+          "item_felt_size": 1
+        },
+        "offset": 8,
+        "felt_size": 16
+      }
+    ],
+    "state_layout": {
+      "layout_version": 1,
+      "encoding_version": 1,
+      "field_count": 9,
+      "slot_count": 24,
+      "fields": [
+        {
+          "field_id": 1,
+          "name": "round",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 0,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 2,
+          "name": "course",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 1,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 3,
+          "name": "deadline",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 2,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 4,
+          "name": "status",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 3,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 5,
+          "name": "last_moves",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 4,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 6,
+          "name": "last_hits",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 5,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 7,
+          "name": "best_hits",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 6,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 8,
+          "name": "finished",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 7,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 9,
+          "name": "pk",
+          "type": {
+            "kind": "array",
+            "item": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "length": 16,
+            "item_felt_size": 1
+          },
+          "start_slot": 8,
+          "payload_offset": 0,
+          "slot_count": 16
+        }
+      ],
+      "type_proof_plan": {
+        "protocol_version": 1,
+        "nodes": [
+          {
+            "node_id": 0,
+            "type_key": "primitive:Felt",
+            "circuit_kind": "primitive",
+            "dependencies": [],
+            "cache_key_material": "state-layout:v1:Primitive:primitive:Felt"
+          },
+          {
+            "node_id": 1,
+            "type_key": "array:16:primitive:Felt",
+            "circuit_kind": "fixed_array",
+            "dependencies": [
+              0
+            ],
+            "cache_key_material": "state-layout:v1:FixedArray:array:16:primitive:Felt"
+          }
+        ],
+        "field_nodes": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "methods": [
+      {
+        "name": "open_session",
+        "method_id": 2518630453,
+        "state_mutability": "external",
+        "inputs": [
+          {
+            "name": "expected_round",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "course",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "pk",
+            "type": {
+              "kind": "array",
+              "item": {
+                "kind": "primitive",
+                "name": "Felt"
+              },
+              "length": 16,
+              "item_felt_size": 1
+            },
+            "felt_size": 16
+          }
+        ],
+        "outputs": [],
+        "input_felt_count": 18,
+        "output_felt_count": 0
+      },
+      {
+        "name": "settle",
+        "method_id": 2227331213,
+        "state_mutability": "external",
+        "inputs": [
+          {
+            "name": "round",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "moves",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "sig",
+            "type": {
+              "kind": "array",
+              "item": {
+                "kind": "primitive",
+                "name": "Felt"
+              },
+              "length": 16,
+              "item_felt_size": 1
+            },
+            "felt_size": 16
+          }
+        ],
+        "outputs": [],
+        "input_felt_count": 18,
+        "output_felt_count": 0
+      }
+    ]
+  },
+  "types": []
+}

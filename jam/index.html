@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f6faff">
+  <meta name="description" content="Pilot a skimmer through eight ocean rings. Play locally or use a temporary signing key and settle your flight on Psy Staging.">
+  <title>Sky Relay · Psy Game Jam</title>
+  <link rel="icon" href="assets/psychonaut.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="ext" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="m14 2-10 12h7l-1 8 10-13h-7z"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2-2-6-2.5-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-4-1.5-8-1-10 1Zm0 0v14"/></symbol>
+  </svg>
+  <header>
+    <div class="brand"><img src="assets/psy-wordmark.svg" alt="Psy"><span>Game Jam</span></div>
+    <nav>
+      <a id="guide" href="guide.html" target="_blank" rel="noopener"><svg><use href="#book"/></svg>Developer guide<svg><use href="#ext"/></svg></a>
+      <button id="audio" class="icon" aria-label="Enable sound" aria-pressed="false"><svg><use href="#silent"/></svg></button>
+      <button id="fullscreen" class="icon" aria-label="Toggle full screen"><svg><use href="#expand"/></svg></button>
+    </nav>
+  </header>
+  <main id="stage" data-phase="menu">
+    <canvas id="sea" aria-label="Three-lane ocean race course. Pass through the glowing rings."></canvas>
+    <div class="veil"></div>
+    <section id="welcome" class="overlay">
+      <div class="route">
+        <button id="prev" class="icon" aria-label="Previous course"><svg class="flip"><use href="#chevron"/></svg></button>
+        <span id="routeName">01 / Azure Bay</span>
+        <button id="next" class="icon" aria-label="Next course"><svg><use href="#chevron"/></svg></button>
+      </div>
+      <h1>Sky Relay</h1>
+      <p>Steer through eight rings. Each crossing signs a move on your device.</p>
+      <div class="actions">
+        <button id="fly" class="primary">Fly now <svg><use href="#arrow"/></svg></button>
+        <button id="online" class="outline">Psy Staging</button>
+      </div>
+      <div id="startHint">Practice without a wallet</div>
+      <button class="text" id="recover" hidden>Review saved run</button>
+    </section>
+    <section id="hud" hidden>
+      <div id="scoreboard">
+        <div><small id="hudCourse"></small><strong id="score">0 / 8</strong></div>
+        <div class="target"><small id="nextRing"></small><strong id="direction"></strong></div>
+        <button id="pauseBtn" aria-label="Pause" class="icon"><svg><use href="#pause"/></svg></button>
+      </div>
+      <div id="countdown" role="status"></div>
+      <div id="hit" aria-live="polite"></div>
+      <div id="steer"><button id="left" aria-label="Move left"><svg class="flip"><use href="#arrow"/></svg></button><button id="right" aria-label="Move right"><svg><use href="#arrow"/></svg></button></div>
+    </section>
+    <section id="pauseMenu" class="card" hidden>
+      <small id="pauseMode"></small><h2>Flight paused</h2>
+      <p id="pauseHelp">Use the arrow keys or tap the sides to change lanes.</p>
+      <div class="actions"><button class="primary" id="resume">Resume</button><button id="quit" class="outline">End run</button></div>
+    </section>
+    <section id="wallet" class="card" hidden>
+      <small>Psy Staging</small><h2>Fly on-chain</h2>
+      <p id="details">Register a temporary key for this flight. It signs eight moves on your device. Confirm the score in your wallet within 90 checkpoints.</p>
+      <p id="terms">Two wallet approvals cost test PSY. Opening a session replaces your unfinished run.</p>
+      <p id="progress" role="status"></p>
+      <div class="actions">
+        <button id="open" class="primary">Connect wallet</button>
+        <button id="back" class="outline">Back</button>
+      </div>
+      <a class="text" id="getWallet" href="https://wallet-stg.psy-protocol.xyz/" target="_blank" rel="noopener">Get Psy Wallet <svg><use href="#ext"/></svg></a>
+    </section>
+    <section id="result" class="card" hidden>
+      <small id="finishLabel"></small><h2 id="finishTitle">Flight complete</h2>
+      <div class="hitlist" id="breakdown"></div>
+      <p id="report"></p><p role="status" id="outcome"></p>
+      <div class="actions">
+        <button class="primary" id="settle">Settle run</button>
+        <button id="again" class="outline">Fly again</button>
+      </div>
+      <div class="actions links">
+        <button id="download" class="text">Export replay</button>
+        <button id="home" class="text">Change course</button>
+      </div>
+    </section>
+    <section id="failed" class="card" hidden><h2>Flight interrupted</h2><p id="reason" role="alert"></p><button class="primary" id="retry">Reload</button></section>
+    <noscript>Enable JavaScript to fly.</noscript>
+  </main>
+  <footer>
+    <div class="instructions"><kbd>←</kbd><kbd>→</kbd><span>Steer</span><kbd>P</kbd><span>Pause</span></div>
+    <div class="mobileHint">Tap sides to steer</div>
+    <button id="log" aria-label="Open flight log"><i></i><span id="logLabel">Local session</span><span id="lights" aria-hidden="true"></span><svg><use href="#chevron"/></svg></button>
+  </footer>
+  <dialog id="inspector" aria-labelledby="logTitle">
+    <div class="bar"><h2 id="logTitle">Flight log</h2><button class="icon" id="exitLog" aria-label="Close flight log">×</button></div>
+    <p id="sessionInfo"></p><ol id="records"></ol><p id="chainInfo"></p>
+    <a target="_blank" rel="noopener" href="guide.html">Build your own game <svg><use href="#ext"/></svg></a>
+  </dialog>
+  <script defer src="sky-relay.js"></script>
+</body>
+</html>
