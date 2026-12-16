@@ -4,14 +4,16 @@ Give this file and a one-sentence idea to a coding agent with terminal and brows
 
 > Make a two-button puzzle where a sunflower stores heat and blooms to release fireflies. Prepare a Psy Staging release and Community listing for me to confirm in Psy Wallet.
 
-Omit the last sentence for local play without a wallet. For a public release, install the **Psy Wallet Staging extension** in your browser and select a registered Staging account funded with test PSY. Version **0.4.49** is the candidate used for testing. The agent handles the development tools. Keep private keys and recovery words inside the wallet. Never give them to the agent.
+Omit the last sentence for local play without a wallet. For a public release, install the **Psy Wallet Staging extension** in your browser and select a registered Staging account funded with test PSY. We tested the Staging build of **0.4.49** in Chrome. The agent handles the development tools. Keep private keys and recovery words inside the wallet. Never give them to the agent.
+
+[Play Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1584) to see a browser release. The test author approved two wallet requests after connecting. On the test machine the deployment took about 10 minutes and the first call about 3 minutes to return, plus network confirmation. Leave the tab open while the wallet builds the proofs. Timing varies by device.
 
 ## Release in your browser
 
 1. Review the tested game on the [Arcade launch page](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html). Your agent opens it with the game loaded. If the agent works on another machine, drop its exported `game.psy.json` onto that page. The package contains only `{game, html}`, including the winning solution. Treat all of it as public.
 2. Authorize the Arcade site in Psy Wallet on first use. Check the site address, Staging network, account and fees. Site access is separate from the two transaction confirmations.
 3. Choose **Deploy in Psy Wallet** and confirm the deployment in the extension. The browser's JavaScript compiler builds a contract that binds a SHA-256 digest of the game and scene. Keep the tab open while Arcade registers the public package with Psy Services and verifies the indexed deployment.
-4. When deployment is confirmed, choose **Settle in Psy Wallet**. Review the `settle_game` call for the new contract in the same wallet and confirm the winning solution. This spends a second test fee.
+4. When deployment is confirmed, choose **Settle in Psy Wallet**. Review the `settle_game` call for the new contract in the same wallet and confirm the winning solution. Check the estimated fee before approving.
 5. Wait for automatic verification of the on-chain result. Save the [Community](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community) link ending in `#community-<cid>` and download `release.json`. The agent can find the game and run a final play test automatically. Community discovers verified releases separately from the curated catalog.
 
 **After an interruption**, reopen the same launch page in the same browser profile with the same game and account. Use its status check and review wallet activity before taking any other action. A transaction hash alone cannot confirm a result. Never resubmit an uncertain transaction or deploy again to fix a delayed listing.
@@ -88,7 +90,7 @@ For a requested release, set `PACKAGE` to the `package` path from the browser co
 node scripts/watch-game.mjs "$PACKAGE"
 ```
 
-The watcher compares the public game, deployed code and first confirmed score. Set `CID` to the returned `contractId` for the browser tests below. Check the reported owner before attributing a release to a particular account. If the developer supplied their public user ID, add `--uid` and that number to filter by owner. Other people can deploy identical source. If discovery times out or several matches exist, use the developer's verified Community link. Never redeploy to resolve a lookup.
+The watcher checks the 12 most recent matching-method contracts every eight seconds for up to 15 minutes. For slower devices, add `--timeout 2400` or restart only the watcher. It compares the public game, deployed code and first confirmed score. Set `CID` to the returned `contractId` for the browser tests below. Check the reported owner before attributing a release to a particular account. If the developer supplied their public user ID, add `--uid` and that number to filter by owner. Other people can deploy identical source. If discovery times out or several matches exist, use the developer's verified Community link. Never redeploy to resolve a lookup.
 
 ```sh
 python3 -B scripts/play_game.py https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/ "$GAME/game.json" --community-id "$CID"

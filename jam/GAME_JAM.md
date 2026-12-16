@@ -16,10 +16,10 @@ For **local play**, leave the checkbox clear or omit the last sentence above. No
 
 ### Release in your browser
 
-You need the **Psy Wallet Staging extension** with a registered account funded with test PSY. Version **0.4.49** is the test candidate. The agent handles development tools. Keep private keys and recovery words inside your wallet.
+You need the **Psy Wallet Staging extension** with a registered account funded with test PSY. The browser release was tested with Staging build **0.4.49**. The agent handles development tools. Keep private keys and recovery words inside your wallet.
 
 1. Review your game on the [Arcade launch page](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html). If the agent runs remotely or opens another browser, drop its `game.psy.json` there. The export contains only `{game, html}`. The rules, winning solution and scene will be public.
-2. Authorize the site in the wallet on first use. Check that the account and network are correct. Each of the following buttons requires its own confirmation and test PSY fee.
+2. Authorize the site in the wallet on first use. Check that the account and network are correct. Review the test PSY fees. Each transaction requires its own confirmation.
 3. Choose **Deploy in Psy Wallet**. The browser's JavaScript compiler builds the contract. Review the deployment in the extension and confirm it. Keep the tab open while the page registers the public game with Psy Services and checks the indexed deployment.
 4. After deployment verification, choose **Settle in Psy Wallet**. Review the `settle_game` call on your new contract and confirm the winning solution with the same wallet.
 5. Wait for the page to verify the on-chain score. Download `release.json` and save the link ending in `#community-<cid>`. The agent can discover the release and test desktop and mobile play automatically. Arcade automatically discovers verified releases in **Community**, separate from the curated catalog.
@@ -47,6 +47,14 @@ The watcher compares the public game, deployed code and first confirmed score. S
 ```sh
 python3 -B scripts/play_game.py https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/ "$GAME/game.json" --community-id "$CID"
 ```
+
+### Verify a browser launch
+
+[Play Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1584) · [Deployment](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/dcfed3ec5766c8803969c8cc80b0f540eb7996ac983f35fca6cff66adbcc9a73) · [Settlement](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/aa30ea811a14ab60ba9a873fd57627210b62fd76614efe292fae8f374414303e)
+
+In Chrome, pilot 994800 used the Staging extension for both approvals. Contract **1584** was included at checkpoint **416587**. After a reload, the launcher recovered the contract and requested `settle_game(0, 2393)`. The replay scored **13** points. Its execution checkpoint was 416623 and its inclusion checkpoint was **416642**. The balance fell by 1.000003 test PSY over this run. Fees can change.
+
+The wallet took about 10 minutes to return the deployment hash and 3 minutes for the settlement hash on our test machine. Allow additional time for confirmation. To check the result without a wallet, play any round and press **Verify first round**.
 
 ### Verify a Community launch
 

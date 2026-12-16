@@ -6,7 +6,7 @@ For a **new game**, follow [BUILD.md](./BUILD.md). Preserve the player's idea an
 
 > Follow the attached BUILD.md. Make a two-button puzzle where a sunflower stores heat and blooms to release fireflies. Test wins, losses, replay and exit on desktop and mobile. Prepare this game's Psy Staging release and Community listing for me to confirm in the Psy Wallet extension.
 
-Give the agent [BUILD.md](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/BUILD.md) and your own idea. Omit the last sentence for local work. For release, use an installed **Psy Wallet Staging extension** with a registered account and test PSY for two transactions. Version 0.4.49 is the test candidate. Keep keys and recovery words inside the wallet.
+Give the agent [BUILD.md](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/BUILD.md) and your own idea. Omit the last sentence for local work. For release, use an installed **Psy Wallet Staging extension** with a registered account and test PSY for two transactions. The browser release was tested with Staging build 0.4.49. Keep keys and recovery words inside the wallet.
 
 ## Create and test the game
 
@@ -31,7 +31,7 @@ python3 -B scripts/arcade.py browser "$GAME"
 
 For a remote agent or a different browser, append `--no-open` and deliver `game.psy.json` for the developer to drop on the launch page. This export contains only the public `{game, html}`. The solution is public too.
 
-The developer authorizes the site in the extension on first use. Leave both transaction buttons and wallet confirmations to the developer. The first deploys the contract built by the browser's JavaScript compiler and registers the game with Psy Services. After deployment verification, the second calls `settle_game` with the winning solution. Both use the same Staging account and cost test PSY.
+The developer authorizes the site in the extension on first use. Leave both transaction buttons and wallet confirmations to the developer. The first deploys the contract built by the browser's JavaScript compiler and registers the game with Psy Services. After deployment verification, the second calls `settle_game` with the winning solution. Use the same Staging account and review the test PSY fees.
 
 After verification, the developer can download `release.json` and share the `#community-<cid>` link. If interrupted, reopen the same launch page with the original game in the same browser profile and check status and wallet activity. Never resend an uncertain transaction.
 

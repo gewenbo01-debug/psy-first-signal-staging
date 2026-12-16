@@ -106,7 +106,7 @@ async function load(text){
   $('summary').hidden=false
   download('source',data)
   try{sessionStorage.setItem(cache,text)}catch{}
-  note('Game compiled locally. Review the public data before signing. Both transactions cost test PSY.')
+  note('Game compiled locally. Review the public data before signing. Test PSY fees apply.')
 }
 function select(files){
   if(!files.length)return
@@ -154,8 +154,10 @@ async function check(wait=false,recoveryHash){
       }
       note('Waiting for the winning replay to appear on Psy Staging…')
     }catch(e){
-      if(!e?.waiting)throw e
-      note(e.message)
+      if(e?.waiting)note(e.message)
+      else if(wait&&e?.message?.startsWith('Could not read Psy Staging.')){
+        note('Waiting for a response from Staging. Retrying the read only…')
+      }else throw e
     }
     if(!wait||Date.now()>limit)break
     await new Promise(resolve=>setTimeout(resolve,2600))

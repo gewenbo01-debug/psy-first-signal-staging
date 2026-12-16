@@ -19,7 +19,7 @@ function agentTask(brief, release) {
       'Prepare one Psy Staging game for release in Psy Arcade Community. Run this from the kit root to test it and open the generated launch.html in my browser.',
       'python3 -B scripts/arcade.py browser "$GAME"',
       'If working remotely, add --no-open and give me the public game.psy.json containing only {game, html} to drop on ' + base + 'launch.html',
-      'I will authorize the site in my funded Psy Wallet Staging extension and confirm deployment and the first settle_game call. Both cost test PSY. Leave both buttons and wallet confirmations to me.',
+      'I will authorize the site in my funded Psy Wallet Staging extension and confirm deployment and the first settle_game call. Test PSY fees apply. Leave both buttons and wallet confirmations to me.',
       'If interrupted, I will check status on the same launch page and review wallet activity. Never resend an uncertain transaction.',
       'Set PACKAGE to the package path in the browser command output. Watch the exact game and confirmed first win without a wallet. Use the returned contractId as CID. Report the owner and use --uid if I supplied a public user ID. Matching source alone cannot identify me.',
       'node scripts/watch-game.mjs "$PACKAGE"',
