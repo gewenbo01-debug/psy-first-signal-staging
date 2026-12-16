@@ -201,6 +201,26 @@ def _exercise(page, url, game, output, listed, mobile, loss):
     layout()
     moves, high = run(game['solution'], True)
     run(loss, False, high)
+    # Exercise missing and declined wallets only on the local isolated copy.
+    # A real wallet must never be present, including on the public smoke test.
+    if listed and mobile and url != PUBLIC:
+        _require(page.evaluate('window.__qaWalletReads === 0'), 'Unexpected wallet access')
+        press(get('#creatorSettle'))
+        expect(get('#creatorStatus')).to_contain_text('Install Psy Wallet')
+        page.evaluate('''() => {
+            window.__qaWalletReads = 0
+            window.__qaDenied = 0
+            window.__qaWallet = {
+                request: () => { throw Error('Unexpected wallet method') },
+                requestAccounts: async () => { window.__qaDenied++; return [] }
+            }
+        }''')
+        press(get('#creatorSettle'))
+        expect(get('#creatorStatus')).to_contain_text('Wallet connection declined')
+        expect(get('#creatorSettle')).to_be_enabled()
+        _require(page.evaluate('window.__qaDenied === 1 && window.__qaWalletReads === 1'),
+                 'Duplicate wallet request')
+        page.evaluate('window.__qaWalletReads = 0')
     begin()
     press(get('#creatorBack'))
     expect(page).to_have_url(shelf)
@@ -234,7 +254,7 @@ def _profile(browser, url, game, output, listed, mobile, loss):
             page = context.new_page()
             page.add_init_script("""if (window === top) {
                 window.__qaWalletReads = 0
-                Object.defineProperty(window, 'psy', {get() { window.__qaWalletReads++ }})
+                Object.defineProperty(window, 'psy', {get() { window.__qaWalletReads++; return window.__qaWallet }})
             }""")
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)

@@ -58,6 +58,7 @@ const styles = `
   #creatorPlayer .cpActions {display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:4px 14px}
   #creatorPlayer #creatorSettle {flex:1 0 auto; border:1px solid #87f4eb99; color:var(--aqua); padding-inline:10px;
     min-height:44px; font-size:15px; font-weight:700}
+  #creatorPlayer #creatorSettle:disabled {opacity:.55;cursor:wait}
   #creatorSettle:hover:enabled {background:#87f4eb20}
   #creatorPlayer #creatorVerify {min-height:32px; font:inherit; font-size:13px; color:var(--quiet); text-decoration:underline; text-underline-offset:3px}
   #creatorPlayer #creatorVerified {font-size:13px; color:var(--aqua)}
@@ -153,6 +154,16 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
 
   let choices = [], phase = 'intro', score = evaluate(rules, choices)
   let best = 0, busy = false, checking = false, submitted = false
+  // A phone may count the last move and the next control as a double tap.
+  // Keep the newly exposed wallet button visibly disabled through that gesture.
+  let guardTimer
+  function guardTap() {
+    clearTimeout(guardTimer)
+    guardTimer = setTimeout(() => {
+      guardTimer = undefined
+      if (!signal.aborted) offer()
+    }, 380)
+  }
 
   // Opaque origins require '*'. Only public display data goes to this exact
   // frame. The parent never installs an inbound message handler.
@@ -172,17 +183,18 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
     checking = hasPendingGame(entry)
     stage.hidden = phase === 'intro' && !checking && !status.textContent
     settle.hidden = !checking && (phase !== 'done' || submitted)
-    settle.disabled = busy
+    settle.disabled = busy || guardTimer !== undefined
     settle.textContent = checking ? 'Recheck settlement' : 'Settle on Psy Staging'
     get('#creatorNotice').hidden = checking || busy || settle.hidden
     if (checking && !status.textContent) status.textContent = 'Psy Staging pending · Free to recheck'
   }
 
-  async function submit(event) {
-    if (!proof || signal.aborted || busy || stage.hidden || settle.hidden || event.detail > 1) return
+  async function submit() {
+    if (!proof || signal.aborted || busy || stage.hidden || settle.hidden || settle.disabled) return
     // Once offered, a recheck stays read-only even if another tab clears the marker.
     const readOnly = checking || hasPendingGame(entry)
     if (!readOnly && (phase !== 'done' || submitted)) return
+    guardTap()
     const round = choices
     const current = () => !signal.aborted && choices === round
     busy = true
@@ -255,6 +267,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
       get('#creatorBest').textContent = best
       get('#creatorStorage').textContent = record?.saved ? '' : ' · This tab only'
       start.textContent = 'Play again'
+      if (proof) guardTap()
       offer()
     }
     draw()
@@ -291,6 +304,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
 
   function cleanup() {
     if (signal.aborted) return
+    clearTimeout(guardTimer)
     events.abort()
     panel.remove()
   }
