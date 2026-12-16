@@ -2,9 +2,19 @@
 
 Start with a flight, remix its track, then publish a game of your own. Psy Arcade includes a playable starter, a local game catalog and two examples of how to settle a game on Psy Staging. The flight never pauses for a block.
 
-[Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Download the starter](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) · [Add your game](#add-a-game) · [Run it locally](#run-the-starter) · [Verify a settled flight](#verify-the-co-signed-flight)
+[Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Download the starter](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) · [Build with an agent](#build-with-an-agent) · [Add your game](#add-a-game) · [Run it locally](#run-the-starter) · [Verify a settled flight](#verify-the-co-signed-flight)
 
 [![A Sky Relay ghost race at sunset. The gold ring marks the boost window.](./assets/rush-flight.jpg)](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/)
+
+## Build with an agent
+
+Give a coding agent the [standalone task brief](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/AGENTS.md) and the [agent starter](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/agent-starter.zip). The brief includes a default game, rules, score fixtures, acceptance tests and handoff requirements. The smaller starter leaves out the finished example. The full starter includes it.
+
+> Read https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/AGENTS.md and build the default game in a fresh directory using https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/agent-starter.zip. Play it on desktop and mobile, test the scoring and cleanup, then deliver a local URL, screenshots and the source ZIP. Keep it local and wallet-free.
+
+Try the reference build in [Moon Mirror](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror). Choose the shown bay on Direct and the opposite bay on Mirror. Catch nine moons in 24 seconds. A perfect run is worth 1,500 points. Compare the [game module](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/src/game-moon-mirror.js) and [scoring tests](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/tests/moon-mirror.test.js) after finishing your own version.
+
+To use your own idea, replace “default game” with the choice, goal and theme. A coding agent needs filesystem and terminal access for the build and a browser for interaction checks. For an offline agent, supply the extracted kit and a populated npm cache. Wallet signatures, chain deployment and publication require separate authorization.
 
 ## Take your first flight
 
@@ -85,7 +95,7 @@ Keep the player’s first action obvious. Give instant feedback, show why a resu
 
 ### What players keep
 
-[Open Hangar](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#hangar) to equip a paint on the Sky Relay skimmer. **Azure** is the starting paint. A Bronze Rush earns **Solar**, and Gold earns **Nova**. Finish any three different titles from the filterable library to get **Mint**. A quick route is Pulse Lab, Last Relay and Moonwalk. Repeating one title cannot fill three slots. Sky Relay medals and the separate First Flight mission have their own progress.
+[Open Hangar](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#hangar) to equip a paint on the Sky Relay skimmer. **Azure** is the starting paint. Finish the current Daily Rush course on three different UTC dates to earn **Coral**. Missed days keep your progress. Replaying a past date does not add a day. A Bronze Rush earns **Solar**, and Gold earns **Nova**. Finish any three different titles from the filterable library to get **Mint**. A quick route is Pulse Lab, Last Relay and Moonwalk. Repeating one title cannot fill three slots. Sky Relay medals and the separate First Flight mission have their own progress.
 
 If your device lacks WebGL 2, choose **All games** to open the 2D library. Pulse Lab and the number game generated above work without 3D acceleration.
 
@@ -98,7 +108,26 @@ The [profile](./src/profile.js) stores cosmetic unlocks, personal records and co
 3. Before merging, review dependencies, imported code, network calls, browser storage and teardown. These modules share the page’s privileges. The catalog never evaluates code supplied by a challenge URL. Keep untrusted game uploads on an isolated origin.
 4. Add wallet features only behind an explicit player action. If value is at stake, enforce the outcome and eligibility independently of browser data. The local finish callback, paint unlocks and replay checksums cannot authorize a transfer or a mint.
 
-For a first jam, test three questions with real players. Can they finish a round unaided? Do they choose a rematch? Can another player open a challenge, play the same course and send a result back? The starter sends no analytics. Observe playtests with consent and record where people stop before adding more rewards.
+## Run a playtest
+
+[Invite a player](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#playtest) · [Review your own report](./playtest.html) · [Combine reports privately](./playtest.html#group)
+
+The invitation opens Daily Rush with an unchecked box. Players can skip it and still earn the same paints. Joining starts a local diary on the first race. No project analytics server receives these records.
+
+1. Share the invitation privately with volunteers. Ask them to explore at their own pace. To observe voluntary behavior, avoid prompting them to replay, invite a friend or return tomorrow.
+2. Collect one file via **My playtest report → Save my report** at the end of the first session. Collect a final file **after the next UTC day ends** from every participant, including people who skipped that day. Send them the report page directly so they can export without starting a race. Ask permission before sharing any file.
+3. Select both batches together in **Group results**. The newest report per browser wins. Review coverage and save the aggregate CSV. Imported files stay in the tab. **Stop and erase** deletes the participant’s local diary. Previously exported copies must be deleted separately.
+
+| Question | Measure |
+| --- | --- |
+| Can players finish? | First-day finishers divided by enrolled browsers that started. Studio tests are excluded. |
+| Will they immediately retry? | First-day finishers who started another run with **Race again**, divided by first-day finishers. |
+| Do challenges travel? | Count unique first-day links created, matched starts and matched completions. A link must appear in a different consenting browser’s report to count as accepted. Reopening your own link and sharing the same link twice cannot add matches. |
+| Will they come back? | A Rush start on the next UTC date divided by final reports. A lobby view does not qualify. A report from Monday is final on Wednesday at 00:00 UTC. Earlier reports stay pending or unknown. |
+
+**Limits.** The counts describe volunteers who submitted files. Missing reports and untracked friends make the sample incomplete. Compare the first batch size with final coverage. Never count missing reports as churn. A browser can be reset or shared. Reports are editable.
+
+The local file holds a random pilot ID, revision, UTC dates, action flags and up to 16 outgoing and 16 incoming challenge IDs. The challenge adds a random ID to the URL fragment after `~`. Parse enrolled links with `splitChallenge` in [study.js](./src/study.js) before scoring. The files contain no wallet IDs, contact details, moves or scores. Ordinary play needs no study ID. See [cohorts.js](./src/cohorts.js) for exact counting rules.
 
 ## Build a ghost challenge
 

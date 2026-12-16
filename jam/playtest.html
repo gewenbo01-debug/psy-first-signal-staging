@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Rush playtest · Psy Arcade</title>
+<link rel="icon" href="assets/psychonaut.png">
+<link rel="stylesheet" href="playtest.css">
+<script type="module" src="./src/reports.js"></script>
+</head>
+<body>
+<header><a class="brand" href="./"><img src="./assets/psy-wordmark.svg" alt="Psy">Arcade</a><a href="guide.html#run-a-playtest">How to run a test ↗</a></header>
+<main>
+  <div class="hero">
+    <p class="tag">Sky Relay / Daily Rush</p>
+    <h1>Flight reports</h1>
+    <p>See who races again, who takes a challenge and who comes back the next day.</p>
+  </div>
+  <nav aria-label="Report view"><a href="#mine">My report</a><a href="#group">Group results</a></nav>
+  <section id="mine">
+    <div class="row"><h2 id="status">Two days of play</h2><a id="join" class="primary" href="./#playtest">Open Daily Rush →</a></div>
+    <p id="timeline">Check the optional playtest box before starting a race. You can play without joining and earn exactly the same paints.</p>
+    <div id="details" hidden>
+      <dl id="stats"></dl>
+      <details><summary>Review my file</summary><pre id="contents"></pre></details>
+      <div class="row"><button id="download" class="primary">Save my report</button><button id="erase">Stop and erase this report</button></div>
+      <div id="confirm" hidden><p>Lose this browser’s playtest history? Paints and personal bests stay. This cannot remove files already shared.</p>
+      <div class="row"><button id="delete">Erase report</button><button id="cancel">Keep report</button></div></div>
+    </div>
+    <p role="status" id="outcome"></p>
+    <h3>What stays on this device</h3>
+    <p>Rush saves a random browser ID, UTC dates, first-day finish and replay flags, challenge IDs and the next-day start flag. An invitation adds a random code to your ghost link so a tester can match the two reports. No wallet, contact details, scores or moves go in the report.</p>
+    <p>Recording ends after the next UTC day. Reports stay here until you erase them or clear this site’s data. Nothing uploads automatically. Review the file before sending it privately to your organizer.</p>
+  </section>
+  <section id="group" hidden>
+    <div class="row"><h2>Playtest results</h2><button id="invite">Copy invitation link</button></div>
+    <p>Collect each volunteer’s JSON file privately, then select the files together. Only this tab reads them. Each import replaces the previous batch.</p>
+    <div class="row" id="importer">
+      <label class="primary" for="files">Choose reports<input type="file" id="files" multiple accept=".json,application/json"></label>
+      <button id="reset" hidden>Clear results</button>
+      <button id="csv" hidden>Save totals as CSV</button>
+    </div>
+    <p id="message" role="status"></p>
+    <div id="totals" hidden>
+      <h3 id="groupTitle"></h3>
+      <ol id="metrics"></ol>
+      <p id="pending"></p>
+    </div>
+    <h3>Read the sample carefully</h3>
+    <p>Results cover submitted browser reports only. A new link counts as an invitation even if it was never sent. Another browser must start a linked race for a match. One link counts once, even if several people use it.</p>
+    <p>Next-day return requires a Rush start on the following UTC date. A file exported before that day closes cannot establish the final rate. Missing reports can bias the result. No identity checks or prize eligibility are implied.</p>
+  </section>
+</main>
+</body>
+</html>

@@ -63,6 +63,12 @@
       <p class="quiet">Skip a risky boost to keep your streak. A mistimed boost earns only 50 on a hit and breaks the streak.</p>
       <div id="routeView" class="flightPath"></div>
       <p id="ghostInfo" class="notice"></p>
+      <div id="dailyPaint" class="dayPaint" hidden></div>
+      <div id="studyOffer" hidden>
+        <label><input type="checkbox" id="studyOptIn" autocomplete="off"> Join the optional two-day playtest</label>
+        <span>Save Rush activity and random challenge IDs here. Nothing is sent automatically. <a href="playtest.html" target="_blank" rel="noopener">Details</a></span>
+      </div>
+      <a id="studyManage" class="diary" href="playtest.html" hidden>My playtest report →</a>
       <div class="actions"><button id="rushStart" class="primary turbo">Start Rush <svg><use href="#arrow"/></svg></button><button class="outline" id="rushEdit">Remix track</button></div>
       <button class="text" id="trainBoost">Practice timing in Pulse Lab</button>
     </section>
@@ -77,8 +83,10 @@
       <p id="rushStats"></p>
       <div id="rushSplits"></div>
       <p id="gap" class="notice"></p><p id="rushTip" class="quiet"></p>
+      <div id="dayResult" class="dayPaint" hidden></div>
       <div class="actions"><button class="primary turbo" id="rematch">Race again</button><button class="outline" id="challenge">Challenge a friend</button></div>
       <div id="rushShare" hidden><label for="rushURL">Race your ghost</label><input id="rushURL" readonly><span id="rushCopied" role="status"></span></div>
+      <a id="studyReport" class="diary" hidden href="playtest.html">My playtest report →</a>
       <div class="actions plain"><button id="remixTrack">Remix track</button><button data-hangar>Hangar</button><button data-library>All games</button></div>
     </section>
     <section id="studioPanel" class="card arcadeCard" hidden aria-labelledby="studioTitle">

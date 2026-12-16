@@ -7,6 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Build a game · Psy Arcade</title>
 <script defer src="verify-sample.js"></script>
+<script defer src="src/agent-prompt.js"></script>
 <link rel="icon" href="assets/psychonaut.png">
 <style>
 @font-face{font-family:Archivo;src:url(assets/archivo.woff2);font-style:italic;font-weight:100 900;font-display:swap}
@@ -29,6 +30,11 @@ a:hover{text-decoration-thickness:2px}
 .audit{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:24px 0}
 .audit button{font:600 16px Space,sans-serif;cursor:pointer;border:0}
 .audit p{margin:0;flex:1 1 220px;font-size:14px}
+.agentKit{padding:20px;background:#edf4ff;border-radius:15px;border:1px solid #d4e3ff}
+.agentKit label{font-weight:700}.agentKit span{font-weight:400}
+.agentKit textarea{border:1px solid #b7cff5;display:block;width:100%;resize:vertical;padding:12px;border-radius:9px;margin-top:10px;font:500 16px/1.5 Space,sans-serif;color:#133678}
+.agentKit textarea[hidden]{display:none}.agentKit .audit{margin:14px 0 0}
+.agentKit p:empty{display:none}.agentKit p{margin-bottom:0;color:#21488d}
 .audit button:disabled{opacity:.75;cursor:progress}
 main{display:grid;grid-template-columns:minmax(180px,23%) minmax(0,1fr);gap:clamp(28px,6vw,92px);padding:48px 0 70px}
 aside{align-self:start;position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto;padding-right:14px}
@@ -79,9 +85,11 @@ article img{max-width:100%;height:auto}
   <nav aria-label="Game"><a href="index.html">Play Sky Relay</a><a class="zip" href="sky-relay.zip" download>Download source</a></nav>
 </header>
 <main>
-  <aside><strong>On this page</strong><nav aria-label="Sections"><a href="#take-your-first-flight">Take your first flight</a>
+  <aside><strong>On this page</strong><nav aria-label="Sections"><a href="#build-with-an-agent">Build with an agent</a>
+<a href="#take-your-first-flight">Take your first flight</a>
 <a href="#run-the-starter">Run the starter</a>
 <a href="#add-a-game">Add a game</a>
+<a href="#run-a-playtest">Run a playtest</a>
 <a href="#build-a-ghost-challenge">Build a ghost challenge</a>
 <a href="#make-it-your-game">Make it your game</a>
 <a href="#fly-with-a-second-pilot">Fly with a second pilot</a>
@@ -96,9 +104,11 @@ article img{max-width:100%;height:auto}
 <a href="#test-games-and-wallet-recovery">Test games and wallet recovery</a>
 <a href="#ship-a-jam-entry">Ship a jam entry</a></nav></aside>
   <article>
-    <details><summary>On this page</summary><nav aria-label="Sections"><a href="#take-your-first-flight">Take your first flight</a>
+    <details><summary>On this page</summary><nav aria-label="Sections"><a href="#build-with-an-agent">Build with an agent</a>
+<a href="#take-your-first-flight">Take your first flight</a>
 <a href="#run-the-starter">Run the starter</a>
 <a href="#add-a-game">Add a game</a>
+<a href="#run-a-playtest">Run a playtest</a>
 <a href="#build-a-ghost-challenge">Build a ghost challenge</a>
 <a href="#make-it-your-game">Make it your game</a>
 <a href="#fly-with-a-second-pilot">Fly with a second pilot</a>
@@ -115,8 +125,21 @@ article img{max-width:100%;height:auto}
     <div class="tag">Psy Arcade / Developer guide</div>
     <h1 id="build-a-game-on-psy">Build a game on Psy</h1>
 <p>Start with a flight, remix its track, then publish a game of your own. Psy Arcade includes a playable starter, a local game catalog and two examples of how to settle a game on Psy Staging. The flight never pauses for a block.</p>
-<p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/">Play Sky Relay</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip">Download the starter</a> · <a href="#add-a-game">Add your game</a> · <a href="#run-the-starter">Run it locally</a> · <a href="#verify-the-co-signed-flight">Verify a settled flight</a></p>
+<p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/">Play Sky Relay</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip">Download the starter</a> · <a href="#build-with-an-agent">Build with an agent</a> · <a href="#add-a-game">Add your game</a> · <a href="#run-the-starter">Run it locally</a> · <a href="#verify-the-co-signed-flight">Verify a settled flight</a></p>
 <p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/"><img src="./assets/rush-flight.jpg" alt="A Sky Relay ghost race at sunset. The gold ring marks the boost window."></a></p>
+<h2 id="build-with-an-agent">Build with an agent</h2><div class="agentKit">
+      <label for="agent-idea">Your game idea <span>· optional</span></label>
+      <textarea id="agent-idea" rows="2" maxlength="1000" placeholder="Leave blank for Moon Mirror, or describe a game in one sentence."></textarea>
+      <div class="audit"><button type="button" class="zip" id="agent-copy">Copy agent prompt</button><a href="AGENTS.md" download>Download brief</a></div>
+      <p id="agent-status" role="status"></p>
+      <textarea id="agent-prompt" aria-label="Agent task" readonly hidden rows="7"></textarea>
+    </div>
+<p>Give a coding agent the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/AGENTS.md">standalone task brief</a> and the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/agent-starter.zip">agent starter</a>. The brief includes a default game, rules, score fixtures, acceptance tests and handoff requirements. The smaller starter leaves out the finished example. The full starter includes it.</p>
+<blockquote>
+<p>Read <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/AGENTS.md">https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/AGENTS.md</a> and build the default game in a fresh directory using <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/agent-starter.zip">https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/agent-starter.zip</a>. Play it on desktop and mobile, test the scoring and cleanup, then deliver a local URL, screenshots and the source ZIP. Keep it local and wallet-free.</p>
+</blockquote>
+<p>Try the reference build in <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror">Moon Mirror</a>. Choose the shown bay on Direct and the opposite bay on Mirror. Catch nine moons in 24 seconds. A perfect run is worth 1,500 points. Compare the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/src/game-moon-mirror.js">game module</a> and <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/tests/moon-mirror.test.js">scoring tests</a> after finishing your own version.</p>
+<p>To use your own idea, replace “default game” with the choice, goal and theme. A coding agent needs filesystem and terminal access for the build and a browser for interaction checks. For an offline agent, supply the extracted kit and a populated npm cache. Wallet signatures, chain deployment and publication require separate authorization.</p>
 <h2 id="take-your-first-flight">Take your first flight</h2>
 <p>Steer with <strong>← / →</strong>, <strong>A / D</strong> or a tap on either side of the screen. One press moves one lane. Watch the next ring and finish your turn before you cross it. Press <strong>P</strong> to pause.</p>
 <table>
@@ -215,7 +238,7 @@ npm run dev
 </tbody></table>
 <p>Keep the player’s first action obvious. Give instant feedback, show why a result happened and make replay a single action. Give pause, touch and keyboard controls the same rules. Run a full round twice, exit during a round and reopen it. Confirm only one loop is running. Test a phone, a keyboard, reduced motion and a browser with storage disabled.</p>
 <h3 id="what-players-keep">What players keep</h3>
-<p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#hangar">Open Hangar</a> to equip a paint on the Sky Relay skimmer. <strong>Azure</strong> is the starting paint. A Bronze Rush earns <strong>Solar</strong>, and Gold earns <strong>Nova</strong>. Finish any three different titles from the filterable library to get <strong>Mint</strong>. A quick route is Pulse Lab, Last Relay and Moonwalk. Repeating one title cannot fill three slots. Sky Relay medals and the separate First Flight mission have their own progress.</p>
+<p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#hangar">Open Hangar</a> to equip a paint on the Sky Relay skimmer. <strong>Azure</strong> is the starting paint. Finish the current Daily Rush course on three different UTC dates to earn <strong>Coral</strong>. Missed days keep your progress. Replaying a past date does not add a day. A Bronze Rush earns <strong>Solar</strong>, and Gold earns <strong>Nova</strong>. Finish any three different titles from the filterable library to get <strong>Mint</strong>. A quick route is Pulse Lab, Last Relay and Moonwalk. Repeating one title cannot fill three slots. Sky Relay medals and the separate First Flight mission have their own progress.</p>
 <p>If your device lacks WebGL 2, choose <strong>All games</strong> to open the 2D library. Pulse Lab and the number game generated above work without 3D acceleration.</p>
 <p>The <a href="./src/profile.js">profile</a> stores cosmetic unlocks, personal records and completed game IDs in this browser. Refreshing the page keeps them when storage is allowed. Clearing site data removes them. On the hosted platform both game collections share one origin. When working locally the older arcade and First Flight links open the hosted games. Their progress stays on that host. To test the connection on a fork, serve the built starter at <code>/jam/</code> alongside the older collection at <code>/arcade/</code> on one origin. A finished library title writes <code>1</code> under <code>psy-arcade:cleared:v1:&lt;id&gt;</code>.</p>
 <h3 id="publish-a-reviewed-entry">Publish a reviewed entry</h3>
@@ -225,7 +248,40 @@ npm run dev
 <li>Before merging, review dependencies, imported code, network calls, browser storage and teardown. These modules share the page’s privileges. The catalog never evaluates code supplied by a challenge URL. Keep untrusted game uploads on an isolated origin.</li>
 <li>Add wallet features only behind an explicit player action. If value is at stake, enforce the outcome and eligibility independently of browser data. The local finish callback, paint unlocks and replay checksums cannot authorize a transfer or a mint.</li>
 </ol>
-<p>For a first jam, test three questions with real players. Can they finish a round unaided? Do they choose a rematch? Can another player open a challenge, play the same course and send a result back? The starter sends no analytics. Observe playtests with consent and record where people stop before adding more rewards.</p>
+<h2 id="run-a-playtest">Run a playtest</h2>
+<p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#playtest">Invite a player</a> · <a href="./playtest.html">Review your own report</a> · <a href="./playtest.html#group">Combine reports privately</a></p>
+<p>The invitation opens Daily Rush with an unchecked box. Players can skip it and still earn the same paints. Joining starts a local diary on the first race. No project analytics server receives these records.</p>
+<ol>
+<li>Share the invitation privately with volunteers. Ask them to explore at their own pace. To observe voluntary behavior, avoid prompting them to replay, invite a friend or return tomorrow.</li>
+<li>Collect one file via <strong>My playtest report → Save my report</strong> at the end of the first session. Collect a final file <strong>after the next UTC day ends</strong> from every participant, including people who skipped that day. Send them the report page directly so they can export without starting a race. Ask permission before sharing any file.</li>
+<li>Select both batches together in <strong>Group results</strong>. The newest report per browser wins. Review coverage and save the aggregate CSV. Imported files stay in the tab. <strong>Stop and erase</strong> deletes the participant’s local diary. Previously exported copies must be deleted separately.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Measure</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Can players finish?</td>
+<td>First-day finishers divided by enrolled browsers that started. Studio tests are excluded.</td>
+</tr>
+<tr>
+<td>Will they immediately retry?</td>
+<td>First-day finishers who started another run with <strong>Race again</strong>, divided by first-day finishers.</td>
+</tr>
+<tr>
+<td>Do challenges travel?</td>
+<td>Count unique first-day links created, matched starts and matched completions. A link must appear in a different consenting browser’s report to count as accepted. Reopening your own link and sharing the same link twice cannot add matches.</td>
+</tr>
+<tr>
+<td>Will they come back?</td>
+<td>A Rush start on the next UTC date divided by final reports. A lobby view does not qualify. A report from Monday is final on Wednesday at 00:00 UTC. Earlier reports stay pending or unknown.</td>
+</tr>
+</tbody></table>
+<p><strong>Limits.</strong> The counts describe volunteers who submitted files. Missing reports and untracked friends make the sample incomplete. Compare the first batch size with final coverage. Never count missing reports as churn. A browser can be reset or shared. Reports are editable.</p>
+<p>The local file holds a random pilot ID, revision, UTC dates, action flags and up to 16 outgoing and 16 incoming challenge IDs. The challenge adds a random ID to the URL fragment after <code>~</code>. Parse enrolled links with <code>splitChallenge</code> in <a href="./src/study.js">study.js</a> before scoring. The files contain no wallet IDs, contact details, moves or scores. Ordinary play needs no study ID. See <a href="./src/cohorts.js">cohorts.js</a> for exact counting rules.</p>
 <h2 id="build-a-ghost-challenge">Build a ghost challenge</h2>
 <p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#rush=1.c1101112121010121.57572d5757575o2u5o2u002u002u5o2u.5729b99e">Race the example pilot</a>. This computer pilot hits every ring on the track above and boosts six times. Its <strong>2,740</strong> points put you one clean boost away from Gold. Generate the same challenge with <a href="./src/rush.js">src/rush.js</a>.</p>
 <pre><code class="language-sh">node --input-type=module &lt;&lt;&#39;JS&#39;

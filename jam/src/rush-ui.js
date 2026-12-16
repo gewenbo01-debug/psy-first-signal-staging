@@ -1,4 +1,5 @@
 import { bronzePilot, COUNT, daily, custom, dayKey, score, beat, recordKey, encode, decode, inWindow } from './rush.js'
+import {createStudy, splitChallenge, studyStatus} from './study.js'
 import { laneName, clamp, crossing } from './game.js'
 
 const $ = id => document.getElementById(id)
@@ -64,13 +65,38 @@ export function createRush({profile,screen,launch,tone,canBoost}) {
     if (trainer) ghost=bronzePilot(course)
     rival=ghost ? score(course,ghost) : null
   }
-  function lobby(track=daily(),opponent=null){
+  const diary=createStudy()
+  let invitation=null, offer=false, run=null, failedConsent=false
+  function paintProgress(id,progress) {
+    const box=$(id)
+    box.hidden=course.day!==dayKey()
+    if(box.hidden) return
+    const msg=document.createElement('span')
+    msg.textContent=progress.saved===false ? 'Storage unavailable. This tab only.' :
+      progress.unlocked ? 'Coral unlocked! Equip it in Hangar.' :
+      progress.days===3 ? 'Coral paint earned' :
+      'Coral · '+progress.days+'/3 days · '+(progress.today?'Next track at 00:00 UTC':'Finish today’s track')
+    box.replaceChildren(...Array.from({length:3},(_,i)=>{
+      const step=document.createElement('i')
+      if(i<progress.days) step.className='filled'
+      return step
+    }),msg)
+  }
+  function lobby(track=daily(),opponent=null,link=null,playtest=false){
+    invitation=link
+    offer=playtest
     course=track
     editing=false
     friend=opponent
     chooseGhost()
     const today=course.day===dayKey()
-    screen('rushLobby',today&&!friend ? '#rush' : encode(course,friend))
+    screen('rushLobby',playtest ? '#playtest' : today&&!friend ? '#rush' : encode(course,friend)+(link?'~'+link:''))
+    const enrolled=diary.read()
+    $('studyOffer').hidden=Boolean(enrolled)||!(link||playtest)
+    $('studyOptIn').checked=false
+    $('studyManage').hidden=!enrolled
+    if(enrolled) say('studyManage',studyStatus(enrolled.first).active?'Playtest on · View report →':'Playtest ended · Export report →')
+    paintProgress('dailyPaint',profile.dailyProgress())
     say('rushDate',(course.day?course.day+' UTC':'Custom track')+'  /  16 rings')
     say('rushTitle',friend?'Ghost race':today?'Daily Rush':course.day?'Past Rush':'Custom Rush')
     pathView($('routeView'),course.lanes)
@@ -81,15 +107,21 @@ export function createRush({profile,screen,launch,tone,canBoost}) {
   }
   function open(hash) {
     if(hash==='#rush') return lobby()
+    if(hash==='#playtest') return lobby(daily(),null,null,true)
     try {
-      const challenge=decode(hash)
-      lobby(challenge.course,challenge.moves)
+      const challenge=splitChallenge(hash)
+      lobby(challenge.course,challenge.moves,challenge.invite)
     } catch {
       course=null
       screen('badRush','#rush')
     }
   }
-  function start(test=false){
+  function start(test=false,rematch=false){
+    const join=!test&&!rematch&&!$('studyOffer').hidden&&$('studyOptIn').checked
+    $('studyOptIn').checked=false
+    if(!test&&!friend&&!rematch&&course.day&&['#rush','#playtest'].includes(location.hash)) course=daily()
+    run=test?null:diary.start({join,invite:invitation,rematch})
+    failedConsent=join&&!run
     practiceFromStudio=test
     editing=false
     chooseGhost()
@@ -164,6 +196,11 @@ export function createRush({profile,screen,launch,tone,canBoost}) {
     const saved=profile.award(stats.medal)&&persisted
     const unlocked=!nova&&stats.medal==='Gold' ? (!solar?'Solar and Nova':'Nova') : !solar&&stats.medal?'Solar':''
     screen('rushResult')
+    if(run) diary.finish(run)
+    $('studyReport').hidden=!(failedConsent||diary.read())
+    say('studyReport',failedConsent?'Storage unavailable · Playing without a report': 'My playtest report →')
+    paintProgress('dayResult',profile.completeDay(course.day))
+    say('challenge',friend?'Challenge back':'Challenge a friend')
     say('rushRank',(stats.medal || 'Rush') + (record?' · Personal best':' · Flight complete'))
     say('rushPoints',stats.points)
     say('rushStats',stats.hits+'/16 hits  ·  '+stats.perfect+(stats.perfect===1?' boost':' boosts')+'  ·  Best streak '+stats.bestCombo)
@@ -230,10 +267,13 @@ export function createRush({profile,screen,launch,tone,canBoost}) {
     paintEditor()
   }
   action('rushStart',()=>start())
-  action('rematch',()=>start(practiceFromStudio))
+  action('rematch',()=>start(practiceFromStudio,true))
   action('rushEdit',()=>studio(course))
   action('remixTrack',()=>studio(course))
-  action('challenge',()=>share('rush',encode(course,moves)))
+  action('challenge',()=>{
+    const id=diary.issue(run)
+    share('rush',encode(course,moves)+(id?'~'+id:''))
+  })
   action('boost',boost)
   action('copyTrack',()=>share('track',encode(draft)))
   action('testTrack',()=>{ course=draft; friend=null; start(true) })
@@ -245,9 +285,9 @@ export function createRush({profile,screen,launch,tone,canBoost}) {
   for (const id of ['trackURL','rushURL']) action(id,()=>$(id).select())
   return {
     lobby,open,studio,boost,gate,tick,
-    returnToRace:()=>lobby(course,friend),
-    reset(){running=false;editing=false;course=friend=ghost=null},
-    leave(){running=false; if (practiceFromStudio) studio(course);else lobby(course,friend)},
+    returnToRace:()=>lobby(course,friend,invitation,offer),
+    reset(){running=false;editing=false;course=friend=ghost=invitation=run=null;offer=false},
+    leave(){running=false; if (practiceFromStudio) studio(course);else lobby(course,friend,invitation,offer)},
     get count(){return moves.length},
     get beat(){return beat(moves.length)},
     get combo(){return stats?.combo||0},

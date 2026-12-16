@@ -12,7 +12,7 @@ export const dist = join(root, 'dist');
 // trees, ad hoc receipts and previous builds must stay outside the download.
 function sources() {
   const names = [
-    'index.html', 'style.css', 'GAME_JAM.md', 'package.json', 'package-lock.json',
+    'index.html', 'style.css', 'playtest.html', 'playtest.css', 'GAME_JAM.md', 'AGENTS.md', 'package.json', 'package-lock.json',
     'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/sky-flight.jpg', 'assets/rush-flight.jpg', 'src/poseidon.LICENSE.txt',
     'duo-contract/main.psy.rs', 'duo-contract/test_contract.py', 'duo-contract/vectors.json',
     ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'duo-contract/build/' + name),
@@ -95,6 +95,15 @@ function guide(markdown) {
     return `<h${depth} id="${id}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
   };
   const article = marked.parse(markdown, { renderer, gfm:true }).replace(
+    '<h2 id="build-with-an-agent">Build with an agent</h2>',
+    heading => heading + `<div class="agentKit">
+      <label for="agent-idea">Your game idea <span>· optional</span></label>
+      <textarea id="agent-idea" rows="2" maxlength="1000" placeholder="Leave blank for Moon Mirror, or describe a game in one sentence."></textarea>
+      <div class="audit"><button type="button" class="zip" id="agent-copy">Copy agent prompt</button><a href="AGENTS.md" download>Download brief</a></div>
+      <p id="agent-status" role="status"></p>
+      <textarea id="agent-prompt" aria-label="Agent task" readonly hidden rows="7"></textarea>
+    </div>`
+  ).replace(
     '<h2 id="verify-a-practice-replay-and-live-code">Verify a practice replay and live code</h2>',
     heading => heading + '<div class="audit"><button class="zip" id="verify-sample">Verify replay and live code</button><p id="verification" role="status">Read-only. No wallet required.</p></div>'
   ).replace(
@@ -111,6 +120,7 @@ function guide(markdown) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Build a game · Psy Arcade</title>
 <script defer src="verify-sample.js"></script>
+<script defer src="src/agent-prompt.js"></script>
 <link rel="icon" href="assets/psychonaut.png">
 <style>
 @font-face{font-family:Archivo;src:url(assets/archivo.woff2);font-style:italic;font-weight:100 900;font-display:swap}
@@ -133,6 +143,11 @@ a:hover{text-decoration-thickness:2px}
 .audit{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:24px 0}
 .audit button{font:600 16px Space,sans-serif;cursor:pointer;border:0}
 .audit p{margin:0;flex:1 1 220px;font-size:14px}
+.agentKit{padding:20px;background:#edf4ff;border-radius:15px;border:1px solid #d4e3ff}
+.agentKit label{font-weight:700}.agentKit span{font-weight:400}
+.agentKit textarea{border:1px solid #b7cff5;display:block;width:100%;resize:vertical;padding:12px;border-radius:9px;margin-top:10px;font:500 16px/1.5 Space,sans-serif;color:#133678}
+.agentKit textarea[hidden]{display:none}.agentKit .audit{margin:14px 0 0}
+.agentKit p:empty{display:none}.agentKit p{margin-bottom:0;color:#21488d}
 .audit button:disabled{opacity:.75;cursor:progress}
 main{display:grid;grid-template-columns:minmax(180px,23%) minmax(0,1fr);gap:clamp(28px,6vw,92px);padding:48px 0 70px}
 aside{align-self:start;position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto;padding-right:14px}
@@ -226,6 +241,16 @@ const audit = await build({
 site.set('verify-sample.js', audit.outputFiles[0].contents);
 site.set('guide.html', guide(project.get('GAME_JAM.md').toString()));
 site.set('sky-relay.zip', zip(project));
+// Distribute the same SDK without the worked solution for an independent agent build.
+const kit = new Map(project);
+const registry = kit.get('src/extensions.js').toString();
+const solution = "import { game as entrymoon_mirror } from './game-moon-mirror.js'\n";
+if (registry.includes(solution) && registry.includes('  entrymoon_mirror,\n')) {
+  kit.set('src/extensions.js', Buffer.from(registry.replace(solution, '').replace('  entrymoon_mirror,\n', '')));
+  kit.delete('src/game-moon-mirror.js');
+  kit.delete('tests/moon-mirror.test.js');
+}
+site.set('agent-starter.zip', zip(kit));
 rmSync(dist, { recursive:true, force:true });
 for (const [name, data] of site) {
   const out = join(dist, name);

@@ -1,0 +1,47 @@
+@font-face{font-family:Space;src:url(assets/space.woff2);font-weight:300 700;font-display:swap}
+@font-face{font-family:Archivo;src:url(assets/archivo.woff2);font-weight:100 900;font-style:italic;font-display:swap}
+@font-face{font-family:Plex;src:url(assets/mono.woff2);font-display:swap}
+*{box-sizing:border-box}
+:root{color:#0f2962;background:#f4f8ff;font:500 16px/1.55 Space,Arial,sans-serif}
+body,h1,h2,p,dl,dd{margin:0}
+[hidden]{display:none!important}
+header,.brand,.row,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.row,header{justify-content:space-between}
+header{background:#fff;padding:16px 5vw;font-size:14px;border-bottom:1px solid #d7e4fa}
+a,button,label{color:#134baa;font:inherit;font-weight:650;cursor:pointer;text-decoration:none}
+a:hover,button:hover,summary:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible,label:focus-within{outline:3px solid #ffb736;outline-offset:3px}
+.brand{color:inherit;font-size:17px;gap:10px}
+.brand img{width:84px;padding-right:13px;border-right:1px solid #cadbf4}
+main{width:min(920px,91vw);margin:36px auto 72px}
+.hero{color:white;border-radius:21px;padding:38px 42px;background:linear-gradient(90deg,#091d5dfc,#17206cc9 40%,#1a26720a 85%),url(assets/rush-flight.jpg) center 55%/cover #122368}
+h1{font:900 italic clamp(42px,6vw,72px)/1.05 Archivo,Arial,sans-serif;letter-spacing:-.055em;margin:12px 0}
+.hero p{max-width:36ch}
+.tag{font:500 13px Plex,monospace;text-transform:uppercase;letter-spacing:.07em;color:#ffdf70}
+nav{gap:26px;margin:23px 0 0;border-bottom:1px solid #c7d9f6}
+nav a{display:block;padding:8px 1px;border-bottom:3px solid transparent;color:#506485}
+nav [aria-current]{color:#175de4;border-color:currentColor}
+section{padding:25px 0}
+h2{font:850 italic 32px Archivo,Arial,sans-serif;letter-spacing:-.03em}
+h3{margin:24px 0 0;font-size:19px}
+section p{color:#405779;margin:10px 0;max-width:78ch}
+button,label,.primary{position:relative;padding:10px 16px;border:1px solid #bed4f9;background:white;border-radius:10px;min-height:44px}
+.primary{background:#1458da;color:white;border-color:transparent}
+input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+#importer{margin-top:18px}
+#message,#outcome{color:#1949a6}
+dl,ol{background:white;padding:8px 22px;border-radius:14px;border:1px solid #d9e6fb;margin:18px 0}
+dl div,li{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid #dfebff;padding:12px 0}
+dl div:first-child,li:first-child{border:0}
+li span,dd{font:500 14px Plex,monospace;color:#1a4899}
+li strong{text-align:right;flex:none}
+details{margin-bottom:20px}
+summary{color:#174ab5;cursor:pointer}
+pre{background:#edf3ff;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#confirm{border-left:4px solid #ff7c87;margin:12px 0;padding:8px 16px}
+@media(max-width:600px){
+  main{margin-top:16px}.hero{padding:24px 18px;background-size:cover,auto 178%;background-position:center,61% 53%;box-shadow:inset 0 0 0 190px #091d5d33}.hero p:not(.tag){text-shadow:0 1px 5px #031b4d;max-width:28ch}
+  header{gap:6px;font-size:12px}.brand img{width:65px}.brand{font-size:15px}
+  .row{justify-content:flex-start;gap:9px}li{align-items:flex-start;flex-direction:column;gap:5px}
+  section p{font-size:15px}.row button{font-size:15px}
+}

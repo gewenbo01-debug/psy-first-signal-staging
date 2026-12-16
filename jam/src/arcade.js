@@ -50,7 +50,7 @@ export function createArcade({show,home,launch,tone,canBoost}) {
       const swatch=text('i','')
       swatch.style.setProperty('--paint',paint.color)
       const name=text('strong',paint.name)
-      const hint=text('span',available(paint.id) ? paint.id === skin ? 'Equipped' : 'Equip' : paint.requirement)
+      const hint=text('span',available(paint.id) ? paint.id === skin ? 'Equipped' : 'Equip' : paint.id==='coral' ? profile.dailyProgress().days+' / 3 days · Daily Rush' : paint.requirement)
       button.disabled=!available(paint.id)
       button.setAttribute('aria-pressed',String(paint.id===skin))
       button.append(swatch,name,hint)
@@ -108,7 +108,7 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     if (hash==='#games') library()
     else if (hash==='#studio') rush.studio()
     else if (hash==='#hangar') hangar()
-    else if (hash==='#rush'||hash.startsWith('#rush=')) rush.open(hash)
+    else if (hash==='#rush'||hash==='#playtest'||hash.startsWith('#rush=')) rush.open(hash)
     else {
       const game = games.find(g=>'#'+g.id===hash)
       if (game) launchGame(game)

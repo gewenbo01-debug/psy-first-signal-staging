@@ -11,7 +11,7 @@ test('the creator tool registers playable games without replacing existing sourc
   const list=join(dir,'extensions.js')
   writeFileSync(list,'export const extensions = [\n]\n')
   writeFileSync(join(dir,'package.json'),'{"type":"module"}')
-  for (const id of ['../steal', 'New Game', 'studio', 'games', 'rush', 'pulse','two-pilots', 'dock']) {
+  for (const id of ['../steal', 'New Game', 'studio', 'playtest', 'games', 'rush', 'pulse','two-pilots', 'dock']) {
     assert.throws(()=>createGame(id,dir))
   }
   const id='fixture-'+Date.now()

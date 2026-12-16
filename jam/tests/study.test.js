@@ -1,0 +1,83 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createStudy,splitChallenge,studyKey} from '../src/study.js'
+import {daily,encode,bronzePilot} from '../src/rush.js'
+import {summarize} from '../src/cohorts.js'
+function fixture() {
+  const memory=new Map()
+  let day=0,seq=0
+  const storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)}
+  const make=()=>createStudy({storage,random:()=>(++seq).toString(16).padStart(16,'0'),clock:()=>Date.UTC(2026,11,31+day)})
+  return {make,storage,memory,move:d=>day=d}
+}
+test('no enrollment by default and deleting a report invalidates a running tab',()=>{
+  const {make,memory}=fixture()
+  const a=make(),b=make()
+  assert.equal(a.start({invite:'ab'.repeat(8)}),null)
+  assert.equal(memory.size,0)
+  const run=a.start({join:true})
+  assert.ok(run)
+  assert.ok(b.erase())
+  assert.equal(a.finish(run),false)
+  assert.equal(a.issue(run),null)
+  assert.equal(memory.size,0)
+})
+test('first day finish, rematch and one link per run, early export stays provisional',()=>{
+  const {make,move}=fixture()
+  const a=make()
+  const run=a.start({join:true})
+  assert.equal(a.issue(run),null)
+  a.finish(run)
+  const code=a.issue(run)
+  assert.ok(code)
+  assert.equal(a.issue(run),code)
+  assert.equal(a.read().rematch,false)
+  a.start({rematch:true})
+  a.start({invite:code})
+  const initial=a.snapshot()
+  assert.equal(initial.rematch,true)
+  assert.deepEqual(initial.sent,[code])
+  assert.deepEqual(initial.received,[])
+  move(1)
+  assert.equal(a.snapshot().returned,false)
+  a.start()
+  assert.equal(a.read().returned,true)
+  assert.equal(a.issue(run),null)
+  move(2)
+  assert.equal(a.start(),null)
+  assert.equal(summarize([initial],'2027-01-02').unknown,1)
+  assert.equal(summarize([initial,a.snapshot()],'2027-01-02').returned,1)
+})
+test('a start on day two cannot stand in for day one, or re-enroll an expired report',()=>{
+  const {make,move}=fixture()
+  const a=make()
+  a.start({join:true})
+  move(2)
+  a.start({join:true})
+  assert.equal(a.snapshot().returned,false)
+  assert.equal(a.snapshot().first,'2026-12-31')
+  assert.equal(a.snapshot().observed,'2027-01-02')
+})
+test('invitation metadata is optional and only accepted after a valid ghost',()=>{
+  const track=daily(),replay=encode(track,bronzePilot(track))
+  const id='1a'.repeat(8)
+  assert.equal(splitChallenge(replay).invite,null)
+  assert.equal(splitChallenge(replay+'~'+id).invite,id)
+  for (const bad of ['~'+id+'~'+id,'~0','~','~_','~'+id+'f']) assert.throws(()=>splitChallenge(replay+bad))
+  assert.throws(()=>splitChallenge(encode(track)+'~'+id))
+  const {make}=fixture()
+  const a=make()
+  const run=a.start({join:true,invite:id})
+  assert.deepEqual(a.read().received,[{id,finished:false}])
+  a.start({invite:id})
+  a.finish(run)
+  assert.deepEqual(a.read().received,[{id,finished:true}])
+})
+test('corrupt data and blocked storage do not create a report without permission',()=>{
+  const {memory,make}=fixture()
+  memory.set(studyKey,'bad report')
+  assert.equal(make().start(),null)
+  const blocked=createStudy({storage:{getItem(){throw Error()},setItem(){throw Error()},removeItem(){throw Error()}}})
+  assert.equal(blocked.start({join:true}),null)
+  assert.equal(blocked.erase(),false)
+})

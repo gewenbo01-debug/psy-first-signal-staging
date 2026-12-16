@@ -94,7 +94,8 @@ const steel = 0x455978, graphite = 0x1d2a46, black = 0x080f24
 const cyan = 0x1eeaff, hot = 0xe1ffff
 const finishes = new Map([
   ['azure', [blue, indigo, orange]], ['solar', [0xfa530c, 0x852118, 0xffdf56]],
-  ['mint', [0x00ae8e, 0x005861, 0x8fffda]], ['nova', [0x8437ff, 0x410f97, 0xff7fad]]
+  ['mint', [0x00ae8e, 0x005861, 0x8fffda]], ['nova', [0x8437ff, 0x410f97, 0xff7fad]],
+  ['coral', [0xff688c, 0x9c1f57, 0xffdc91]]
 ])
 
 function fuselage(hull, lights) {

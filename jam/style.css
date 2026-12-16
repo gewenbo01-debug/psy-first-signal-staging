@@ -486,3 +486,22 @@ body:is([data-view=miniGame],[data-view=studioPanel],[data-view=hangarPanel],[da
 
 body.noGraphics :is(.shelfLead,#platformNav,#gameShelf .close){display:none}
 body.noGraphics #stage{background:#122961}
+
+.dayPaint{display:flex;align-items:center;gap:5px;margin:12px 0;color:#ffcbdb;font:500 12px/1.45 var(--mono)}
+.dayPaint i{flex:none;width:10px;height:14px;border:1px solid #ff9fbe;transform:skew(-12deg)}
+.dayPaint i.filled{background:#ff779c}
+.dayPaint span{margin-left:6px}
+#studyOffer{padding:12px 0;border-top:1px solid #c2d6ff4a;line-height:1.4}
+#studyOffer label{display:flex;align-items:center;gap:10px;font:600 15px/1.4 Space,sans-serif;margin:0 0 5px;cursor:pointer}
+#studyOptIn{accent-color:#ffdc58;flex:none;width:21px;height:21px;margin:0}
+#studyOffer span,.arcadeCard .diary{color:#dce6ff;font:500 14px/1.4 Space,sans-serif}
+#studyOffer a,.arcadeCard .diary{text-decoration:underline;text-underline-offset:3px}
+.arcadeCard .diary{display:block;width:fit-content;color:#a8e7ff;margin-top:10px;padding:4px 0}
+@media (max-height:730px) and (max-width:610px){
+ #rushLobby:has(#studyOffer:not([hidden])) :is(#routeView,.quiet){display:none}
+ #rushLobby :is(.dayPaint,.actions,p,.timingHint){margin-block:9px}
+ #rushLobby h2{font-size:34px}
+ #studyOffer{padding:8px 0 2px}
+ #studyOffer span{font-size:13px}
+ #studyOffer label{font-size:14px}
+}
