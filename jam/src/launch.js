@@ -1,0 +1,172 @@
+import {connectPilot,txHash} from './chain.js'
+import {evaluate} from './creator-rules.js'
+import {readPackage,maxBytes,prepareRelease,progress,deploy,inspect,settle} from './browser-release.js'
+
+const $=id=>document.getElementById(id)
+const steps=Array.from(document.querySelectorAll('ol li'))
+const labels=['Connect Psy Wallet','Deploy in Psy Wallet','Settle in Psy Wallet','Check Staging']
+const messages=['Use the Staging browser extension with test PSY.',
+  'Publish your rules, scene and solution with the contract.',
+  'Confirm one winning replay to unlock Community listing.']
+const cache='psy-arcade:launch-source'
+let release,pilot,verified,finished,busy=false,stored={}
+const note=(text,error=false)=>{
+  $('status').textContent=text
+  $('status').classList.toggle('error',error)
+}
+function download(id,object){
+  const link=$(id)
+  if(link.href)URL.revokeObjectURL(link.href)
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(object)],{type:'application/json'}))
+}
+function action(){
+  if(!pilot)return 0
+  if(!stored.deployment)return 1
+  if(verified&&!stored.settlement)return 2
+  return 3
+}
+function render(){
+  stored=pilot?progress(release,pilot):{}
+  const current=finished?3:verified?2:pilot?1:0
+  steps.forEach((step,i)=>{step.className=i<current?'done':i===current&&release?'active':''})
+  $('account').textContent=pilot?'Connected to Psy Staging · User '+pilot.uid:messages[0]
+  $('contract').textContent=verified?'Contract #'+verified.cid+' · Checkpoint '+verified.deployCp:
+    stored.deployment?'Deployment requested. Waiting for verification.':messages[1]
+  $('round').textContent=finished?verified.points+' points · Checkpoint '+verified.cp:
+    stored.settlement?'Settlement requested. Waiting for first-round inclusion.':messages[2]
+  $('heading').textContent=finished?'Your game is live':'Launch your game'
+  $('go').hidden=!!finished
+  $('go').textContent=busy?'Working…':labels[action()]
+  $('go').disabled=busy||!release
+  $('choose').disabled=busy
+  $('choose').textContent=release?'Change game ↑':'Choose game file ↑'
+  $('finish').hidden=!finished
+  $('history').hidden=!stored.deployment
+  $('proof').replaceChildren()
+  for(const [name,val] of [['Deployment',stored.deployment],['Settlement',stored.settlement]]){
+    if(!val)continue
+    const code=document.createElement('code')
+    code.textContent=txHash(val)||'Waiting for wallet hash'
+    $('proof').append(name,code)
+  }
+  $('resume').hidden=!pilot||!!txHash(stored.deployment)
+  $('recover').disabled=busy
+  if(stored.deployment===true)$('resume').open=true
+}
+async function run(fn){
+  if(busy||top!==self)return
+  busy=true
+  try{render();await fn()}
+  catch(error){note(error?.message||'Check Psy Wallet and try again.',true)}
+  finally{
+    busy=false
+    try{render()}catch{pilot=null;verified=null;finished=false;render();note('Enable local storage to preserve your launch progress.',true)}
+  }
+}
+async function load(text){
+  const data=readPackage(text)
+  const prepared=await prepareRelease(data)
+  const {game}=data
+  const result=evaluate(game.rules,game.solution)
+  release=prepared
+  pilot=verified=null
+  finished=false
+  $('hash').value=''
+  $('resume').open=false
+  $('genre').textContent=game.genre
+  $('title').textContent=game.title
+  $('pitch').textContent=game.pitch
+  $('score').textContent=game.rules.turns+' turns · '+result.points+' points · Winning replay'
+  $('moves').textContent=game.solution.map(choice=>game.buttons[choice-1]).join(' → ')+' ('+result.moves+')'
+  $('binding').textContent=release.entry.binding
+  $('code').textContent=release.entry.codeHash
+  $('summary').hidden=false
+  download('source',data)
+  try{sessionStorage.setItem(cache,text)}catch{}
+  note('Game compiled locally. Review the public data before signing. Both transactions cost test PSY.')
+}
+function select(files){
+  if(!files.length)return
+  run(async()=>{
+    if(files.length!==1||files[0].size>maxBytes)throw Error('Choose one game.psy.json file up to 160 KiB.')
+    await load(new TextDecoder('utf-8',{fatal:true}).decode(await files[0].arrayBuffer()))
+  })
+}
+$('choose').onclick=()=>$('file').click()
+$('file').onchange=e=>{select(e.target.files);e.target.value=''}
+window.ondragover=e=>{e.preventDefault();$('package').classList.add('dragging')}
+window.ondragleave=()=>$('package').classList.remove('dragging')
+window.ondrop=e=>{e.preventDefault();window.ondragleave();select(e.dataTransfer.files)}
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('play').href);note('Community link copied.')}
+  catch{note('Copy this link · '+$('play').href)}
+}
+async function check(wait=false,recoveryHash){
+  const limit=Date.now()+150000
+  render()
+  note('Reading the contract and first round on Psy Staging…')
+  do{
+    try{
+      const {entry,receipt}=await inspect(release,pilot,recoveryHash)
+      verified=(receipt??entry).proof
+      render()
+      if(receipt){
+        finished=true
+        $('play').href='./#community-'+verified.cid
+        download('download',receipt)
+        note('Verified your contract and first win on Psy Staging. Share your game with players.')
+        return
+      }
+      if(!stored.settlement){
+        note('Contract verified. Approve settle_game for '+verified.points+' points to list your game.')
+        return
+      }
+      note('Waiting for the winning replay to appear on Psy Staging…')
+    }catch(e){
+      if(!e?.waiting)throw e
+      note(e.message)
+    }
+    if(!wait||Date.now()>limit)break
+    await new Promise(resolve=>setTimeout(resolve,2600))
+  }while(true)
+  note($('status').textContent+' Check again later. No new transaction is needed.')
+}
+$('recover').onclick=()=>run(()=>{
+  const value=$('hash').value.trim()
+  if(!/^(?:0x)?[a-f0-9]{64}$/i.test(value))throw Error('Enter a valid deployment hash.')
+  return check(false,value)
+})
+$('go').onclick=()=>{
+  const intent=action()
+  run(async()=>{
+    if(intent!==action())return check()
+    if(intent===0){
+      note('Select your Staging account in Psy Wallet.')
+      pilot=await connectPilot()
+      render()
+      if(stored.deployment)return check()
+      note('Review the game data, then confirm deployment in Psy Wallet. Keep this tab open.')
+      return
+    }
+    if(intent===1)await deploy(release,pilot,note)
+    if(intent===2)await settle(release,pilot,note)
+    await check(intent!==3)
+  })
+}
+if(self!==top||!window.isSecureContext){
+  $('choose').disabled=true
+  note('Open the launcher in its own HTTPS tab.',true)
+}else{
+  const hash=location.hash
+  if(hash)history.replaceState(null,'',location.pathname)
+  run(async()=>{
+    if(hash){
+      if(hash.length>maxBytes*1.4||!/^#game=[A-Za-z0-9_-]+$/.test(hash))throw Error('Invalid launch link. Choose game.psy.json.')
+      const binary=atob(hash.slice(6).replace(/-/g,'+').replace(/_/g,'/'))
+      await load(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(binary,c=>c.charCodeAt(0))))
+    }else{
+      const text=sessionStorage.getItem(cache)
+      if(text)await load(text)
+    }
+  })
+}

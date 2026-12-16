@@ -6,20 +6,13 @@ import {evaluate,validateGame,validateEntry} from './creator-rules.js'
 import {releaseCode} from './arcade-circuit.js'
 import {mountCreator} from './creator-player.js'
 
-const services='https://services-stg.psy-protocol.xyz/api/v1/get/'
+const services='https://services-stg.psy-protocol.xyz/api/v1/'
 const size=12
 const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=0xffffffff
 const cache=new Map()
 function require(ok){if(!ok)throw Error('Unverified Psy Arcade release.')}
-function canonical(o){
-  if(Array.isArray(o))return '['+o.map(canonical).join(',')+']'
-  if(o!==null&&typeof o==='object')
-    return '{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+canonical(o[k])).join(',')+'}'
-  return JSON.stringify(o)
-}
-export function bindingHash(game,html){
-  return sha256(new TextEncoder().encode('Psy Arcade release v2\0'+canonical({game,html})))
-}
+import {bindingHash} from './browser-compiler.js'
+export {bindingHash}
 async function query(path,limit){
   const response=await fetch(services+path,{redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(18000)})
   require(response.ok)
@@ -87,15 +80,22 @@ async function accept(row){
   return game
 }
 
-export async function communityGame(cid){
+export async function deploymentByHash(hash){
+  require(typeof hash==='string'&&/^[0-9a-f]{64}$/.test(hash))
+  return query('transaction/hash/'+hash,262144)
+}
+export async function indexedContract(cid){
   require(positive(cid))
-  const row=await query('contract/info?contract_id='+cid,262144)
+  const row=await query('get/contract/info?contract_id='+cid,262144)
   require(row?.contract_id===cid)
-  return accept(row)
+  return row
+}
+export async function communityGame(cid){
+  return accept(await indexedContract(cid))
 }
 export async function communityPage(page,onGame){
   require(Number.isSafeInteger(page)&&page>=0&&page<10000)
-  const rows=await query('search/contracts?function_name=settle_game&limit='+size+'&offset='+page*size,3145728)
+  const rows=await query('get/search/contracts?function_name=settle_game&limit='+size+'&offset='+page*size,3145728)
   require(Array.isArray(rows)&&rows.length<=size)
   const pending=rows.filter(row=>row?.metadata?.psy_arcade_v2)
   let rejected=0

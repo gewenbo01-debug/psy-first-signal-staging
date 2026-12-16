@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz https://services-stg.psy-protocol.xyz; base-uri 'none'; form-action 'none'">
+<link rel="preconnect" href="https://services-stg.psy-protocol.xyz" crossorigin>
+<link rel="icon" href="assets/psychonaut.png">
+<link rel="stylesheet" href="launch.css">
+<script defer src="launch.js"></script>
+<title>Launch your game · Psy Arcade</title>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="assets/psy-wordmark.svg" alt="Psy">Arcade</a>
+  <nav><a href="guide.html#build-with-an-agent">Developer guide</a><a href="BUILD.md" download>BUILD.md ↓</a></nav>
+</header>
+<main>
+  <div class="kicker">Psy Staging</div>
+  <h1 id="heading">Launch your game</h1>
+  <div class="grid">
+    <section id="package" aria-label="Game package">
+      <svg viewBox="0 0 480 162" aria-hidden="true">
+        <defs>
+          <radialGradient id="o" cx=".72" cy=".06" r=".99">
+            <stop stop-color="#fbffff"/><stop offset=".19" stop-color="#80f5ff"/><stop offset=".48" stop-color="#4983ff"/>
+            <stop offset=".84" stop-color="#3325b7"/><stop offset="1" stop-color="#162256"/>
+          </radialGradient>
+          <linearGradient id="r"><stop stop-color="#50c3fc"/><stop offset=".7" stop-color="#efedff"/><stop offset="1" stop-color="#7be9ff"/></linearGradient>
+          <path id="star" d="M0 -10Q1 -1 9 0Q1 1 0 10Q-1 1 -9 0Q-1 -1 0 -10" fill="#fff"/>
+        </defs>
+        <g transform="translate(264 86) rotate(-15)" fill="none" stroke="url(#r)">
+          <ellipse rx="233" ry="31" opacity=".45"/><ellipse rx="160" ry="24" stroke-width="6"/>
+          <circle r="71" stroke-width="1" fill="url(#o)"/>
+          <path d="M-160 0a160 24 0 0 0 320 0" stroke-width="6"/>
+          <path d="M-233 0a233 31 0 0 0 466 0" opacity=".5"/>
+          <circle cx="-139" cy="24" r="9" fill="url(#o)"/>
+          <circle cx="108" cy="-21" r="3" fill="white"/>
+        </g>
+        <use href="#star" x="95" y="56"/><use href="#star" x="384" y="115"/><use href="#star" transform="translate(340 25) scale(.65)"/>
+        <g fill="#b4ecff"><circle cx="26" cy="104" r="2"/><circle cx="149" cy="80" r="1.5"/><circle cx="421" cy="65" r="1.6"/><circle cx="388" cy="12" r="2"/><circle cx="165" cy="16" r="1"/></g>
+      </svg>
+      <div class="copy">
+        <small id="genre">Creator tools</small>
+        <h2 id="title">Bring your game</h2>
+        <p id="pitch">Open the launcher your agent built or drop game.psy.json here.</p>
+        <div id="summary" hidden><p id="score"></p><details><summary>Review public data</summary>
+          <p id="moves"></p><span>Release fingerprint</span><code id="binding"></code>
+          <span>Contract code · SHA-256</span><code id="code"></code>
+          <a download="game.psy.json" id="source">Download game source ↓</a>
+        </details></div>
+        <input id="file" type="file" accept=".json,application/json" hidden>
+        <button id="choose">Choose game file ↑</button>
+      </div>
+    </section>
+    <section id="workflow" aria-label="Launch steps">
+      <ol>
+        <li><h3>Connect Psy Wallet</h3><p id="account">Use the Staging browser extension with test PSY.</p></li>
+        <li><h3>Deploy the game</h3><p id="contract">Publish your rules, scene and solution with the contract.</p></li>
+        <li><h3>Settle the first win</h3><p id="round">Confirm one winning replay to unlock Community listing.</p></li>
+      </ol>
+      <div id="finish" hidden>
+        <a class="primary" id="play">Play in Community ↗</a>
+        <div class="links"><button id="copy">Copy link</button><a id="download" download="release.json">Download receipt ↓</a></div>
+      </div>
+      <button class="primary" id="go" disabled>Connect Psy Wallet</button>
+      <p id="status" role="status" aria-live="polite">Choose a game to start. Each transaction needs your approval and costs test PSY.</p>
+      <details id="resume" hidden><summary>Recover a deployment</summary>
+        <p>Enter the deployment hash from Psy Wallet. Checking requires no transaction.</p>
+        <input id="hash" type="text" autocomplete="off" spellcheck="false" aria-label="Deployment hash" placeholder="64 hex characters" maxlength="66">
+        <button id="recover">Check Staging</button>
+      </details>
+      <details id="history" hidden><summary>Transaction details</summary><div id="proof"></div></details>
+    </section>
+  </div>
+  <footer><a href="./">← Back to Arcade</a><p>Only approve requests you recognize. Keep your recovery words in your wallet.</p></footer>
+</main>
+</body>
+</html>

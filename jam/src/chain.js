@@ -54,7 +54,7 @@ async function checkWallet(wallet, address) {
   return uid;
 }
 
-async function activeUid(wallet, address) {
+export async function activeUid(wallet, address) {
   let changed = false;
   const markChanged = () => { changed = true; };
   const accountChanged = accounts => { if (accounts?.[0] !== address) markChanged(); };
@@ -148,7 +148,7 @@ export async function readRun(cid, uid) {
   return { cp, round, course, deadline, status, moves, hits, best, finished, publicKey, routeKey };
 }
 
-function txHash(value) {
+export function txHash(value) {
   for (let i = 0; value && i < 6; i++) {
     if (typeof value === 'string') {
       const clean = value.trim().replace(/^0x/i, '');
@@ -198,7 +198,7 @@ function save(key, record) {
 }
 
 const busy = new Set();
-async function exclusive(key, action) {
+export async function exclusive(key, action) {
   const conflict = () => pending(null, 'Another tab is handling this pilot. Check Psy Wallet activity.');
   if (busy.has(key)) throw conflict();
   busy.add(key);

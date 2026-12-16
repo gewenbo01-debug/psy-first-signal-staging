@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Psy Arcade release runner. launch --send uses only the author wallet. Legacy curated releases require a separate publisher."""
+"""Test a game and open it in Psy Arcade with browser. Native launch --send uses the author wallet."""
 import argparse
+import base64
 import hashlib
+from html import escape
 import json
 import os
 from pathlib import Path
@@ -11,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import webbrowser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -20,6 +23,7 @@ import stage_game as staging
 
 ROOT = Path(__file__).resolve().parents[1]
 META = ('id', 'title', 'pitch', 'genre', 'crew')
+BROWSER_URL = 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html'
 
 
 def require(ok, reason):
@@ -194,8 +198,47 @@ def launch(args, work, entry, played, result):
     play(url, entry, room/'live', played, True, community=True)
 
 
+def browser(work, entry, no_open):
+    """Hand off only the tested public source. The launcher never signs or submits."""
+    package = work/'game.psy.json'
+    launcher = work/'launch.html'
+    data = canonical({'game': entry['game'], 'html': entry['html']})
+    token = base64.urlsafe_b64encode(data).rstrip(b'=').decode('ascii')
+    href = escape(BROWSER_URL + '#game=' + token, quote=True)
+    title = escape(entry['game']['title'])
+    page = f"""<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} · Psy Arcade</title>
+<p><a id="launch" href="{href}" rel="noreferrer">Review {title} in Psy Arcade</a></p>
+<p>If the game does not load, drop game.psy.json onto the launch page.</p>
+<script>location.replace(document.getElementById('launch').href)</script>
+</html>
+"""
+    # Replace complete files, even when preparing another version of the game.
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        for path, content in ((package, data), (launcher, page.encode('utf-8'))):
+            pending = Path(tmp)/path.name
+            pending.write_bytes(content)
+            pending.replace(path)
+    info('Game package ' + str(package))
+    info('Local launcher ' + str(launcher))
+    info('To import manually, open ' + BROWSER_URL + ' and drop game.psy.json.')
+    opened = False
+    if not no_open:
+        try:
+            opened = webbrowser.open(launcher.as_uri(), new=2)
+        except (OSError, webbrowser.Error):
+            pass
+        if not opened:
+            info('Could not open the default browser. Open the local launcher to continue.')
+    return dict(package=str(package), launcher=str(launcher), url=BROWSER_URL, opened=opened)
+
+
 def run(args):
-    preview = args.command in ('check','ship','preview','launch')
+    preview = args.command in ('check','ship','preview','launch','browser')
     entry = source(args.path) if preview else json.loads(read(args.path, 262144), object_pairs_hook=unique)
     moves = validate(entry, preview)
     game = entry['game']
@@ -213,7 +256,7 @@ def run(args):
         require(args.send or (work/'chain/deploy.started').is_file(), 'Use check for offline work. A new deployment requires --send.')
     if args.command == 'publish':
         require(args.publish, 'Publication requires explicit --publish.')
-    if preview:
+    if preview and args.command != 'browser':
         contract = work/'contract'
         info('Compiling game rules and running contract simulations')
         if args.command in ('launch','check'):
@@ -224,7 +267,7 @@ def run(args):
         else:
             compiler.compile_rules(game['rules'], contract)
             compiler.simulate_check(game['rules'], contract)
-    else:
+    elif not preview:
         info('Rebuilding the contract and checking public deployment and historical state')
         if 'binding' in entry['proof']:
             staging.verify(game, entry['proof'], entry['html'])
@@ -233,6 +276,8 @@ def run(args):
     info('Testing a loss, a win and replay in desktop and touch browsers')
     played = test(entry, work/'browser', moves)
     result = dict(id=game['id'], work=str(work), moves=played, **compiler.score(game['rules'], played))
+    if args.command == 'browser':
+        result.update(browser(work, entry, args.no_open))
     if args.command == 'launch':
         launch(args, work, entry, played, result)
     if args.command == 'ship':
@@ -250,7 +295,7 @@ def run(args):
             test(entry, work/'verified', moves)
     if entry['proof']:
         result['proof'] = entry['proof']
-    if getattr(args, 'publish', False):
+    if args.command in ('ship', 'publish') and args.publish:
         info('Publishing the verified package and checking the live game')
         publisher.publish(entry)
         result['url'] = publisher.wait_published(entry)
@@ -263,10 +308,13 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest='command', required=True)
-    for name in ('check','preview','launch','ship','verify','publish'):
+    for name in ('browser','check','preview','launch','ship','verify','publish'):
         p = actions.add_parser(name, allow_abbrev=False)
         p.add_argument('path', type=Path, help='release.json' if name in ('verify','publish') else 'Game source directory')
         p.add_argument('--work', type=Path, help='Private persistent output directory outside the SDK')
+        if name == 'browser':
+            p.add_argument('--no-open', action='store_true',
+                           help='Test and export the game without opening the system browser')
         if name in ('ship','launch'):
             p.add_argument('--uid', type=int, default=os.getenv('PSY_ARCADE_UID'))
             p.add_argument('--send', action='store_true', help='Authorize one test deployment and first round')
@@ -279,4 +327,6 @@ if __name__ == '__main__':
     try:
         main()
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, staging.chain.Stop) as exc:
+        if sys.argv[1:2] == ['browser']:
+            sys.exit(f'Stopped: {exc}. No wallet transaction was requested.')
         sys.exit(f'Stopped: {exc}. Keep this workspace. Never repeat an uncertain submission.')

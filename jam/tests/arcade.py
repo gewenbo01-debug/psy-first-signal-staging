@@ -1,9 +1,11 @@
 """CLI release boundaries with offline doubles for wallet, browser, publisher and network."""
 import argparse
-from contextlib import redirect_stdout
+import base64
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -46,6 +48,64 @@ class Tests(unittest.TestCase):
         with redirect_stdout(StringIO()) as out:
             arcade.run(self.args)
             return json.loads(out.getvalue())
+
+    def browser_cli(self, *flags):
+        argv = ['arcade.py', 'browser', str(self.game), '--work', str(self.work), *flags]
+        with patch.object(sys, 'argv', argv), patch.object(arcade.os, 'umask'), \
+                redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+            arcade.main()
+        self.assertNotIn('#game=', out.getvalue() + err.getvalue())
+        return json.loads(out.getvalue())
+
+    def test_browser_exports_only_the_tested_source(self):
+        game = dict(GAME, title='Cloud & "星" ☁')
+        scene = '<p>☁</p><script>document.title="test"</script>'
+        (self.game/'game.json').write_bytes(arcade.canonical(game))
+        (self.game/'scene.html').write_text(scene, encoding='utf-8')
+        with patch.object(arcade.webbrowser, 'open') as opener:
+            result = self.browser_cli('--no-open')
+        opener.assert_not_called()
+        for stub in (self.compile_rules, self.simulate_check, self.check_circuit,
+                     self.stage, self.verify, self.check_available, self.publish):
+            stub.assert_not_called()
+        self.test.assert_called_once_with(arcade.source(self.game), self.work.resolve()/'browser', 153)
+        self.assertEqual((result['win'], result['points'], result['opened']), (True, 200, False))
+        self.assertEqual(result['url'], 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html')
+        self.assertEqual(Path(result['package']), self.work.resolve()/'game.psy.json')
+        self.assertEqual(Path(result['launcher']), self.work.resolve()/'launch.html')
+        data = Path(result['package']).read_bytes()
+        self.assertEqual(json.loads(data), dict(game=game, html=scene))
+        launcher = Path(result['launcher']).read_text(encoding='utf-8')
+        self.assertIn('Cloud &amp; &quot;星&quot; ☁', launcher)
+        self.assertNotIn(scene, launcher)
+        self.assertIn('location.replace(', launcher)
+        token = re.search(r'href="' + re.escape(result['url']) + r'#game=([A-Za-z0-9_-]+)"', launcher)[1]
+        self.assertEqual(base64.urlsafe_b64decode(token + '=' * (-len(token) % 4)), data)
+
+    def test_browser_opens_only_the_local_launcher(self):
+        self.work = self.work.parent/'space & 星'
+        with patch.object(arcade.webbrowser, 'open', return_value=True) as opener:
+            result = self.browser_cli()
+        opener.assert_called_once_with((self.work.resolve()/'launch.html').as_uri(), new=2)
+        self.assertTrue(result['opened'])
+        with patch.object(arcade.webbrowser, 'open', return_value=False):
+            result = self.browser_cli()
+        self.assertFalse(result['opened'])
+        self.assertTrue(Path(result['package']).is_file())
+
+    def test_browser_stops_before_export_on_failed_playtest(self):
+        self.test.side_effect = subprocess.CalledProcessError(1, 'play_game.py')
+        with patch.object(arcade.webbrowser, 'open') as opener, self.assertRaises(subprocess.CalledProcessError):
+            self.browser_cli()
+        opener.assert_not_called()
+        self.assertFalse((self.work/'game.psy.json').exists())
+        self.assertFalse((self.work/'launch.html').exists())
+
+    def test_browser_cannot_request_transactions(self):
+        for option in ('--send', '--publish'):
+            with self.assertRaises(SystemExit):
+                self.browser_cli(option)
+        self.test.assert_not_called()
 
     def test_ship(self):
         result = self.invoke()

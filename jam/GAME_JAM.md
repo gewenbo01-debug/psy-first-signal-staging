@@ -1,6 +1,6 @@
 # Build a game on Psy
 
-Give [BUILD.md](./BUILD.md) and one game idea to a coding agent. Try the result locally, then release it to **Psy Arcade Community** with your own Psy Staging wallet. The [full source kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) includes two complete examples, Duskseed and Tango Tow.
+Give [BUILD.md](./BUILD.md) and one game idea to a coding agent. Try the result locally, then release it to **Psy Arcade Community** with the Psy Wallet Staging browser extension. The [full source kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) includes Duskseed and Tango Tow.
 
 [Build with an agent](#build-with-an-agent) · [Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Run the starter](#run-the-starter) · [Add a built-in game](#add-a-game) · [Moon Mirror settlement](#moon-mirror-on-staging) · [Verify a settled flight](#verify-the-co-signed-flight)
 
@@ -8,50 +8,45 @@ Give [BUILD.md](./BUILD.md) and one game idea to a coding agent. Try the result 
 
 ## Build with an agent
 
-Describe a choice and what makes it hard. Leave the idea blank for a surprise. Copy the prompt into an agent with terminal and browser access. The checkbox adds release permission to the copied prompt. Copying sends nothing to the network.
+Describe one choice and what makes it hard, or leave the idea blank for a surprise. Select the Staging checkbox to have the agent prepare your release. Copy the prompt into a coding agent with terminal and browser access. You can also attach [BUILD.md](./BUILD.md) and send a short request.
 
-You can also attach [BUILD.md](./BUILD.md) directly and write your own request.
+> Make a two-button puzzle where a sunflower stores heat and blooms to release fireflies. Prepare a Psy Staging release and Community listing for me to confirm in Psy Wallet.
 
-> Make a two-button puzzle where a sunflower stores heat and blooms to release fireflies. Release it on Psy Staging and list it in Psy Arcade Community.
+For **local play**, leave the checkbox clear or omit the last sentence above. No wallet is needed. Your agent returns the source, playable preview, screenshots and test results.
 
-**Local play** needs no wallet. Leave the checkbox clear or omit the last sentence above. The agent creates `game.json` for rules and a winning route, plus `scene.html` for art and feedback. Ask for a playable link, source, screenshots and results for wins, losses, replay and exit on desktop and mobile.
+### Release in your browser
 
-**A public release** authorizes one deployment, one first-round settlement and a Community listing for this game. Your own wallet pays test PSY fees. No Arcade account or repository access is required.
+You need the **Psy Wallet Staging extension** with a registered account funded with test PSY. Version **0.4.49** is the test candidate. The agent handles development tools. Keep private keys and recovery words inside your wallet.
 
-### Prepare your wallet once
+1. Review your game on the [Arcade launch page](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html). If the agent runs remotely or opens another browser, drop its `game.psy.json` there. The export contains only `{game, html}`. The rules, winning solution and scene will be public.
+2. Authorize the site in the wallet on first use. Check that the account and network are correct. Each of the following buttons requires its own confirmation and test PSY fee.
+3. Choose **Deploy**. The browser's JavaScript compiler builds the contract. Review the deployment in the extension and confirm it. Keep the tab open while the page registers the public game with Psy Services and checks the indexed deployment.
+4. After deployment verification, choose the first-round settlement button. Review the `settle_game` call on your new contract and confirm the winning solution with the same wallet.
+5. Wait for the page to verify the on-chain score. Download `release.json` and save the link ending in `#community-<cid>`. Send that link to your agent for the final desktop and mobile checks. Arcade automatically discovers verified releases in **Community**, separate from the curated catalog.
 
-1. Use a [compatible native client](#use-a-matching-native-prover) with structured result files. Set `PSY_STAGING_CLI` to that executable and `PSY_CONFIG_PATH` to the reviewed RPC configuration with Staging selected.
-2. Create or select your test account in the native wallet. Register it on Psy Staging. Request test PSY for the same account through the Staging faucet or test network team. Confirm the balance covers both transactions. See [Psy Wallet for Staging](https://wallet-stg.psy-protocol.xyz/).
-3. Configure the signer privately on the machine running the agent. A browser wallet connection alone cannot sign native commands. The runner looks up the wallet's UID automatically. Use `--uid NUMBER` or `PSY_ARCADE_UID` to pin an expected account.
+If interrupted, return to the same launch page with the original game, browser profile and wallet. Use the status check and review wallet activity. Never repeat an uncertain transaction. A delayed listing alone is no reason to deploy again.
 
-Keep private keys and recovery words inside your wallet. Never give them to the agent or put them in prompts, commands, files or screenshots. If a signer is unavailable, the agent can still deliver the local game.
+### What the coding agent runs
 
-### Launch a game
-
-For the **Duskseed** example, try `python3 -B scripts/arcade.py check examples/duskseed` in the kit. The winning solution releases 19 fireflies in eight turns. For your own project, follow [BUILD.md](./BUILD.md) and set `GAME` to your game's absolute folder path. Run these commands from the kit root. The preview runs until you press Ctrl+C.
-
-```sh
-python3 -B scripts/arcade.py check "$GAME"
-python3 -B scripts/arcade.py preview "$GAME"
-```
-
-Run this once for an authorized public release after checks pass.
+The agent uses Node 22, Python 3.10+, Python Playwright and Chrome or Chromium. From the [full kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip), run `npm ci --ignore-scripts` and `npm test`. Set `GAME` to the absolute folder containing the new `game.json` and `scene.html`. Keep untrusted scenes in the sandbox.
 
 ```sh
-python3 -B scripts/arcade.py launch "$GAME" --send
+python3 -B scripts/arcade.py browser "$GAME"
 ```
 
-The contract embeds a SHA-256 digest of the game and scene. The runner sends the public package, including the solution, to Psy Services as deployment metadata before broadcasting the deployment. The same wallet settles the first solution. The runner checks that the score matches the public history.
+This tests wins, losses, replay and exit on desktop and touch screens. It opens a generated local `launch.html` that redirects to the Arcade launch page with the game in the URL fragment. The command cannot approve a transaction. Add `--no-open` for local testing or remote delivery. Use `python3 -B scripts/arcade.py preview "$GAME"` for a playable local link.
 
-Arcade automatically discovers and verifies recent releases in **Community**. Save the link ending in `#community-<contractID>` for access after a game leaves the recent list. Community and the curated catalog are separate. Treat every submission as untrusted. Keep scene code in the sandbox. Verification checks the game data and score, and cannot establish who played.
+After both confirmations, set `CID` to the numeric contract ID. Test the public game and Community listing without a wallet.
 
-If a receipt or listing is delayed, run `python3 -B scripts/arcade.py launch "$GAME"` without `--send` for a read-only check. Keep the same game, wallet and workspace, including any `--work` option. Never repeat an uncertain transaction. Ask for the tested public link, contract ID, both hashes, confirmed score and any pending checks.
+```sh
+python3 -B scripts/play_game.py https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/ "$GAME/game.json" --community-id "$CID"
+```
 
 ### Verify a Community launch
 
 [Play Duskseed](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1583) · [Browse Community](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community) · [Read the public package](https://services-stg.psy-protocol.xyz/api/v1/get/contract/info?contract_id=1583)
 
-The launch test used a clean home directory and a registered native test wallet with no platform publisher credentials. [Contract 1583](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/3b6e7a10a915e93f015c14ae633540a070933914018890f9d5136a428a4ba9eb) deployed at checkpoint 415931. The same pilot settled the first round for 19 points at checkpoint 415950. To check it yourself, play one round and press **Verify first round**. No wallet is required for this check.
+Duskseed is an earlier release made with the optional native tooling. [Contract 1583](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/3b6e7a10a915e93f015c14ae633540a070933914018890f9d5136a428a4ba9eb) deployed at checkpoint 415931. The same pilot settled the first round for 19 points at checkpoint 415950. To check it yourself, play one round and press **Verify first round**. No wallet is required for this check.
 
 Community reads the Psy Services contract index when opened. Your browser hashes the registered game and scene, regenerates the exact runtime code from the rules, compares it with the deployed method, and finds the author's first successful state transition. It rejects missing or mismatched releases. The public index stores the game files. The deployed contract binds their digest and calculates scores. The platform repository stores no per-game Community listing. Availability depends on Staging history and the metadata service.
 
