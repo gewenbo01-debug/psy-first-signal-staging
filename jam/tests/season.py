@@ -146,7 +146,8 @@ def exercise(browser, base, output, touch):
     try:
         context.route('**/*', guard)
         context.add_init_script("""if (self === top) {
-          Object.defineProperty(window, 'psy', { get() { console.error('Unexpected wallet access') } })
+          Object.defineProperty(window, 'psy', { get() { if (window.pendingFixture) return window.pendingFixture
+            console.error('Unexpected wallet access') } })
           Object.defineProperty(navigator, 'clipboard', { value: { writeText: async s => window.copied = s } })
           Object.defineProperty(navigator, 'share', { value: undefined })
         }""")
@@ -237,8 +238,27 @@ def exercise(browser, base, output, touch):
         expect(get('#ppXP')).to_have_text('115 XP earned')
         expect(get('#ppLevel')).to_have_text('Level 2')
         capture('level')
+        # A delayed load or a cross-tab score update used to discard a pending
+        # wallet connection. The fixture declines locally without issuing an RPC.
+        expect(get('#flightPanel')).to_contain_text('NFT claims are paused')
+        page.evaluate("""() => {
+          window.pendingFixture = {
+            request() { throw Error('Unexpected wallet method') },
+            requestAccounts() { return new Promise(resolve => window.decline = () => resolve([])) }
+          }
+        }""")
+        press(get('#flConnect'))
+        expect(get('#flConnect')).to_be_disabled()
+        page.evaluate("""() => {
+          window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted:false}))
+          window.dispatchEvent(new StorageEvent('storage', {key:'psy-arcade:practice'}))
+        }""")
+        expect(get('#flConnect')).to_be_disabled()
+        page.evaluate('decline()')
+        expect(get('#flStatus')).to_have_text('Wallet connection declined.')
+        expect(get('#flConnect')).to_be_enabled()
         check(not errors, str(errors))
-        print(device, 'saved games, All games, Mint, Finished, ladder, match, daily and 115 XP passed',
+        print(device, 'saved games, All games, Mint, Finished, ladder, match, daily 115 XP and wallet connect regression passed',
               flush=True)
     finally:
         context.close()

@@ -136,6 +136,7 @@ export function mountFlight(root, publicUid = null) {
           `<h3>${local?'Sync your wins':'Meet your companion'}</h3>
             <p>${local?`${local} / 3 winning replays saved here. Connect to check which stamps you can earn.`:
               'Connect to start your season or restore verified wins from Psy Staging. Practice XP stays in this browser.'}</p>
+            ${!flightConfig.provider?'<p class="flMeta">NFT claims are paused. <a href="guide.html#verified-passport" rel="noopener" target="_blank">How rewards work ↗</a></p>':''}
             <div class="flActions"><button class="flAction" id="flConnect">Connect Psy Wallet ${icon}</button>
             ${next?`<a href="#community-${next.cid}">Play ${next.title} →</a>`:
               '<a href="guide.html#verified-passport" rel="noopener" target="_blank">Season guide ↗</a>'}</div>`}

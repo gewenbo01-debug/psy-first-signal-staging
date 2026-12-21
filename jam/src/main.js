@@ -472,8 +472,15 @@ try {
   if (record?.context?.cid === CONTRACT_ID && verifyReplay(record)) saved = record;
 } catch {}
 menu(false);
-window.addEventListener('pageshow',()=>arcade.refresh(phase));
+// Initial routing already mounted the view. A slow image can finish loading
+// while a wallet request is open. Remount only on a back/forward cache restore.
+window.addEventListener('pageshow',event=>{
+  if(event.persisted) arcade.refresh(phase);
+});
 window.addEventListener('storage',event=>{
+  // Changes in another tab must never detach a wallet dialog, pending receipt
+  // or connected account. Check status reads the latest stamps on demand.
+  if(phase==='passportPanel' && document.querySelector('#flView[aria-busy="true"], #flPilot')) return;
   if(!event.key || event.key.startsWith('psy-arcade:') || event.key.startsWith('sky-relay:rush:')) arcade.refresh(phase);
 });
 window.addEventListener('hashchange',()=>{
