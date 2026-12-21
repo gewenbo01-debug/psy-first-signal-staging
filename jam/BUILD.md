@@ -8,6 +8,16 @@ Omit the last sentence for local play without a wallet. For a public release, in
 
 [Play Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1584) to see a browser release. The test author approved two wallet requests after connecting. On the test machine the deployment took about 10 minutes and the first call about 3 minutes to return, plus network confirmation. Leave the tab open while the wallet builds the proofs. Timing varies by device.
 
+## Challenge a friend or remix a game
+
+[Beat 11 points in Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w6.7ffe5a3ab50bfb31580255e3b9ddbe74). Finish a round in a released game and choose **Challenge a friend**. A friend can play the link and send a rematch with **Challenge back**. Arcade replays the choices to calculate both scores. Anyone can create a replay. A link carries no wallet signature and proves no player identity.
+
+[Remix Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1584) or [remix Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/tango-tow). Pick **Sprint**, **Precision** or **Marathon**, name your version and select **Play remix**. Challenges and previews need no wallet. **Publish remix** opens the launcher below for a separate release. The original stays playable.
+
+For a custom change, give your coding agent the remix package and a brief like this one.
+
+> Keep the Starweave source credit. Add a seventh turn and make a full spool spill if I gather again. Update the hints, test a win and a loss, and give me a local preview.
+
 ## Release in your browser
 
 1. Review the tested game on the [Arcade launch page](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html). Your agent opens it with the game loaded. If the agent works on another machine, drop its exported `game.psy.json` onto that page. The package contains only `{game, html}`, including the winning solution. Treat all of it as public.
@@ -48,6 +58,8 @@ The JSON must have exactly these fields. The following tiny example demonstrates
 - Each state can encode a position, inventory, puzzle layout or a phase of play. Use meaningful tradeoffs. For gameplay that needs more state, physics, hidden information, real-time or other custom contracts, explain the unsupported part and propose a faithful turn-based interpretation before sending a transaction. Never claim that unverified actions were checked on-chain.
 
 ## Paint the scene
+
+**Remix is optional.** If you have permission to let others adapt your game and want to enable it, put `<!--psy-remix:allow-->` alone on the first line of `scene.html`, followed by a newline. Use the incoming `turns` and `target` values so hints stay accurate across variants. Arcade keeps the immediate parent's contract ID, author ID, source digest and preset in the generated scene. Preserve that credit when editing. A new game without the marker stays out of Remix.
 
 Write an original single-file HTML document, at most 48 KiB, with inline CSS, inline SVG, Canvas or JavaScript. No external resources, network calls, imports, links, forms, storage, wallets, child frames or popups. It runs inside an opaque sandbox with no clicks. The platform draws the title, turn, score, controls, result and wallet actions. Use the iframe only for the interactive scene, tactical hints and feedback. Make it legible in about 430 × 210 and 265 × 160 CSS pixels. Use shapes, short labels and motion that respects reduced motion. Never display a fake wallet or ask for signing material.
 

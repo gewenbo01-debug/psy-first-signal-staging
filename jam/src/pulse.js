@@ -1,3 +1,5 @@
+import { mountDuel } from './duel.js';
+
 // A self-contained arcade entry. The host owns persistence and navigation.
 const durations = [2000, 1850, 1700, 1550, 1400];
 const gold = tick => tick >= 72 && tick <= 96;
@@ -8,7 +10,7 @@ export function pulsePoints(tick) {
   return Math.max(0, 100 - 3 * Math.max(0, Math.abs(tick - 84) - 3));
 }
 
-export function mountPulse({root, finish, exit, exitLabel = 'All games'}) {
+export function mountPulse({root, finish, exit, duelHash, exitLabel = 'All games'}) {
   const lab = document.createElement('section');
   lab.id = 'pulseLab';
   lab.setAttribute('aria-labelledby', 'pulseTitle');
@@ -70,7 +72,8 @@ export function mountPulse({root, finish, exit, exitLabel = 'All games'}) {
     <div class="plRow">
       <div id="pulseFeedback" role="status" aria-atomic="true">Five pulses · One tap each</div>
       <button id="pulseExit" type="button"></button>
-    </div>`;
+    </div>
+    <div data-duel></div>`;
   root.append(lab);
 
   const get = selector => lab.querySelector(selector);
@@ -81,6 +84,11 @@ export function mountPulse({root, finish, exit, exitLabel = 'All games'}) {
   const history = durations.map(() => get('.plHistory').appendChild(document.createElement('li')));
   const listeners = new AbortController();
   const options = {signal: listeners.signal};
+  const choices = [];
+  const challenge = mountDuel(get('[data-duel]'), {
+    id: 'pulse', hash: duelHash, max: 500, signal: listeners.signal,
+    score: taps => taps.reduce((sum, value) => sum + pulsePoints(value), 0),
+  });
   let frame, previous, elapsed, tick, round, points;
 
   function position(now) {
@@ -105,6 +113,7 @@ export function mountPulse({root, finish, exit, exitLabel = 'All games'}) {
 
   function advance(value) {
     const gained = pulsePoints(value);
+    choices.push(value);
     const verdict = value === null ? 'Missed' : gained === 100 ? 'Perfect' :
       gold(value) ? 'Gold' : value < 72 ? 'Early' : 'Late';
     const stamp = history[round++];
@@ -129,6 +138,7 @@ export function mountPulse({root, finish, exit, exitLabel = 'All games'}) {
     cue.textContent = points;
     pad.textContent = 'Try again';
     const {best, record, saved} = finish(points);
+    challenge.finish(choices);
     const message = record ? 'New best' : 'Best ' + best;
     feedback.textContent = points + '/500 · ' + (saved ? message : 'Not saved');
   }
@@ -154,6 +164,8 @@ export function mountPulse({root, finish, exit, exitLabel = 'All games'}) {
     if (phase === 'play') return advance(tick);
     if (phase === 'gap') return;
     round = points = 0;
+    choices.length = 0;
+    challenge.reset();
     total.textContent = '0';
     previous = null;
     for (const stamp of history) {

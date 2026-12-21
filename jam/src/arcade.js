@@ -1,6 +1,8 @@
 import { icon } from './game-art.js'
 import { communityGame,communityPage } from './community.js'
-import { creatorId, loadCreatorGames } from './creator-catalog.js'
+import {parseChallenge} from './challenge.js'
+import {unavailable} from './social.js'
+import { creatorId, loadCuratedSource, loadCreatorGames } from './creator-catalog.js'
 import { catalog as builtins, games as builtinGames } from './library.js'
 import { colors, createProfile } from './profile.js'
 import { createRush } from './rush-ui.js'
@@ -29,11 +31,23 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     $(id).setAttribute('tabindex','-1')
     $(id).focus({preventScroll:true})
   }
-  function launchGame(game, exit=library) {
-    screen('miniGame','#'+game.id)
+  async function resolveParent(parent) {
+    const {cid,digest,uid}=parent
+    if(cid===1582){
+      const original=await loadCuratedSource('tango-tow')
+      if(original.proof.cid===cid&&original.proof.codeHash===digest&&original.proof.uid===uid)
+        return {id:original.game.id,title:original.game.title}
+    }else{
+      const item=games.find(g=>g.cid===cid&&g.author)||await communityGame(cid)
+      if(item.author===uid&&item.binding===digest&&item.remixable)return item
+    }
+    throw Error('Original game could not be verified.')
+  }
+  function launchGame(game, exit=library, link) {
+    screen('miniGame',link||'#'+game.id)
     try {
       cleanup = game.mount({
-        root:$('miniGame'),exit,exitLabel:exit===library?'All games':'Back to Rush',finish:points => profile.finish(game,points)
+        root:$('miniGame'),exit,link,duelHash:link,resolveParent,exitLabel:exit===library?'All games':'Back to Rush',finish:points => profile.finish(game,points)
       })
     } catch {
       const back=text('button','Back to games')
@@ -108,6 +122,9 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     const community=filter==='Community'
     const list=community ? catalog.filter(g=>g.author).sort((a,b)=>b.cid-a.cid) :
       catalog.filter(game=>filter==='Finished'?profile.cleared(game.id):filter==='All'||game.genre===filter)
+    $('shelfTitle').textContent=community?'Community':'All games'
+    $('communityFeature').hidden=!community
+    document.querySelector('.shelfLead').hidden=community
     $('communityNote').hidden=!community
     $('communityState').hidden=!community||!notice
     $('communityState').textContent=notice
@@ -120,10 +137,11 @@ export function createArcade({show,home,launch,tone,canBoost}) {
       if (game.mount) item.onclick=()=>launchGame(game)
       else item.href=new URL('arcade/#'+game.id,base).href
       item.dataset.game=game.id
-      const art=icon(game.id,game.author ? game.genre : null)
+      const drawing=game.cid===1584?'starweave':game.cid===1583?'duskseed':game.parent?'remix':null
+      const art=icon(game.id,game.author ? game.genre : null,drawing)
       const label=text('span','')
       const status=profile.cleared(game.id)
-      const meta=game.author ? 'Community · '+game.author+(status?' · Best '+profile.best(game):'') : game.genre+(status ? game.mount ? '  ·  Best '+profile.best(game) : '  ·  Cleared' : '  ·  '+game.crew)
+      const meta=game.parent ? 'Remix · '+game.author+(status?' · Best '+profile.best(game):'') : game.author ? 'Community · '+game.author+(status?' · Best '+profile.best(game):'') : game.genre+(status ? game.mount ? '  ·  Best '+profile.best(game) : '  ·  Cleared' : '  ·  '+game.crew)
       label.append(text('small',meta),text('strong',game.title),text('span',game.pitch))
       item.append(art,label,text('b','↗'))
       return item
@@ -131,8 +149,8 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     if(community&&!list.length&&!notice)$('catalog').append(text('p','No verified releases on this page.'))
     if (!community&&!list.length) $('catalog').append(text('p','Finish a game to see it here. Try Pulse Lab for a five-tap warmup.'))
   }
-  function library() {
-    screen('gameShelf','#games')
+  function library(link) {
+    screen('gameShelf',link==='#community'?'#community':'#games')
     drawList()
   }
   function categories() {
@@ -140,6 +158,7 @@ export function createArcade({show,home,launch,tone,canBoost}) {
       const filterBtn=text('button',category)
       filterBtn.onclick=()=>{
         filter=category
+        try{history.replaceState(null,'',location.pathname+location.search+(category==='Community'?'#community':'#games'))}catch{}
         if(filter==='Community')discover(true)
         drawList()
       }
@@ -165,14 +184,23 @@ export function createArcade({show,home,launch,tone,canBoost}) {
   on('#studio',()=>rush.studio())
   on('#trainBoost',()=>launchGame(games.find(g=>g.id==='pulse'),rush.returnToRace))
   function route(hash) {
-    if (hash==='#games') library()
+    const challenge=hash.startsWith('#challenge/')
+    const remix=hash.startsWith('#remix/')
+    const source=challenge?parseChallenge(hash)?.sourceId:remix?hash.slice(7):hash.slice(1)
+    const kind=challenge?'challenge':'remix'
+    if(hash.startsWith('#duel/')){
+      const game=builtinGames.find(g=>['pulse','moon-mirror'].includes(g.id)&&hash.startsWith('#duel/'+g.id+'/'))
+      if(game)launchGame(game,library,hash)
+      else library()
+    }
+    else if (hash==='#games') library()
     else if (hash==='#community'){
       filter='Community'
-      library()
+      library('#community')
       discover(true)
     }
-    else if (/^#community-[1-9][0-9]{0,9}$/.test(hash)){
-      const cid=Number(hash.slice(11))
+    else if (/^community-[1-9][0-9]{0,9}$/.test(source)){
+      const cid=Number(source.slice(10))
       screen('miniGame',hash)
       const panel=$('miniGame')
       panel.replaceChildren(text('h2','Community'),text('p','Verifying contract '+cid+' and the first score on Psy Staging…'))
@@ -180,17 +208,30 @@ export function createArcade({show,home,launch,tone,canBoost}) {
       const back=text('button','All games')
       back.onclick=library
       panel.append(back)
-      communityGame(cid).then(item=>{
+      const cached=games.find(g=>g.cid===cid&&g.author)
+      const load=(challenge||remix)&&cached?Promise.resolve(cached):communityGame(cid)
+      load.then(item=>{
         if(!active())return
         register(item)
         filter='Community'
-        launchGame(item)
+        launchGame(item,library,hash)
       }).catch(()=>{
         if(!active())return
         const retry=text('button','Check again')
         retry.className='primary'
         retry.onclick=()=>route(hash)
         panel.replaceChildren(text('h2','Release unavailable'),text('p','Could not verify the game and the author’s first round. No wallet is needed to retry.'),retry,back)
+      })
+    }
+    else if (challenge||remix){
+      screen('miniGame',hash)
+      const panel=$('miniGame')
+      panel.textContent='Checking the game…'
+      ready.then(()=>{
+        if(location.hash!==hash||document.body.dataset.view!=='miniGame')return
+        const game=source&&creatorId(source)&&games.find(g=>g.id===source&&!builtinGames.includes(g))
+        if(game)launchGame(game,library,hash)
+        else unavailable(panel,library,kind)
       })
     }
     else if (hash==='#studio') rush.studio()

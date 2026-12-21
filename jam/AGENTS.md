@@ -8,6 +8,14 @@ For a **new game**, follow [BUILD.md](./BUILD.md). Preserve the player's idea an
 
 Give the agent [BUILD.md](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/BUILD.md) and your own idea. Omit the last sentence for local work. For release, use an installed **Psy Wallet Staging extension** with a registered account and test PSY for two transactions. The browser release was tested with Staging build 0.4.49. Keep keys and recovery words inside the wallet.
 
+## Challenge and Remix
+
+Try the [11-point Starweave challenge](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w6.7ffe5a3ab50bfb31580255e3b9ddbe74). To test the loop, finish a published game, choose **Challenge a friend**, open the link in a fresh browser and return a rematch with **Challenge back**. Check both scores. The link shares unsigned choices and cannot authenticate the player. Keep wallet settlement optional.
+
+For a requested remix, start from [Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1584), [Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/tango-tow) or another game with remix permission. Test **Sprint**, **Precision** or **Marathon** with **Play remix**. For a custom brief, unpack the exported `game.psy.json` into a new folder as `game.json` and `scene.html`. Keep the parent contract, author, digest and preset comment intact. Update the hints and winning solution to match your edits. Follow the local `--no-open` workflow below. **Publish remix** opens the same wallet release flow as a new game.
+
+Only opt in a new game when its author authorizes adaptation. Write `<!--psy-remix:allow-->` at the start of `scene.html` on its own line, followed by a newline. Read `turns` and `target` from the host. The three example games have dedicated variants. Other opted-in games can use changes to turn count and score target where the rules support distinct outcomes.
+
 ## Create and test the game
 
 Extract the [full kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) into a fresh folder. The agent uses Node 22, Python 3.10+, Python Playwright and Chrome or Chromium. Run `npm ci --ignore-scripts` and `npm test` from the kit root. Native Psy tools are optional for older workflows.

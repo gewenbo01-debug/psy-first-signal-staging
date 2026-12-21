@@ -5,7 +5,8 @@ import {authorHistory} from './chain.js'
 import {codeAt,sha256} from './creator-chain.js'
 import {evaluate,validateGame,validateEntry} from './creator-rules.js'
 import {releaseCode} from './arcade-circuit.js'
-import {mountCreator} from './creator-player.js'
+import {remixParent,canRemix} from './remix.js'
+import {mountRelease} from './social.js'
 
 const services='https://services-stg.psy-protocol.xyz/api/v1/'
 const size=12
@@ -74,7 +75,8 @@ async function accept(row){
   const release=await firstRound(entry,await authorHistory(cid,uid))
   const {title,genre,crew,pitch,rules}=entry.game
   const game={id:'community-'+cid,title,genre,crew,pitch,author:uid,cid,max:rules.turns*999,
-    mount:opts=>mountCreator(release,opts)}
+    binding:entry.proof.binding,parent:remixParent(release.html),remixable:canRemix(release),
+    mount:opts=>mountRelease(release,opts)}
   if(cache.size>=60)cache.delete(cache.keys().next().value)
   cache.set(key,{game,expires:Date.now()+120000})
   return game

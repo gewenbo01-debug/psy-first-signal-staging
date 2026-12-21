@@ -1,3 +1,4 @@
+import {makeChallenge, compareScore} from './challenge.js'
 import { evaluate } from './creator-rules.js'
 import { verifyGame, checkGame, hasPendingGame, settleGame } from './creator-chain.js'
 
@@ -98,7 +99,8 @@ const styles = `
   @media (prefers-reduced-motion:reduce) {#creatorPlayer button:active {transform:none}}
 `
 
-export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games' }) {
+export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games',
+  invite,sourceId,remix,parent,resolveParent }) {
   const {game, proof} = entry
   const {buttons, rules} = game
   const {turns, target} = rules
@@ -110,10 +112,14 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
   // All creator-provided strings go through textContent or the sandboxed srcdoc.
   panel.innerHTML = `
     <style>${styles}</style>
-    <small id="creatorOrigin" hidden></small>
+    <div class="creditLine"><small id="creatorOrigin" hidden></small><a id="creatorSource" hidden></a></div>
     <div class="cpHeader">
       <h2 id="creatorTitle"></h2>
       <button id="creatorBack" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg><span></span></button>
+    </div>
+    <div id="rival" hidden>
+      <div><small id="rivalLabel">Friend challenge</small><strong id="rivalStatus" role="status"></strong></div>
+      <span class="vsMark" aria-hidden="true">VS</span>
     </div>
     <p id="creatorPitch"></p>
     <div class="cpStats">
@@ -129,7 +135,17 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
     <div id="creatorResult" role="status" hidden>
       <strong></strong><span id="creatorRecord"></span> <span id="creatorBest"></span><span id="creatorStorage"></span>
     </div>
-    <button id="creatorStart" type="button">Start</button>
+    <div class="cpNext">
+      <button id="creatorStart" type="button">Start</button>
+      <button id="creatorChallenge" type="button" hidden>Challenge a friend</button>
+      <a id="creatorRemix" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-1 4-3m4-6c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg>Remix</a>
+    </div>
+    <div id="cpShare" hidden>
+      <div id="shareNote" role="status"></div>
+      <div class="cpCopy"><input id="creatorChallengeLink" aria-label="Challenge link" readonly><button id="cpCopy" type="button">Copy</button><button id="cpNative" hidden type="button">Share</button></div>
+      <span>Public replay · No wallet required</span>
+    </div>
+    <details id="cpReplay" hidden><summary>Compare moves</summary><ol></ol></details>
     <div class="cpStaging" hidden>
       <div id="creatorNotice">Optional · Public choices · Test PSY fee</div>
       <div id="creatorStatus" role="status" aria-live="polite"></div>
@@ -165,6 +181,91 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
     get('#creatorNotice').textContent = 'Optional · Contract '+proof.cid+' · Public choices · Test PSY fee'
   } else if (proof) get('#creatorProof').href = './games/' + encodeURIComponent(game.id) + '.json'
 
+  const challenge=get('#creatorChallenge'),share=get('#cpShare'),url=get('#creatorChallengeLink')
+  const note=get('#shareNote'),compare=get('#cpReplay')
+  const source=get('#creatorSource')
+  if(remix){
+    get('#creatorRemix').hidden=false
+    get('#creatorRemix').href='#remix/'+sourceId
+    get('#creatorRemix').setAttribute('aria-label','Remix this game')
+  }
+  if(proof&&parent&&parent.cid<proof.cid&&resolveParent){
+    resolveParent(parent).then(original=>{
+      if(signal.aborted)return
+      source.textContent='Remix of '+original.title+' ↗'
+      source.href='#'+original.id
+      source.hidden=false
+    }).catch(()=>{}) // Unverified parent claims never get credit badges.
+  }
+  if(invite){
+    get('#rival').hidden=false
+    start.textContent='Start challenge'
+    challenge.textContent='Challenge back'
+  }
+  function rival(){
+    if(!invite)return
+    const scoreAtTurn=evaluate(rules,invite.choices.slice(0,choices.length)).points
+    const label=get('#rivalLabel'),status=get('#rivalStatus')
+    if(phase==='intro'){
+      label.textContent=invite.previous?'Rematch · Prior score '+invite.previous.points:'Friend challenge'
+      status.textContent=invite.goal+' '+invite.points+' points in '+turns+' moves'
+    }else if(phase==='playing'){
+      label.textContent='You '+score.points+' · Rival '+scoreAtTurn
+      status.textContent=invite.goal+' '+invite.points+' points'
+    }else{
+      const outcome=compareScore(score.points,invite.points)
+      label.textContent={win:'Challenge won',loss:'Challenge lost',tie:'Challenge tied'}[outcome]
+      status.textContent=(outcome==='tie'?'Tied · ':'')+'You '+score.points+' · Rival '+invite.points
+      compare.querySelector('ol').replaceChildren(...choices.map((move,i)=>{
+        const turn=document.createElement('li')
+        turn.textContent=buttons[move-1]+' / '+buttons[invite.choices[i]-1]
+        turn.dataset.same=String(move===invite.choices[i])
+        return turn
+      }))
+    }
+  }
+  let generation=0
+  function prepareLink(){
+    if(!proof||!sourceId)return
+    const current=++generation
+    challenge.disabled=true
+    makeChallenge(sourceId,entry,choices,invite).then(hash=>{
+      if(signal.aborted||generation!==current)return
+      url.value=location.origin+location.pathname+hash
+      challenge.disabled=false
+    }).catch(()=>{
+      if(signal.aborted||generation!==current)return
+      challenge.hidden=true
+      status.textContent='This round could not be shared. Try another round.'
+    })
+  }
+  async function copyChallenge(){
+    const link=url.value
+    if(!link)return
+    share.hidden=false
+    note.textContent='Send this replay to a friend.'
+    try{
+      await navigator.clipboard.writeText(link)
+      if(signal.aborted||url.value!==link)return
+      note.textContent='Link copied. Send it to a friend.'
+    }catch{
+      if(signal.aborted||url.value!==link)return
+      note.textContent='Copy this link to share your challenge.'
+      url.focus()
+      url.select()
+    }
+    share.scrollIntoView({block:'nearest'})
+  }
+  challenge.addEventListener('click',copyChallenge,{signal})
+  get('#cpCopy').addEventListener('click',copyChallenge,{signal})
+  url.addEventListener('click',()=>url.select(),{signal})
+  if(navigator.share){
+    get('#cpNative').hidden=false
+    get('#cpNative').addEventListener('click',async()=>{
+      try{await navigator.share({title:game.title,text:'I scored '+score.points+' in '+game.title+'. Your turn!',url:url.value})}
+      catch(error){if(error?.name!=='AbortError')note.textContent='Use Copy to share your link.'}
+    },{signal})
+  }
   let choices = [], phase = 'intro', score = evaluate(rules, choices)
   let best = 0, busy = false, checking = false, submitted = false
   // A phone may count the last move and the next control as a double tap.
@@ -235,6 +336,10 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
 
   function draw() {
     panel.dataset.phase = phase
+    rival()
+    compare.hidden=!invite||phase!=='done'
+    challenge.hidden=!proof||!sourceId||phase!=='done'
+    get('#creatorRemix').hidden=!remix||phase==='playing'
     start.hidden = phase === 'playing'
     controls.hidden = feedback.hidden = phase !== 'playing'
     result.hidden = phase !== 'done'
@@ -248,6 +353,10 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
   function begin() {
     if (signal.aborted || phase === 'playing') return
     phase = 'playing'
+    generation++
+    compare.open=false
+    share.hidden=true
+    url.value=''
     choices = []
     score = evaluate(rules, choices)
     submitted = false
@@ -279,7 +388,9 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
       get('#creatorRecord').textContent = record?.record ? 'New personal best' : 'Personal best'
       get('#creatorBest').textContent = best
       get('#creatorStorage').textContent = record?.saved ? '' : ' · This tab only'
+      if(invite)get('#creatorResult strong').textContent=(score.win?'Goal reached':'Goal missed')+' · '+score.points+' points'
       start.textContent = 'Play again'
+      prepareLink()
       if (proof) guardTap()
       offer()
     }

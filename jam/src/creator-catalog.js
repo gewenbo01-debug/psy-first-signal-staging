@@ -1,6 +1,6 @@
 import { validId,validateEntry,validateListing } from './creator-rules.js'
 import { sha256 } from './creator-chain.js'
-import { mountCreator } from './creator-player.js'
+import { mountRelease } from './social.js'
 
 const reserved=new Set(['community','games','studio','hangar','rush','playtest','mint','two-pilots','relay-link','home','flight','index','moon-mirror','constructor','prototype'])
 export const creatorId=id=>validId(id)&&!reserved.has(id)&&!/^community-[0-9]+$/.test(id)
@@ -27,7 +27,7 @@ function mount(item,opts) {
   const {root,exit}=opts
   root.textContent='Loading '+item.title+'…'
   read(item.id,262144).then(bytes=>decodeGame(item,bytes,['127.0.0.1','localhost'].includes(location.hostname)))
-    .then(entry=>{if(!closed){root.replaceChildren();cleanup=mountCreator(entry,opts)}})
+    .then(entry=>{if(!closed){root.replaceChildren();cleanup=mountRelease(entry,opts)}})
     .catch(()=>{
       if(closed)return
       const back=document.createElement('button')
@@ -37,6 +37,12 @@ function mount(item,opts) {
       root.replaceChildren('Unable to verify this game. Please reload and try again. ',back)
     })
   return ()=>{closed=true;cleanup?.()}
+}
+export async function loadCuratedSource(id) {
+  const listing=(await loadCreatorGames([])).find(game=>game.id===id)
+  if(!listing)throw Error('Unavailable source.')
+  const {mount,...item}=listing
+  return decodeGame(item,await read(id,262144))
 }
 export async function loadCreatorGames(builtins){
   if(location.protocol==='file:') return []

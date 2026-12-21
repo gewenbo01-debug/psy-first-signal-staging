@@ -1,5 +1,8 @@
 // Small illustrations of the interaction in each cabinet. All geometry is local.
 const art = {
+  starweave:['#0e1e50','#7845a7','<path fill="#ffe8b0" d="M23 9a12 12 0 1 0 14 17Q20 30 23 9"/><path stroke="#ffe09e" stroke-width="2" d="m27 42 17-21 22 17-27 13-12-9-12 17"/><path fill="#ffeba6" d="m44 7 3 11 10 3-10 3-3 10-3-10-9-3 9-3zm21 22 2 7 6 2-6 2-2 6-2-6-6-2 6-2z"/><path stroke="#9cdcff" stroke-width="3" d="M7 65q18-8 33 0t33 0M14 72q12-6 25 0"/>'],
+  duskseed:['#203565','#086d81','<path d="M41 68 39 33M40 60Q22 61 19 42Q37 42 40 60M41 55Q42 39 66 42Q60 59 41 55" fill="#76e7bf" stroke="#a3ffd2" stroke-width="2"/><path fill="#ffb353" d="M40 7Q67 20 40 40Q14 23 40 7"/><circle cx="40" cy="25" r="7" fill="#fffbb1"/><path stroke="#ffea89" stroke-width="5" d="M16 21h.1M67 28h.1M57 68h.1"/>'],
+  remix:['#203080','#9a41ab','<path d="M14 24h11c12 0 17 32 30 32h9m-9-9 9 9-9 9M14 56h10q6 0 10-8m12-16q5-8 10-8h8m-9-9 9 9-9 9" stroke="#ffe5a6" stroke-width="5"/>'],
   creator: ['#0c235a','#2062b4','<ellipse cx="40" cy="58" rx="30" ry="9" stroke="#7ff4ed" stroke-width="3" stroke-dasharray="16 6"/><path fill="#ffdf81" d="m18 29 22-12 22 12-22 12z"/><path fill="#ff865a" d="M18 29v21l22 12V41z"/><path fill="#ffb557" d="M62 29v21L40 62V41z"/><path d="m30 23 21 12v7M18 14v9m-5-5h10m39-5v7m-4-4h8" stroke="white" stroke-width="3.5"/>'],
   'moon-mirror': ['#141359','#8f60e2','<path d="M10 58h25l-4 6H15zM45 58h25l-4 6H50z" fill="#9cfff5"/><path d="M21 45l6 6 5-7m-5 6V35m30 11-6 5-5-7m5 6V35" stroke="#ced9ff" stroke-width="3"/><circle cx="40" cy="24" r="15" fill="#ffdc79"/><g fill="#412876"><circle cx="34" cy="23" r="2.4"/><circle cx="46" cy="23" r="2.4"/></g><path d="M37 28q3 5 6 0" stroke="#412876" stroke-width="2"/><path d="M14 14v8m-4-4h8m46 5v8m-4-4h8" stroke="#fff2af" stroke-width="2.5"/>'],
   pulse: ['#3b236f','#8345de', '<path d="M17 44h12l5-9 5 18 7-28 6 19h12" stroke="#ffdb70" stroke-width="4"/><circle cx="40" cy="40" r="28" stroke="#80ffe5" stroke-width="3" stroke-dasharray="96 15"/><circle cx="62" cy="22" r="5" fill="white"/>'],
@@ -16,8 +19,8 @@ const art = {
   mint: ['#74dec5','#aaffed','<g transform="rotate(-12 40 40)"><path d="M40 4 69 53 50 49 40 71 30 49 11 53z" fill="#176077"/><path d="M40 4 64 48 48 41 40 63 32 41 16 48z" fill="#f6fffe"/><path d="M40 12 48 41 40 62 32 41z" fill="#16ccab"/><path d="m40 18 4 15-4 4-4-4z" fill="#034482"/></g>']
 }
 
-export function icon(name,genre=null) {
-  const [night,day,drawing]=genre?art[({Puzzle:'pixels',Timing:'echo',Strategy:'power',Memory:'pairs',Adventure:'lander'})[genre]||'creator']:Object.hasOwn(art,name)?art[name]:art.creator
+export function icon(name,genre=null,drawingKey=null) {
+  const [night,day,drawing]=drawingKey?art[drawingKey]:genre?art[({Puzzle:'pixels',Timing:'echo',Strategy:'power',Memory:'pairs',Adventure:'lander'})[genre]||'creator']:Object.hasOwn(art,name)?art[name]:art.creator
   const id='ink-'+name
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
   svg.setAttribute('aria-hidden','true')

@@ -1,4 +1,5 @@
-import { MOON_CONTRACT_ID, checkMoon, hasPendingMoon, settleMoon } from './moon-chain.js'
+import { mountDuel } from './duel.js'
+import { MOON_CONTRACT_ID, moonScore, packMoon, checkMoon, hasPendingMoon, settleMoon } from './moon-chain.js'
 
 // Fixed intervals are half-open. An answer on a boundary belongs to the new wave.
 const waves = [...'LRrLlrRlLrlR'].map((cue, index) => {
@@ -245,7 +246,7 @@ const mode = wave => wave.mirror ? 'Mirror' : 'Direct'
 export const game = {
   id: 'moon-mirror', title: 'Moon Mirror', crew: 'Ghost', genre: 'Timing', max: 1500,
   pitch: 'Read the reflection. Catch nine falling moons.',
-  mount({ root, finish, exit, exitLabel = 'All games' }) {
+  mount({ root, finish, exit, duelHash, exitLabel = 'All games' }) {
     const panel = document.createElement('section')
     panel.id = 'moonMirror'
     panel.tabIndex = -1
@@ -290,6 +291,7 @@ export const game = {
         <div class="mmStorage"></div>
       </div>
       <button class="mmStart" type="button">Start</button>
+      <div data-duel></div>
       <div class="mmStaging" hidden>
         <div id="moonNotice">Optional · All 12 choices go public. Fee in test PSY.</div>
         <div id="moonStatus" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -311,6 +313,10 @@ export const game = {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const listeners = new AbortController()
     const options = {signal: listeners.signal}
+    const challenge = mountDuel(get('[data-duel]'), {
+      id: game.id, hash: duelHash, max: game.max, signal: listeners.signal,
+      score: sides => moonScore(packMoon(sides)).points,
+    })
     let frame, lastIndex, lastCount, active = false
 
     const staging = get('.mmStaging'), settle = get('#moonSettle'), status = get('#moonStatus')
@@ -439,7 +445,9 @@ export const game = {
           get('.mmStorage').textContent = result.saved ? '' : 'This result lasts only in this tab.'
           start.textContent = 'Play again'
           start.setAttribute('aria-describedby', 'mmSummary')
-          offerSettlement(history.map(item => item.choice?.side ?? null))
+          const sides = history.map(item => item.choice?.side ?? null)
+          challenge.finish(sides)
+          offerSettlement(sides)
           start.focus({preventScroll:true})
           return
         }
@@ -474,6 +482,7 @@ export const game = {
       if (active || document.hidden) return
       lastIndex = lastCount = -1
       active = true
+      challenge.reset()
       ticket = null
       staging.hidden = true
       get('.mmScene').setAttribute('viewBox', '0 0 420 232')

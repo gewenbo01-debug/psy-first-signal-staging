@@ -2,9 +2,28 @@
 
 Give [BUILD.md](./BUILD.md) and one game idea to a coding agent. Try the result locally, then release it to **Psy Arcade Community** with the Psy Wallet Staging browser extension. The [full source kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) includes Starweave, Duskseed and Tango Tow.
 
-[Build with an agent](#build-with-an-agent) · [Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Run the starter](#run-the-starter) · [Add a built-in game](#add-a-game) · [Moon Mirror settlement](#moon-mirror-on-staging) · [Verify a settled flight](#verify-the-co-signed-flight)
+[Challenge and Remix](#challenge-and-remix) · [Build with an agent](#build-with-an-agent) · [Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Run the starter](#run-the-starter) · [Add a built-in game](#add-a-game) · [Moon Mirror settlement](#moon-mirror-on-staging) · [Verify a settled flight](#verify-the-co-signed-flight)
 
 [![A Sky Relay ghost race at sunset. The gold ring marks the boost window.](./assets/rush-flight.jpg)](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/)
+
+## Challenge and Remix
+
+[Can you beat 11 points in Starweave?](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w6.7ffe5a3ab50bfb31580255e3b9ddbe74) You have six turns to gather starlight and weave a constellation. The game goal is 13. You can play, share and experiment without a wallet.
+
+1. **Challenge a friend.** Finish a round in [Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1584) and choose **Challenge a friend**. Send the link to another player.
+2. **Answer the challenge.** Play the link, compare scores and choose **Challenge back**. The rematch carries both rounds. If your friend already reached the highest possible score, try to match it.
+3. **Change the rules.** [Remix Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1584), [Duskseed](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1583) or [Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/tango-tow). Pick a preset and a title. Choose **Play remix** to try the new game.
+4. **Release your version.** Choose **Publish remix** to open the launcher. [Confirm deployment and the first win](#release-in-your-browser) in Psy Wallet on Staging. Once your game appears in Community, play it and send a new challenge.
+
+| Preset | Try it in Starweave |
+| --- | --- |
+| Sprint | Start with starlight in the spool and finish in four moves. |
+| Precision | Gather carefully over seven moves. A full spool spills if you gather again. |
+| Marathon | Plan ten moves around smaller payouts for a full spool. |
+
+Tango Tow changes the ice and dock layout. Duskseed changes sunlight and starting heat. For a different idea, give the remix package and your own brief to an agent using [BUILD.md](./BUILD.md). Ask for a local preview before publishing.
+
+**Sharing and credit.** A challenge makes the moves public. Arcade recomputes the scores from the released rules. The link has no authenticated player signature. Settling a score is a separate, optional wallet action. Remix is available for the three examples and games whose authors enable it. Generated versions credit their immediate source. To allow remixing your own game, put `<!--psy-remix:allow-->` alone on the first line of `scene.html`, followed by a newline. Only enable this for work you can authorize others to adapt.
 
 ## Build with an agent
 

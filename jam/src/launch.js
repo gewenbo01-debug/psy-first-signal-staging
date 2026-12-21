@@ -1,3 +1,5 @@
+import {makeChallenge} from './challenge.js'
+import {remixParent,remixOptIn} from './remix.js'
 import {connectPilot,txHash} from './chain.js'
 import {evaluate} from './creator-rules.js'
 import {readPackage,maxBytes,prepareRelease,progress,deploy,inspect,settle} from './browser-release.js'
@@ -99,6 +101,11 @@ async function load(text){
   $('genre').textContent=game.genre
   $('title').textContent=game.title
   $('pitch').textContent=game.pitch
+  const parent=remixParent(data.html)
+  $('attribution').hidden=!data.html.startsWith(remixOptIn)
+  $('attribution').textContent=parent?
+    'Source credit · #'+parent.cid+' · Pilot '+parent.uid+' · '+parent.preset:
+    'This game allows other players to remix it.'
   $('score').textContent=game.rules.turns+' turns · '+result.points+' points · Winning replay'
   $('moves').textContent=game.solution.map(choice=>game.buttons[choice-1]).join(' → ')+' ('+result.moves+')'
   $('binding').textContent=release.entry.binding
@@ -128,6 +135,12 @@ $('file').onchange=e=>{select(e.target.files);e.target.value=''}
 window.ondragover=e=>{e.preventDefault();$('package').classList.add('dragging')}
 window.ondragleave=()=>$('package').classList.remove('dragging')
 window.ondrop=e=>{e.preventDefault();window.ondragleave();select(e.dataTransfer.files)}
+$('copyChallenge').onclick=async()=>{
+  const link=$('copyChallenge').dataset.link
+  if(!link||!finished)return
+  try{await navigator.clipboard.writeText(link);note('Challenge copied. Invite a friend to match your winning replay.')}
+  catch{note('Copy this challenge link · '+link)}
+}
 $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText($('play').href);note('Community link copied.')}
   catch{note('Copy this link · '+$('play').href)}
@@ -142,6 +155,12 @@ async function check(wait=false,recoveryHash){
       verified=(receipt??entry).proof
       render()
       if(receipt){
+        $('copyChallenge').hidden=true
+        try{
+          const hash=await makeChallenge('community-'+verified.cid,receipt,receipt.game.solution)
+          $('copyChallenge').dataset.link=new URL('./'+hash,location.href).href
+          $('copyChallenge').hidden=false
+        }catch{} // A share-link failure cannot undo a confirmed first round.
         finished=true
         $('play').href='./#community-'+verified.cid
         download('download',receipt)

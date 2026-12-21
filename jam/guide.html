@@ -85,7 +85,8 @@ article img{max-width:100%;height:auto}
   <nav aria-label="Game"><a href="index.html">Play Sky Relay</a><a class="zip" href="sky-relay.zip" download>Download source</a></nav>
 </header>
 <main>
-  <aside><strong>On this page</strong><nav aria-label="Sections"><a href="#build-with-an-agent">Build with an agent</a>
+  <aside><strong>On this page</strong><nav aria-label="Sections"><a href="#challenge-and-remix">Challenge and Remix</a>
+<a href="#build-with-an-agent">Build with an agent</a>
 <a href="#moon-mirror-on-staging">Moon Mirror on Staging</a>
 <a href="#take-your-first-flight">Take your first flight</a>
 <a href="#run-the-starter">Run the starter</a>
@@ -105,7 +106,8 @@ article img{max-width:100%;height:auto}
 <a href="#test-games-and-wallet-recovery">Test games and wallet recovery</a>
 <a href="#ship-a-jam-entry">Ship a jam entry</a></nav></aside>
   <article>
-    <details><summary>On this page</summary><nav aria-label="Sections"><a href="#build-with-an-agent">Build with an agent</a>
+    <details><summary>On this page</summary><nav aria-label="Sections"><a href="#challenge-and-remix">Challenge and Remix</a>
+<a href="#build-with-an-agent">Build with an agent</a>
 <a href="#moon-mirror-on-staging">Moon Mirror on Staging</a>
 <a href="#take-your-first-flight">Take your first flight</a>
 <a href="#run-the-starter">Run the starter</a>
@@ -127,8 +129,38 @@ article img{max-width:100%;height:auto}
     <div class="tag">Psy Arcade / Developer guide</div>
     <h1 id="build-a-game-on-psy">Build a game on Psy</h1>
 <p>Give <a href="./BUILD.md">BUILD.md</a> and one game idea to a coding agent. Try the result locally, then release it to <strong>Psy Arcade Community</strong> with the Psy Wallet Staging browser extension. The <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip">full source kit</a> includes Starweave, Duskseed and Tango Tow.</p>
-<p><a href="#build-with-an-agent">Build with an agent</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/">Play Sky Relay</a> · <a href="#run-the-starter">Run the starter</a> · <a href="#add-a-game">Add a built-in game</a> · <a href="#moon-mirror-on-staging">Moon Mirror settlement</a> · <a href="#verify-the-co-signed-flight">Verify a settled flight</a></p>
+<p><a href="#challenge-and-remix">Challenge and Remix</a> · <a href="#build-with-an-agent">Build with an agent</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/">Play Sky Relay</a> · <a href="#run-the-starter">Run the starter</a> · <a href="#add-a-game">Add a built-in game</a> · <a href="#moon-mirror-on-staging">Moon Mirror settlement</a> · <a href="#verify-the-co-signed-flight">Verify a settled flight</a></p>
 <p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/"><img src="./assets/rush-flight.jpg" alt="A Sky Relay ghost race at sunset. The gold ring marks the boost window."></a></p>
+<h2 id="challenge-and-remix">Challenge and Remix</h2>
+<p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w6.7ffe5a3ab50bfb31580255e3b9ddbe74">Can you beat 11 points in Starweave?</a> You have six turns to gather starlight and weave a constellation. The game goal is 13. You can play, share and experiment without a wallet.</p>
+<ol>
+<li><strong>Challenge a friend.</strong> Finish a round in <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1584">Starweave</a> and choose <strong>Challenge a friend</strong>. Send the link to another player.</li>
+<li><strong>Answer the challenge.</strong> Play the link, compare scores and choose <strong>Challenge back</strong>. The rematch carries both rounds. If your friend already reached the highest possible score, try to match it.</li>
+<li><strong>Change the rules.</strong> <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1584">Remix Starweave</a>, <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1583">Duskseed</a> or <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/tango-tow">Tango Tow</a>. Pick a preset and a title. Choose <strong>Play remix</strong> to try the new game.</li>
+<li><strong>Release your version.</strong> Choose <strong>Publish remix</strong> to open the launcher. <a href="#release-in-your-browser">Confirm deployment and the first win</a> in Psy Wallet on Staging. Once your game appears in Community, play it and send a new challenge.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Try it in Starweave</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sprint</td>
+<td>Start with starlight in the spool and finish in four moves.</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>Gather carefully over seven moves. A full spool spills if you gather again.</td>
+</tr>
+<tr>
+<td>Marathon</td>
+<td>Plan ten moves around smaller payouts for a full spool.</td>
+</tr>
+</tbody></table>
+<p>Tango Tow changes the ice and dock layout. Duskseed changes sunlight and starting heat. For a different idea, give the remix package and your own brief to an agent using <a href="./BUILD.md">BUILD.md</a>. Ask for a local preview before publishing.</p>
+<p><strong>Sharing and credit.</strong> A challenge makes the moves public. Arcade recomputes the scores from the released rules. The link has no authenticated player signature. Settling a score is a separate, optional wallet action. Remix is available for the three examples and games whose authors enable it. Generated versions credit their immediate source. To allow remixing your own game, put <code>&lt;!--psy-remix:allow--&gt;</code> alone on the first line of <code>scene.html</code>, followed by a newline. Only enable this for work you can authorize others to adapt.</p>
 <h2 id="build-with-an-agent">Build with an agent</h2><div class="agentKit">
       <label for="agent-idea">Your game idea <span>· optional</span></label>
       <textarea id="agent-idea" rows="2" maxlength="1000" placeholder="Describe your game in one sentence."></textarea>
