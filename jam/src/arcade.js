@@ -28,9 +28,10 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     screen('circuitPanel',link)
     cleanup=mountCircuit({root:$('circuitPanel'),link,profile,tone,game:circuit})
   }
-  function passport(){
-    screen('passportPanel','#passport')
-    cleanup=mountPassport({root:$('passportPanel'),profile,catalog})
+  function passport(uid=null){
+    if(!Number.isInteger(uid)||uid<1||uid>=2**21)uid=null
+    screen('passportPanel',uid?'#pilot/'+uid:'#passport')
+    cleanup=mountPassport({root:$('passportPanel'),profile,catalog,publicUid:uid})
   }
   let cleanup, filter = 'All', skin = profile.current(catalog)
   const base = rootURL()
@@ -232,6 +233,7 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     const source=challenge?parseChallenge(hash)?.sourceId:remix?hash.slice(7):hash.slice(1)
     const kind=challenge?'challenge':'remix'
     if(hash==='#passport')passport()
+    else if(/^#pilot\/[1-9][0-9]{0,6}$/.test(hash)&&Number(hash.slice(7))<2**21)passport(Number(hash.slice(7)))
     else if(hash==='#star-circuit'||hash==='#daily'||/^#(match|tiebreaker)(?:$|\/)/.test(hash))
       circuitView(hash==='#star-circuit'?'#daily':hash)
     else if(hash.startsWith('#duel/')){
@@ -311,7 +313,7 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     },
     refresh(view){
       if (view==='gameShelf') drawList()
-      if (view==='passportPanel') passport()
+      if (view==='passportPanel') route(location.hash)
       if (view==='hangarPanel') hangar()
       if (view==='menu') this.reset()
     }

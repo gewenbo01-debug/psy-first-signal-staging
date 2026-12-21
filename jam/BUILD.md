@@ -16,7 +16,13 @@ Try the Starweave ladder without a wallet. [Beat 8](https://gewenbo01-debug.gith
 
 > Keep the Starweave source credit. Add a seventh turn and make a full spool spill if I gather again. Update the hints, test a win and a loss, and give me a local preview.
 
-For another design example, try [Star Circuit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#daily). Everyone gets the same 4 × 4 board each UTC day. Move up, down, left or right five times to collect points. [Start a best-of-three match](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#match) and send a friend the link to play later. [One board breaks a tie](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#tiebreaker). [Passport](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#passport) tracks XP, badges, streak and creator status in this browser only. Open a return link in the browser that played the original to see the result from your side. The Passport shows your last three results from up to 30 recent Star Circuit boards or matches. It grants no NFT and proves no identity.
+For another design example, try [Star Circuit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#daily). Everyone gets the same 4 × 4 board each UTC day. Move up, down, left or right five times to collect points. [Start a best-of-three match](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#match) and send a friend the link to play later. [One board breaks a tie](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#tiebreaker). Open a return link in the browser that played the original to see the result from your side. [Passport](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#passport) shows the last three results from up to 30 recent boards or matches saved in that browser.
+
+## How Passport works for creators
+
+Arcade tracks local XP, badges, streaks and creator status in the browser. Publishing a Community game or remix can earn local credit. A release and its example win grant no verified XP. The [verified season](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#verified-passport) has its own rules on Psy Staging. A new submission cannot opt itself into that season or set rewards.
+
+Keep your scene focused on the game. Arcade handles wallet access, progress and any claim steps outside the sandbox. Leave the two-file format below unchanged. Players can try your game without connecting a wallet.
 
 ## Release in your browser
 
@@ -112,4 +118,4 @@ python3 -B scripts/play_game.py https://gewenbo01-debug.github.io/psy-first-sign
 
 This checks the direct game link and the Community listing in isolated desktop and touch browsers without a wallet. Report the tested permalink, contract ID, confirmed score, available transaction hashes and any pending checks. If approval, indexing or verification is incomplete, identify the pending step. Never infer a successful launch from an export or submission hash.
 
-The public solution and deterministic replay verify a score. They cannot establish human play, unique identity or time spent. Never add prizes, transfers, token approvals or NFT claims. The separate native tools are optional for legacy workflows.
+The public solution and deterministic replay verify a score. They cannot establish human play, unique identity or time spent. Never add prizes, transfers, token approvals or NFT claims to a submitted game. The separate native tools are optional for legacy workflows.

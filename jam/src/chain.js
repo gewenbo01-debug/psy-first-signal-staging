@@ -265,7 +265,9 @@ export function transact(cid, { uid, address }, method, id, plan, report = () =>
     // submitted while this tab was checking the wallet.
     checkAttempt(cid, uid, method, id);
     const call = { contract_id: BigInt(cid), method_name: method, inputs: inputs.map(BigInt) };
-    report((method.startsWith('settle') ? 'Confirm your score' : 'Approve the session') +
+    report((method==='sync_pilot'?'Confirm your Passport sync':
+      method==='claim_pilot'?'Confirm your Pilot NFT claim':
+      method.startsWith('settle') ? 'Confirm your score' : 'Approve the session') +
       ' in Psy Wallet. Proof generation can take several minutes.');
     beforeSend();
     hash = await within(send(wallet, address, call, key, id), 240000, pending(null));

@@ -1,0 +1,331 @@
+{
+  "schema_version": "2.0.0",
+  "contract": {
+    "name": "ArcadePassport",
+    "state_tree_height": 4,
+    "state": [
+      {
+        "name": "round",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 0,
+        "felt_size": 1
+      },
+      {
+        "name": "mask",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 1,
+        "felt_size": 1
+      },
+      {
+        "name": "crew",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 2,
+        "felt_size": 1
+      },
+      {
+        "name": "trials",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 3,
+        "felt_size": 1
+      },
+      {
+        "name": "xp",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 4,
+        "felt_size": 1
+      },
+      {
+        "name": "level",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 5,
+        "felt_size": 1
+      },
+      {
+        "name": "last_cp",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 6,
+        "felt_size": 1
+      },
+      {
+        "name": "trial_cp",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 7,
+        "felt_size": 1
+      },
+      {
+        "name": "day_a",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 8,
+        "felt_size": 1
+      },
+      {
+        "name": "day_b",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 9,
+        "felt_size": 1
+      },
+      {
+        "name": "day_c",
+        "type": {
+          "kind": "primitive",
+          "name": "Felt"
+        },
+        "offset": 10,
+        "felt_size": 1
+      }
+    ],
+    "state_layout": {
+      "layout_version": 1,
+      "encoding_version": 1,
+      "field_count": 11,
+      "slot_count": 11,
+      "fields": [
+        {
+          "field_id": 1,
+          "name": "round",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 0,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 2,
+          "name": "mask",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 1,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 3,
+          "name": "crew",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 2,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 4,
+          "name": "trials",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 3,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 5,
+          "name": "xp",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 4,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 6,
+          "name": "level",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 5,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 7,
+          "name": "last_cp",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 6,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 8,
+          "name": "trial_cp",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 7,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 9,
+          "name": "day_a",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 8,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 10,
+          "name": "day_b",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 9,
+          "payload_offset": 0,
+          "slot_count": 1
+        },
+        {
+          "field_id": 11,
+          "name": "day_c",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "start_slot": 10,
+          "payload_offset": 0,
+          "slot_count": 1
+        }
+      ],
+      "type_proof_plan": {
+        "protocol_version": 1,
+        "nodes": [
+          {
+            "node_id": 0,
+            "type_key": "primitive:Felt",
+            "circuit_kind": "primitive",
+            "dependencies": [],
+            "cache_key_material": "state-layout:v1:Primitive:primitive:Felt"
+          }
+        ],
+        "field_nodes": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "methods": [
+      {
+        "name": "sync_pilot",
+        "method_id": 2294536652,
+        "state_mutability": "external",
+        "inputs": [
+          {
+            "name": "expected",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "crew",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "stars",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "sprint",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "dusk",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "signal",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "slot",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          }
+        ],
+        "outputs": [],
+        "input_felt_count": 7,
+        "output_felt_count": 0
+      }
+    ]
+  },
+  "types": []
+}

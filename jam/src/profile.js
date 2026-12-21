@@ -7,9 +7,11 @@ export const colors = [
   {id:'mint', name:'Mint', color:'#57f4cc', requirement:'Finish 3 different games in the library.'},
   {id:'nova', name:'Nova', color:'#b090ff', requirement:'Earn gold in Rush.'},
   {id:'coral', name:'Coral', color:'#ff688c', requirement:'Finish Daily Rush on 3 different UTC days.'},
-  {id:'orbit', name:'Orbit', color:'#ffcf47', requirement:'Finish the daily Star Circuit 3 UTC days in a row.'}
+  {id:'orbit', name:'Orbit', color:'#ffcf47', requirement:'Finish the daily Star Circuit 3 UTC days in a row.'},
+  {id:'explorer', name:'Explorer', color:'#26d5ff', requirement:'Reach verified Level 2 in Passport.'}
 ]
 const base = 'psy-arcade:'
+const explorerKey = base+'stg:flight:s1:explorer'
 const clearedKey = id => base+'cleared:v1:'+id
 const bestKey = id => base+'best:v1:'+id
 const daysKey = base+'rush-days:v1'
@@ -19,6 +21,13 @@ const dayGoal = 3
 // blocks storage. A separate Storage instance still gets a separate profile.
 const sessions = new WeakMap()
 const unavailable = {}
+
+// Call after the connected pilot reaches verified Level 2. Only a cosmetic
+// flag persists here. A public profile view must never award paint.
+export function unlockExplorer(uid, profile = createProfile()) {
+  if (!Number.isSafeInteger(uid) || uid < 1 || uid >= 2**21) return false
+  return profile.write(explorerKey,'1')
+}
 
 function validDay(day) {
   if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
@@ -168,7 +177,8 @@ export function createProfile(storage) {
     return id === 'azure' || (id === 'solar' && medalRank() >= 1) ||
       (id === 'nova' && medalRank() === 3) || (id === 'mint' && count(entries) >= 3) ||
       (id === 'coral' && dailyProgress().days === dayGoal) ||
-      (id === 'orbit' && circuitProgress().bestStreak >= dayGoal)
+      (id === 'orbit' && circuitProgress().bestStreak >= dayGoal) ||
+      (id === 'explorer' && read(explorerKey) === '1')
   }
   function current(entries) {
     const chosen = read(base+'paint:v1')

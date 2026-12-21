@@ -1,3 +1,4 @@
+import {mountFlight} from './flight-ui.js'
 import {seriesHistory} from './series.js'
 import {readPassport} from './passport.js'
 
@@ -68,7 +69,12 @@ function badge([id,name,description,href,icon], earned) {
   return link
 }
 
-export function mountPassport({root,profile,catalog}) {
+export function mountPassport({root,profile,catalog,publicUid=null}) {
+  if(publicUid!==null){
+    root.setAttribute('aria-labelledby','passportTitle')
+    root.innerHTML='<div class="ppPage"><div class="ppHeading"><h2 id="passportTitle">Pilot profile</h2><a href="#passport">My Passport →</a></div><section id="flightPanel"></section></div>'
+    return mountFlight(root.querySelector('#flightPanel'),publicUid)
+  }
   const s=readPassport(Date.now(),profile)
   const mint=profile.available('mint',catalog)
   const count=stamps.filter(([key])=>s.badges[key]).length
@@ -79,6 +85,8 @@ export function mountPassport({root,profile,catalog}) {
         <h2 id="passportTitle">Psy Passport</h2>
         <a href="#games">All games ${arrow}</a>
       </div>
+      <section id="flightPanel"></section>
+      <h3 class="ppPractice">Practice <span>Saved in this browser · No NFT credit</span></h3>
       <div class="ppTicket">
         <div class="ppFlight">
           ${nightSky}
@@ -108,7 +116,7 @@ export function mountPassport({root,profile,catalog}) {
       <div class="ppBottom">
         <a href="#hangar" id="ppPaint"></a>
         <details>
-          <summary>How to earn XP</summary>
+          <summary>How to earn practice XP</summary>
           <p>Finish a new game for 10 XP. Win a new challenge for 20 XP. Complete the daily puzzle for 15 XP once per UTC day.</p>
           <p>Publish a game for 50 XP. Earn 25 XP when Arcade finds a remix of your game by another pilot.</p>
         </details>
@@ -168,4 +176,5 @@ export function mountPassport({root,profile,catalog}) {
   put('ppPaint',s.badges.regular?'Orbit paint unlocked · Visit Hangar →':mint?
     'Mint paint unlocked · Visit Hangar →':'Mint paint · '+s.games+' / 3 games · Visit Hangar →')
   put('ppStorage',s.saved?'Progress is saved in this browser.':'Storage unavailable. Progress lasts only in this tab.')
+  return mountFlight(el('flightPanel'))
 }

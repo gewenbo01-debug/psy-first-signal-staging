@@ -1,0 +1,33 @@
+{
+  "name": "Psy Pilot",
+  "season": 1,
+  "network": "Psy Staging",
+  "transferable": false,
+  "companions": [
+    {
+      "crew": 1,
+      "name": "Psychonaut",
+      "image": "../assets/psychonaut.png",
+      "sha256": "83c55f5c606b0d81bbaac8cad225bf54b72731bf7017e08a3bc799b1a715493f"
+    },
+    {
+      "crew": 2,
+      "name": "Ghost",
+      "image": "../assets/ghost.png",
+      "sha256": "136c8419bf965eec8702e8dab22d3fa8518674de0c1e43aa3774a657f68c264f"
+    },
+    {
+      "crew": 3,
+      "name": "66",
+      "image": "../assets/66.png",
+      "sha256": "c7accc117f156ca5ff38def0675a16552bde002619e66307a774563612f5e2b7"
+    }
+  ],
+  "evolutions": {
+    "3": "Pilot",
+    "5": "Commander",
+    "10": "Captain",
+    "20": "Pioneer",
+    "50": "Architect"
+  }
+}

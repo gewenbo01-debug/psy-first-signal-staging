@@ -1,6 +1,7 @@
 import {makeChallenge, compareScore, tierLinks} from './challenge.js'
 import {nextDuel} from './duel.js'
 import {recordChallenge} from './passport.js'
+import {saveCandidate} from './flight.js'
 import { evaluate } from './creator-rules.js'
 import { verifyGame, checkGame, hasPendingGame, settleGame } from './creator-chain.js'
 
@@ -81,6 +82,8 @@ const styles = `
     font:500 clamp(14px,4cqw,17px)/1.4 Space,Arial,sans-serif}
   #creatorResult strong {display:block; color:var(--sun); font-size:1.25em}
   #creatorResult[data-win=true] strong {color:var(--aqua)}
+  #creatorPlayer #creatorPassport {min-height:32px; padding-inline:6px; color:var(--aqua);
+    font-weight:700; text-decoration:underline; text-underline-offset:3px}
   #creatorPlayer .cpStaging {display:grid; gap:6px; margin-top:12px; font:500 14px/1.35 Space,Arial,sans-serif;
     color:var(--quiet); text-align:center; text-wrap:balance}
   #creatorPlayer .cpActions {display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:4px 14px}
@@ -159,6 +162,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
     <div id="creatorControls" hidden></div>
     <div id="creatorResult" role="status" hidden>
       <strong></strong><span id="creatorRecord"></span> <span id="creatorBest"></span><span id="creatorStorage"></span>
+      <a id="creatorPassport" href="#passport" hidden>View Passport →</a>
     </div>
     <div class="cpNext">
       <button id="creatorStart" type="button">Start</button>
@@ -385,6 +389,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
     generation++
     compare.open=false
     share.hidden=true
+    get('#creatorPassport').hidden=true
     url.value=''
     choices = []
     score = evaluate(rules, choices)
@@ -425,6 +430,8 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
       get('#creatorBest').textContent = best
       get('#creatorStorage').textContent = record?.saved ? '' : ' · This tab only'
       if (proof && sourceId) {
+        if (score.win && sourceId === 'community-'+proof.cid && saveCandidate(entry,choices))
+          get('#creatorPassport').hidden=false
         const step = nextCreatorStep(invite, score.points)
         next.textContent = step.label
         next.href = step.href

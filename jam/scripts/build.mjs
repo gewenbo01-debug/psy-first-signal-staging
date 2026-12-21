@@ -12,9 +12,13 @@ export const dist = join(root, 'dist');
 // trees, ad hoc receipts and previous builds must stay outside the download.
 function sources() {
   const names = [
-    'index.html', 'style.css', 'passport.css', 'circuit.css', 'launch.html', 'launch.css', 'playtest.html', 'playtest.css', 'GAME_JAM.md', 'AGENTS.md', 'BUILD.md', 'package.json', 'package-lock.json',
-    'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/sky-flight.jpg', 'assets/rush-flight.jpg', 'src/poseidon.LICENSE.txt',
+    'index.html', 'style.css', 'passport.css', 'flight.css', 'circuit.css', 'launch.html', 'launch.css', 'playtest.html', 'playtest.css', 'GAME_JAM.md', 'AGENTS.md', 'BUILD.md', 'package.json', 'package-lock.json',
+    'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/66.png', 'assets/ghost.png', 'assets/sky-flight.jpg', 'assets/rush-flight.jpg', 'src/poseidon.LICENSE.txt',
     ...['tango-tow','duskseed','starweave'].flatMap(id=>['game.json','scene.html'].map(name=>'examples/'+id+'/'+name)),
+    'flight-contract/main.psy.rs', 'flight-contract/test_contract.py', 'flight-contract/collection.json', 'flight-contract/deployment.json',
+    ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'flight-contract/build/' + name),
+    'flight-nft/main.psy', 'flight-nft/test_contract.py',
+    ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'flight-nft/build/' + name),
     'moon-contract/main.psy.rs',
     ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'moon-contract/build/' + name),
     'duo-contract/main.psy.rs', 'duo-contract/test_contract.py', 'duo-contract/vectors.json',
@@ -23,7 +27,7 @@ function sources() {
     ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']
       .map(name => 'contract/build/' + name),
   ];
-  for (const name of ['tests/social.py','tests/season.py','tests/browser_compiler.py','tests/browser-launch.py','scripts/arcade.py','scripts/arcade_metadata.py','tests/arcade_metadata.py','tests/arcade_circuit.py','tests/launch.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
+  for (const name of ['flight-nft/deployment.json','tests/social.py','tests/season.py','tests/browser_compiler.py','tests/browser-launch.py','scripts/arcade.py','scripts/arcade_metadata.py','tests/arcade_metadata.py','tests/arcade_circuit.py','tests/launch.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
     'tests/arcade.py','tests/rules_contract.py','tests/stage_game.py','tests/publish_game.py','moon-contract/test_contract.py', 'scripts/moon-staging.py', 'tests/moon-cli.py', 'receipts/moon-proof.json', 'contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json', 'receipts/duo.json', 'receipts/duo-proof.json', 'receipts/solo-staging.json', 'receipts/solo-proof.json']) {
     if (existsSync(join(root, name))) names.push(name);
   }
@@ -225,7 +229,7 @@ for (const [name, contents] of project) {
   if (!name.startsWith('package') && !name.startsWith('examples/')) site.set(name, contents);
 }
 // Keep the SDK preview and public Arcade on one render-blocking stylesheet.
-site.set('style.css', Buffer.concat(['style.css','circuit.css','passport.css'].map(file=>project.get(file))));
+site.set('style.css', Buffer.concat(['style.css','circuit.css','passport.css','flight.css'].map(file=>project.get(file))));
 // Listings have their own publishing lifecycle and never go in the source archives.
 const registryFile=join(root,'games/index.json');
 if (existsSync(registryFile)) {

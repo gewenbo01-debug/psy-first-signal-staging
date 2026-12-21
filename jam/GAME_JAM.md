@@ -2,7 +2,7 @@
 
 Give [BUILD.md](./BUILD.md) and one game idea to a coding agent. Try the result locally, then release it to **Psy Arcade Community** with the Psy Wallet Staging browser extension. The [full source kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) includes Starweave, Duskseed and Tango Tow.
 
-[Challenge and Remix](#challenge-and-remix) · [Star Circuit and Passport](#star-circuit-and-passport) · [Build with an agent](#build-with-an-agent) · [Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Run the starter](#run-the-starter) · [Add a built-in game](#add-a-game) · [Moon Mirror settlement](#moon-mirror-on-staging) · [Verify a settled flight](#verify-the-co-signed-flight)
+[Challenge and Remix](#challenge-and-remix) · [Star Circuit and Passport](#star-circuit-and-passport) · [Verified Passport](#verified-passport) · [Build with an agent](#build-with-an-agent) · [Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Run the starter](#run-the-starter) · [Add a built-in game](#add-a-game) · [Moon Mirror settlement](#moon-mirror-on-staging) · [Verify a settled flight](#verify-the-co-signed-flight)
 
 [![A Sky Relay ghost race at sunset. The gold ring marks the boost window.](./assets/rush-flight.jpg)](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/)
 
@@ -31,13 +31,57 @@ Tango Tow changes the ice and dock layout. Duskseed changes sunlight and startin
 
 - [Play today's Star Circuit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#daily). Everyone gets the same 4 × 4 board each UTC day. The starting tile counts. Move up, down, left or right five times without revisiting a tile. Add the six values to find your score.
 - [Start a best-of-three match](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#match). Play three boards and send the challenge link. Your friend can play later. The player who wins more boards takes the match. If the match ends in a draw, [play one tiebreaker board](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#tiebreaker).
-- [Open your Passport](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#passport) to see XP, badges, streak and creator status. Progress stays in this browser on this device. Clearing site data can erase it. Passport grants no NFT and cannot establish identity.
+- [Open your Passport](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#passport) to see your local XP, badges, streak and creator status. You can play as a guest. Clearing site data erases these browser records. Your [verified progress](#verified-passport) stays with your Psy Staging account.
 
 Finish the daily board to earn 15 XP once per UTC day, even if you miss the target. Three consecutive UTC days earn the **Regular** badge and unlock **Orbit** paint in the [Hangar](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#hangar). Orbit stays available in this browser even if the streak ends.
 
-Your first finish in each game adds 10 XP, a new challenge win adds 20 XP and a verified release adds 50 XP. When Arcade finds a remix of your game by another pilot, you earn 25 XP. Every 100 XP advances your level.
+Your first finish in each game adds 10 XP, a new challenge win adds 20 XP and a verified release adds 50 XP. When Arcade finds a remix of your game by another pilot, you earn 25 XP. Every 100 XP advances your local level. Local XP never counts toward NFT eligibility.
 
 For quick starts, Arcade checks bundled copies of Starweave, Starweave Sprint and Duskseed against their saved digests. Free play can begin before live checks finish. Settlement and new releases use fresh Staging checks.
+
+## Verified Passport
+
+Your verified level follows your **Psy Staging account**. You can play the three season games before connecting. Reading your progress is free. Each write requires a separate wallet confirmation and a test PSY fee.
+
+### Earn your first 200 verified XP
+
+1. Win the three games below in the same browser. Reach each game's target even if a friend's challenge sets a lower score. You can skip the individual games' optional **Settle on Psy Staging** buttons.
+2. Choose [**View Passport**](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#passport) after a win, then **Connect Psy Wallet**. Confirm the network and pilot ID. Choose **Psychonaut**, **Ghost** or **66**. The first confirmed sync makes this choice permanent.
+3. Under **Game stamps**, look for **Ready to sync** or **Verified** on all three games. Complete the **Signal trial** by tapping the six directions in order or using the arrow keys. A mistake restarts the sequence.
+4. Choose **Sync Passport**. Review the projected XP, companion, account, contract and fee. Confirm in Psy Wallet. A single sync can submit all three wins and the trial together. The moves become public. Wait for the stamps to show **Verified**. All three stamps and the first trial add up to 200 verified XP, earning Level 3.
+
+| Season 1 game | Goal | First stamp |
+| --- | --- | --- |
+| [Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1584) | 13 points in 6 turns | 50 XP |
+| [Starweave Sprint](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1636) | 13 points in 4 turns | 50 XP |
+| [Duskseed](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1583) | At least 17 points in 8 turns | 50 XP |
+
+Each stamp counts once. A successful Signal trial earns 50 verified XP, up to 95 trials this season. Another trial opens after 7,200 Staging checkpoints. Checkpoint intervals can vary. The next trial and the next UTC date can arrive at different times.
+
+Open **Ranks and evolution** to see the next milestone. Every 100 verified XP advances your level. You start as **Cadet** at Level 1. **Explorer** at Level 2 unlocks a turquoise finish. Select **Equip Explorer paint** and choose **Explorer** in the [Hangar](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#hangar). After **Pilot** at Level 3, the next ranks are **Commander** at Level 5, **Captain** at Level 10, **Pioneer** at Level 20 and **Architect** at Level 50.
+
+### Recover or share a pilot
+
+Choose **Check status** if a transaction takes longer than expected. Check wallet activity before attempting another sync. A submission hash alone cannot confirm progress. Reconnect the same Staging account on a second device to recover confirmed progress. Unsynced wins, guest XP and match history stay in the original browser. On a shared device, check the selected pilot and pending wins before confirming.
+
+**Copy profile** shares a read-only link. Anyone with the link can see the public pilot ID and confirmed progress without a wallet. Try [pilot 994800](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pilot/994800).
+
+### What unlocks the Pilot NFT?
+
+**[Passport #1642 is live on Staging](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/e8801ee8188adc79710459a2fc05aa17a22fecdd453ba8dc9d4755dc0c651fd2).** The companion contract is available for offline tests only. Staging has no active unique-person provider. Claiming stays locked and confirmed progress remains saved. No manual review, invitation or social post can replace this check.
+
+**Claim Pilot NFT** requires Level 3, all three game stamps, a completed Signal trial, verified activity on three distinct UTC dates and a one-time identity check. The dates can be nonconsecutive.
+
+**Plan for three days.** A single sync with four achievements counts as one active date. Return on two later UTC dates to sync new trials when available. The issuer independently checks each recorded execution checkpoint against Staging time. The browser clock and the time you see a confirmation have no effect on the date. Missing time evidence keeps the claim locked.
+
+**One companion per person.** A wallet can record valid moves, but the same person can control several wallets. A separate identity check must prevent that person from claiming twice across accounts. The companion contract is designed to read your progress from Passport #1642 using the same pilot ID. Claiming requires wallet approval. The companion stays with the account and evolves under the same token ID as you advance.
+
+### For game creators
+
+A Community release or remix does not automatically join the verified season. Keep wallet prompts, claims and reward logic outside your scene. Arcade uses one live call for progress and a separate offline claim flow. To check the live deployment, run `node scripts/verify-passport.mjs 994800` in the starter. This read-only audit checks the deployment receipt, published code, collection artwork and pilot state without opening a wallet.
+
+- `sync_pilot` checks the expected round, new stamps and any Signal input. It compares moves with the winning sequences for the three season games. The contract computes XP. Local totals, the launcher's example win and shared challenge links cannot grant stamps on their own. Players can copy valid sequences, so these checks cannot establish skill or identity.
+- In the offline simulator, `claim_pilot` checks progress, three distinct checkpoints, an unused claim and a short-lived issuer signature tied to the contract, season, pilot, companion and checkpoints. The issuer is responsible for checking distinct UTC dates and preventing the same person from using another wallet. The contract can enforce one claim per account on its own.
 
 ## Build with an agent
 
@@ -254,6 +298,7 @@ Keep the player’s first action obvious. Give instant feedback, show why a resu
 
 | Paint | How to unlock it |
 | --- | --- |
+| Explorer | Reach verified Level 2 on Psy Staging. Reconnect your wallet in [Passport](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#passport) to restore the paint on a new device. |
 | Orbit | Finish [Star Circuit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#daily) three UTC days in a row. |
 | Coral | Finish the current Daily Rush course on three different UTC dates. Missed days keep your progress. Replaying a past date does not add a day. |
 | Solar | Earn Bronze in Rush. |
@@ -619,7 +664,7 @@ Keep three boundaries visible in your UI.
 2. **After play**, a Rush link lets anyone recalculate points. A classic or Duo signature authenticates decisions under the supplied keys. One person can create both Duo keys. The captain chooses the commitments after the flight.
 3. **After settlement**, the contract records a score against the account. It verifies route signatures and rules. It does not check the ECDSA handoff, guarantee submission or prove two distinct humans played.
 
-This example has no human verification or Sybil protection. Before adding prizes, define eligibility, bind the network and rules version on chain, arrange independent checks and specify how disputes and stalled matches end. Have the cryptography reviewed.
+Sky Relay solo and Duo have no human verification or Sybil protection. Before adding prizes, define eligibility, bind the network and rules version on chain, arrange independent checks and specify how disputes and stalled matches end. Have the cryptography reviewed.
 
 ## Test games and wallet recovery
 

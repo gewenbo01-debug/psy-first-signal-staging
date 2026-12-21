@@ -114,3 +114,5 @@ body[data-view=passportPanel] #sea{visibility:hidden}
 #ppMatches p{color:#315282;margin:8px 0;font-size:15px}
 #ppMatches div{display:flex;gap:8px;flex-wrap:wrap}
 #ppMatches a{padding:11px 13px;background:#fff;color:#194db7;border:1px solid #bed6ff;border-radius:10px;font-size:15px}
+.ppPage .ppPractice{margin:clamp(26px,3vw,40px) 0 16px;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 16px}
+.ppPractice span{color:#465c80;font:600 14px/1.45 Space,Arial,sans-serif;letter-spacing:0}

@@ -1,11 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createProfile} from '../src/profile.js'
+import {colors,createProfile,unlockExplorer} from '../src/profile.js'
 const make = () => {
   const map = new Map()
   return {getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)}
 }
 const games = ['pulse','dock','pairs'].map(id=>({id,max:500}))
+test('Explorer paint requires a verified pilot unlock and preserves existing equipment',()=>{
+  const storage = make(), profile = createProfile(storage)
+  assert.equal(colors.filter(c=>c.id==='explorer').length,1)
+  for (const game of games) profile.finish(game,500)
+  profile.award('Gold')
+  profile.equip('mint',games)
+  for (const uid of [0,-1,null,'994800',1.5,NaN,2**21]) {
+    assert.equal(unlockExplorer(uid,profile),false)
+  }
+  assert.throws(()=>profile.equip('explorer',games),/locked/)
+  assert.equal(unlockExplorer(994800,profile),true)
+  assert.equal(profile.current(games),'mint')
+  assert.equal(profile.equip('explorer',games),true)
+  assert.equal(unlockExplorer(994800,profile),true)
+  const restored = createProfile(storage)
+  assert.equal(restored.current(games),'explorer')
+  assert.equal(restored.available('mint',games),true)
+  assert.equal(restored.available('nova',games),true)
+  assert.equal(createProfile(make()).available('explorer',games),false)
+})
+test('Explorer stays usable in a private tab with no persistent storage',()=>{
+  const storage={}, current=createProfile(storage)
+  assert.equal(unlockExplorer(1,current),false)
+  const hangar=createProfile(storage)
+  assert.equal(hangar.available('explorer',[]),true)
+  assert.equal(hangar.equip('explorer',[]),false)
+  assert.equal(current.current([]),'explorer')
+  assert.deepEqual(current.completedIds(),[])
+})
 test('Arcade counts unique titles and shares paint across sessions',()=>{
   const storage = make()
   const p = createProfile(storage)
