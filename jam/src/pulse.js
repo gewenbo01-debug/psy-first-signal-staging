@@ -136,7 +136,7 @@ export function mountPulse({root, finish, exit, duelHash, exitLabel = 'All games
     cancelAnimationFrame(frame);
     index.textContent = 'FINAL';
     cue.textContent = points;
-    pad.textContent = 'Try again';
+    pad.textContent = challenge.hasRival ? 'Play again' : 'Try again';
     const {best, record, saved} = finish(points);
     challenge.finish(choices);
     const message = record ? 'New best' : 'Best ' + best;

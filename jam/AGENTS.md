@@ -10,7 +10,9 @@ Give the agent [BUILD.md](https://gewenbo01-debug.github.io/psy-first-signal-sta
 
 ## Challenge and Remix
 
-Try the [11-point Starweave challenge](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w6.7ffe5a3ab50bfb31580255e3b9ddbe74). To test the loop, finish a published game, choose **Challenge a friend**, open the link in a fresh browser and return a rematch with **Challenge back**. Check both scores. The link shares unsigned choices and cannot authenticate the player. Keep wallet settlement optional.
+Test the Starweave ladder in a fresh browser. [Beat 8](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w5.b08c645183f3e8f4670d8a107a1c6014) → [Beat 10](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1ut.ca793fddfcdaa2e08456eee910ebf92d) → [Beat 11](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w6.7ffe5a3ab50bfb31580255e3b9ddbe74). Check each rival score independently of the 13-point game goal. After a solo round, choose **Challenge a friend**, open the link in another profile and return a rematch with **Challenge back**. Compare both scores. Links carry unsigned choices. Keep wallet settlement optional.
+
+For [Star Circuit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#daily), verify identical 4 × 4 boards in two profiles on the same UTC day. Check the sum of the starting tile and five moves up, down, left or right without revisits. [Run a best-of-three match](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#match) across profiles using the shared link. Count boards won. For a draw, [try a one-board tiebreaker](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#tiebreaker). Check [Passport](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#passport) after reloading. XP, badges, streak and creator status belong to this browser profile. They confer no NFT or verified identity.
 
 For a requested remix, start from [Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1584), [Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/tango-tow) or another game with remix permission. Test **Sprint**, **Precision** or **Marathon** with **Play remix**. For a custom brief, unpack the exported `game.psy.json` into a new folder as `game.json` and `scene.html`. Keep the parent contract, author, digest and preset comment intact. Update the hints and winning solution to match your edits. Follow the local `--no-open` workflow below. **Publish remix** opens the same wallet release flow as a new game.
 
@@ -39,7 +41,9 @@ python3 -B scripts/arcade.py browser "$GAME"
 
 For a remote agent or a different browser, append `--no-open` and deliver `game.psy.json` for the developer to drop on the launch page. This export contains only the public `{game, html}`. The solution is public too.
 
-The developer authorizes the site in the extension on first use. Leave both transaction buttons and wallet confirmations to the developer. The first deploys the contract built by the browser's JavaScript compiler and registers the game with Psy Services. After deployment verification, the second calls `settle_game` with the winning solution. Use the same Staging account and review the test PSY fees.
+The developer authorizes the site in the extension on first use. Leave both transaction buttons and wallet confirmations to the developer. The first deploys the contract built by the browser's JavaScript compiler and registers the game with Psy Services. After deployment verification, the second calls `settle_game` with the public example solution from the package. This first score is independent of any preview round. Use the same Staging account and review the test PSY fees.
+
+Starter games can open from previously verified, digest-checked snapshots. Always check fresh Staging data for settlement and new releases.
 
 After verification, the developer can download `release.json` and share the `#community-<cid>` link. If interrupted, reopen the same launch page with the original game in the same browser profile and check status and wallet activity. Never resend an uncertain transaction.
 

@@ -26,7 +26,7 @@ export const flights = [
 export const catalog = [...games,...flights]
 export const crew = { Psychonaut: 'psychonaut', '66': '66', Ghost: 'ghost' }
 export function validateCatalog(entries) {
-  const used = new Set(['games','studio','hangar','rush','playtest','mint','two-pilots','relay-link','home','flight'])
+  const used = new Set(['daily','match','tiebreaker','passport','star-circuit','games','studio','hangar','rush','playtest','mint','two-pilots','relay-link','home','flight'])
   for (const item of entries) {
     if (typeof item.id !== 'string' || !/^[a-z][a-z0-9-]{0,30}$/.test(item.id) ||
         used.has(item.id) || !Object.hasOwn(crew,item.crew) ||

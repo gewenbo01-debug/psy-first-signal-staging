@@ -317,6 +317,10 @@ export const game = {
       id: game.id, hash: duelHash, max: game.max, signal: listeners.signal,
       score: sides => moonScore(packMoon(sides)).points,
     })
+    if (challenge.hasRival) {
+      get('.mmGoal').textContent = 'Catch moons in 24 seconds. Keep a streak for bonus points.'
+      start.textContent = 'Start challenge'
+    }
     let frame, lastIndex, lastCount, active = false
 
     const staging = get('.mmStaging'), settle = get('#moonSettle'), status = get('#moonStatus')
@@ -432,7 +436,9 @@ export const game = {
           cancelAnimationFrame(frame)
           get('.mmPlay').hidden = cue.hidden = get('.mmTime').hidden = true
           get('.mmResult').hidden = headline.hidden = start.hidden = false
-          headline.textContent = state.won ? 'You won!' : 'You lost'
+          const sides = history.map(item => item.choice?.side ?? null)
+          const verdict = challenge.finish(sides) ?? (state.won ? 'won' : 'lost')
+          headline.textContent = {won:'You won!', tied:'You tied!', lost:'You lost'}[verdict]
           get('.mmScene').setAttribute('viewBox', '0 52 420 166')
           moon.setAttribute('transform','translate(315 117) scale(1.55)')
           get('.mmBest').textContent = (result.record ? 'New personal best' : 'Personal best') + ' · ' + result.best + ' points'
@@ -445,8 +451,6 @@ export const game = {
           get('.mmStorage').textContent = result.saved ? '' : 'This result lasts only in this tab.'
           start.textContent = 'Play again'
           start.setAttribute('aria-describedby', 'mmSummary')
-          const sides = history.map(item => item.choice?.side ?? null)
-          challenge.finish(sides)
           offerSettlement(sides)
           start.focus({preventScroll:true})
           return

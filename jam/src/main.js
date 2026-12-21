@@ -11,7 +11,9 @@ const say = (id, msg) => { $(id).textContent = msg; };
 const click = (id, fn) => $(id).addEventListener('click', fn);
 const saveKey = 'sky-relay:last:stg:' + CONTRACT_ID;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const platformViews = ['rushLobby','rushResult','badRush','studioPanel','gameShelf','hangarPanel','miniGame'];
+const platformViews = ['rushLobby','rushResult','badRush','studioPanel','gameShelf','hangarPanel','miniGame','circuitPanel','passportPanel'];
+const flatViews=['gameShelf','passportPanel','circuitPanel'];
+const offlineViews=[...flatViews,'miniGame','hangarPanel','failed'];
 const sections = {...Object.fromEntries(platformViews.map(id=>[id,id])),team:'team', menu:'welcome', run:'hud', paused:'pauseMenu', wallet:'wallet', result:'result', failed:'failed'};
 let phase, draw, course = COURSES[0], pilot = null, session, replay, saved, pending = false;
 let hits = 0, lane = 1, position = 1, travel = 0, countdown = 0, last, hit = false, settleInfo;
@@ -54,8 +56,9 @@ const pad = n => String(n).padStart(2, '0');
 const lights = Array.from({length: COUNT}, () => $('lights').appendChild(document.createElement('span')));
 
 function show(next) {
-  if (unavailable && !['gameShelf','miniGame','failed'].includes(next)) next='failed';
+  if (unavailable && !offlineViews.includes(next)) next='failed';
   phase = next;
+  if (next !== 'failed' && !flatViews.includes(next) && !draw && !unavailable) requestAnimationFrame(startWorld);
   const inFlight=next==='run'||next==='paused';
   if (!inFlight) racing=false;
   const custom=platformViews.includes(next);
@@ -65,7 +68,7 @@ function show(next) {
   document.body.dataset.view=next;
   document.body.classList.toggle('racing',racing);
   document.querySelectorAll('#platformNav button').forEach(button=>{
-    button.classList.toggle('current',({games:'gameShelf',studio:'studioPanel',hangar:'hangarPanel'})[button.id]===next);
+    button.classList.toggle('current',({games:'gameShelf',dailyTab:location.hash==='#daily'?'circuitPanel':null,passportTab:'passportPanel',studio:'studioPanel',hangar:'hangarPanel'})[button.id]===next);
   });
   $('stage').dataset.phase = next;
   for (const [name, id] of Object.entries(sections)) $(id).hidden = name !== next;
@@ -435,7 +438,7 @@ function gate() {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (unavailable || phase === 'failed' || phase==='gameShelf' || document.hidden) return;
+  if (unavailable || phase === 'failed' || flatViews.includes(phase) || document.hidden) return;
   if (phase !== 'run' && now-last < (reduced.matches ? 160 : 40)) return;
   const dt = clamp((now-last)/1000,0,.13);
   last = now;
@@ -486,16 +489,18 @@ function graphicsUnavailable() {
   unavailable=true;
   document.body.classList.add('noGraphics');
   say('reason','Sky Relay needs WebGL 2. Enable graphics acceleration and reload, or choose a 2D game.');
-  if(!['gameShelf','miniGame'].includes(phase)) fail($('reason').textContent);
+  if(!offlineViews.includes(phase)) fail($('reason').textContent);
 }
-try {
-  draw = createWorld($('sea'));
-} catch {
-  graphicsUnavailable();
+// Let direct puzzle links paint before allocating the flight renderer.
+const initialRoute=arcade.route(location.hash)
+function startWorld() {
+  if (draw || unavailable || flatViews.includes(phase)) return
+  try { draw=createWorld($('sea')) } catch { graphicsUnavailable(); return }
+  $('sea').addEventListener('webglcontextlost', graphicsUnavailable)
+  last=performance.now()
+  requestAnimationFrame(frame)
 }
-if (!arcade.route(location.hash) && !unavailable) team.launch();
-if (!unavailable) {
-  $('sea').addEventListener('webglcontextlost', graphicsUnavailable);
-  last=performance.now();
-  requestAnimationFrame(frame);
-}
+if (!initialRoute) {
+  startWorld()
+  if (!unavailable) team.launch()
+} else requestAnimationFrame(()=>requestAnimationFrame(startWorld))

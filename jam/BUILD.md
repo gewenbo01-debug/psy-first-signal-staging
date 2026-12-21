@@ -10,21 +10,23 @@ Omit the last sentence for local play without a wallet. For a public release, in
 
 ## Challenge a friend or remix a game
 
-[Beat 11 points in Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w6.7ffe5a3ab50bfb31580255e3b9ddbe74). Finish a round in a released game and choose **Challenge a friend**. A friend can play the link and send a rematch with **Challenge back**. Arcade replays the choices to calculate both scores. Anyone can create a replay. A link carries no wallet signature and proves no player identity.
+Try the Starweave ladder without a wallet. [Beat 8](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w5.b08c645183f3e8f4670d8a107a1c6014) → [Beat 10](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1ut.ca793fddfcdaa2e08456eee910ebf92d) → [Beat 11](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w6.7ffe5a3ab50bfb31580255e3b9ddbe74). The game goal is 13. Choose **Challenge back** to share a rematch or **Challenge a friend** after a solo round to set a fresh target. Links reveal moves. Anyone can create a replay, so scores cannot authenticate players.
 
-[Remix Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1584) or [remix Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/tango-tow). Pick **Sprint**, **Precision** or **Marathon**, name your version and select **Play remix**. Challenges and previews need no wallet. **Publish remix** opens the launcher below for a separate release. The original stays playable.
-
-For a custom change, give your coding agent the remix package and a brief like this one.
+[Remix Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1584) or [remix Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/tango-tow). Pick **Sprint**, **Precision** or **Marathon**, name your version and select **Play remix**. **Publish remix** opens the launcher for a separate release. For custom changes, open **Change more with an AI agent** and give the agent the downloaded game and copied prompt.
 
 > Keep the Starweave source credit. Add a seventh turn and make a full spool spill if I gather again. Update the hints, test a win and a loss, and give me a local preview.
+
+For another design example, try [Star Circuit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#daily). Everyone gets the same 4 × 4 board each UTC day. Move up, down, left or right five times to collect points. [Start a best-of-three match](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#match) and send a friend the link to play later. [One board breaks a tie](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#tiebreaker). [Passport](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#passport) tracks XP, badges, streak and creator status in this browser only. Open a return link in the browser that played the original to see the result from your side. The Passport shows your last three results from up to 30 recent Star Circuit boards or matches. It grants no NFT and proves no identity.
 
 ## Release in your browser
 
 1. Review the tested game on the [Arcade launch page](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html). Your agent opens it with the game loaded. If the agent works on another machine, drop its exported `game.psy.json` onto that page. The package contains only `{game, html}`, including the winning solution. Treat all of it as public.
 2. Authorize the Arcade site in Psy Wallet on first use. Check the site address, Staging network, account and fees. Site access is separate from the two transaction confirmations.
 3. Choose **Deploy in Psy Wallet** and confirm the deployment in the extension. The browser's JavaScript compiler builds a contract that binds a SHA-256 digest of the game and scene. Keep the tab open while Arcade registers the public package with Psy Services and verifies the indexed deployment.
-4. When deployment is confirmed, choose **Settle in Psy Wallet**. Review the `settle_game` call for the new contract in the same wallet and confirm the winning solution. Check the estimated fee before approving.
-5. Wait for automatic verification of the on-chain result. Save the [Community](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community) link ending in `#community-<cid>` and download `release.json`. The agent can find the game and run a final play test automatically. Community discovers verified releases separately from the curated catalog.
+4. When deployment is confirmed, choose **Settle in Psy Wallet**. The first `settle_game` call submits the public example solution in `game.json`. It is independent of your preview score. Review the contract, inputs and fee before confirming with the same wallet.
+5. Wait for automatic verification of the on-chain result. Save the [Community](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community) link ending in `#community-<cid>` and download `release.json`. The agent can find the game and run a final play test automatically. Community discovers verified releases separately from the curated catalog. **Copy challenge** shares the example replay.
+
+Free play can start from bundled copies of previously verified games after a digest check. Settlement and new releases need fresh checks against Staging.
 
 **After an interruption**, reopen the same launch page in the same browser profile with the same game and account. Use its status check and review wallet activity before taking any other action. A transaction hash alone cannot confirm a result. Never resubmit an uncertain transaction or deploy again to fix a delayed listing.
 

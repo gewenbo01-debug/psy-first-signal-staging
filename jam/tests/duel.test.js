@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {makeDuel, readDuel, duelResult} from '../src/duel.js'
+import {makeDuel, readDuel, duelResult, nextDuel} from '../src/duel.js'
 import {pulsePoints} from '../src/pulse.js'
 import {moonScore, packMoon} from '../src/moon-chain.js'
 
@@ -8,6 +8,17 @@ const pulse = values => values.reduce((total, tick) => total + pulsePoints(tick)
 const moon = sides => moonScore(packMoon(sides)).points
 const full = [...'LRLLRLRRLLRR']
 const mixed = [0, 9, null, 84, 99]
+
+test('Only a shared maximum sends two players to a tiebreaker', () => {
+  for (const maximum of [500, 1500]) {
+    const match = {label:'Best of three', href:'#match'}
+    assert.deepEqual(nextDuel(maximum, maximum, maximum), {label:'Play tiebreaker', href:'#tiebreaker'})
+    assert.deepEqual(nextDuel(maximum, 0, maximum), match)
+    assert.deepEqual(nextDuel(0, maximum, maximum), match)
+    assert.deepEqual(nextDuel(0, 0, maximum), match)
+    assert.deepEqual(nextDuel(maximum, undefined, maximum), match)
+  }
+})
 
 test('Pulse challenges replay five painted ticks and preserve misses', () => {
   for (let n = 0; n < 100; n++) {

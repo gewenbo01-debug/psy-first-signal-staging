@@ -143,6 +143,16 @@ def exercise(browser, base, output, touch):
     with visit(browser, base, base + '#remix/tango-tow', touch) as page:
         expect(page.locator('#remixForm')).to_be_visible()
         capture(page, 'editor')
+        press(page.locator('#rxCustom summary'))
+        page.locator('#rxTitle').fill('Moon Harbor')
+        page.locator('#rxIdea').fill('Make it shorter.')
+        idea = 'Make it shorter. Give the ship a silver sail.'
+        page.locator('#rxIdea').fill(idea)
+        page.reload()
+        expect(page.locator('#rxTitle')).to_have_value('Moon Harbor')
+        expect(page.locator('#rxIdea')).to_be_visible()
+        expect(page.locator('#rxIdea')).to_have_value(idea)
+        press(page.locator('#rxCustom summary'))
         press(page.locator('#remixPreview'))
         expect(page.locator('#creatorStart')).to_be_visible()
         link = page.locator('#remixPublish')
@@ -151,6 +161,7 @@ def exercise(browser, base, output, touch):
         check(separator and head == base + 'launch.html', 'Incorrect launch URL')
         source = json.loads(base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4)))
         check(source.keys() == {'game', 'html'}, 'Unexpected package fields')
+        check(idea not in json.dumps(source), 'The private design brief leaked into the public file')
         game = source['game']
         check(game['id'] != original['id'] and game['rules'] != original['rules'], 'No new game rules')
         check('<!--psy-remix:v1:1582:994800:' in source['html'], 'Missing Tango Tow attribution')

@@ -2,7 +2,7 @@ import { validId,validateEntry,validateListing } from './creator-rules.js'
 import { sha256 } from './creator-chain.js'
 import { mountRelease } from './social.js'
 
-const reserved=new Set(['community','games','studio','hangar','rush','playtest','mint','two-pilots','relay-link','home','flight','index','moon-mirror','constructor','prototype'])
+const reserved=new Set(['daily','match','tiebreaker','passport','star-circuit','community','games','studio','hangar','rush','playtest','mint','two-pilots','relay-link','home','flight','index','moon-mirror','constructor','prototype'])
 export const creatorId=id=>validId(id)&&!reserved.has(id)&&!/^community-[0-9]+$/.test(id)
 
 async function read(name,limit) {

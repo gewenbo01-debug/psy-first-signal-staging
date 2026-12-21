@@ -1,5 +1,6 @@
 // Small illustrations of the interaction in each cabinet. All geometry is local.
 const art = {
+  circuit: ['#10245f','#6646cf','<path d="M2 62Q32 42 75 78" stroke="#8e82ff" stroke-width="3"/><path d="m12 45 18-24 12 23 19-15" stroke="#7cfbe1" stroke-width="3"/><g fill="#e4fffc"><circle cx="12" cy="45" r="4"/><circle cx="30" cy="21" r="5"/><circle cx="42" cy="44" r="4"/></g><path d="m61 15 3 11 11 3-11 3-3 11-3-11-11-3 11-3z" fill="#ffdb78"/>'],
   starweave:['#0e1e50','#7845a7','<path fill="#ffe8b0" d="M23 9a12 12 0 1 0 14 17Q20 30 23 9"/><path stroke="#ffe09e" stroke-width="2" d="m27 42 17-21 22 17-27 13-12-9-12 17"/><path fill="#ffeba6" d="m44 7 3 11 10 3-10 3-3 10-3-10-9-3 9-3zm21 22 2 7 6 2-6 2-2 6-2-6-6-2 6-2z"/><path stroke="#9cdcff" stroke-width="3" d="M7 65q18-8 33 0t33 0M14 72q12-6 25 0"/>'],
   duskseed:['#203565','#086d81','<path d="M41 68 39 33M40 60Q22 61 19 42Q37 42 40 60M41 55Q42 39 66 42Q60 59 41 55" fill="#76e7bf" stroke="#a3ffd2" stroke-width="2"/><path fill="#ffb353" d="M40 7Q67 20 40 40Q14 23 40 7"/><circle cx="40" cy="25" r="7" fill="#fffbb1"/><path stroke="#ffea89" stroke-width="5" d="M16 21h.1M67 28h.1M57 68h.1"/>'],
   remix:['#203080','#9a41ab','<path d="M14 24h11c12 0 17 32 30 32h9m-9-9 9 9-9 9M14 56h10q6 0 10-8m12-16q5-8 10-8h8m-9-9 9 9-9 9" stroke="#ffe5a6" stroke-width="5"/>'],

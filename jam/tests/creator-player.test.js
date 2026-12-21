@@ -1,6 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sceneDocument } from '../src/creator-player.js';
+import { nextCreatorStep, sceneDocument } from '../src/creator-player.js';
+import { makeChallenge, tierLinks, verifyChallenge } from '../src/challenge.js';
+import { savedGames } from '../src/fast-games.js';
+
+test('Starweave progresses through verified 8, 10 and 11 point replays even below the solo goal', async () => {
+  const release = JSON.parse(savedGames[1584]);
+  for (const [rival, points, href] of [[8,10,tierLinks[10]], [10,11,tierLinks[11]], [11,13,'#match']]) {
+    const invite = await verifyChallenge(tierLinks[rival], release);
+    assert.equal(invite.points, rival);
+    assert.equal(invite.maximum, 13);
+    assert.equal(nextCreatorStep(invite, points).href, href);
+    assert.equal(nextCreatorStep(invite, rival).href, '#match');
+    assert.equal(nextCreatorStep(invite, 0).href, '#match');
+  }
+});
+
+test('Friend challenges with ladder scores remain independent, perfect ties lead to a tiebreaker', async () => {
+  const release = JSON.parse(savedGames[1584]);
+  const duel = async choices => verifyChallenge(await makeChallenge('community-1584', release, choices), release);
+  const friend = await duel([1,2,1,1,2,1]);
+  assert.equal(friend.points, 10);
+  assert.equal(nextCreatorStep(friend, 11).href, '#match');
+  const perfect = await duel(release.game.solution);
+  assert.equal(nextCreatorStep(perfect, 11).href, '#match');
+  assert.deepEqual(nextCreatorStep(perfect, 13), {label:'Play tiebreaker', href:'#tiebreaker'});
+  assert.equal(nextCreatorStep(null, 13).href, '#match');
+});
 
 const required = {
   'default-src': "'none'",

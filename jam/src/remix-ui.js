@@ -58,8 +58,19 @@ export function mountStudio(entry,id,{root}){
   $('rxByline').textContent='Original by Pilot '+entry.proof.uid+' · Contract '+entry.proof.cid
   const title=$('rxTitle'),idea=$('rxIdea')
   const key='psy-arcade:studio:'+id+':'+(entry.proof.binding||entry.proof.codeHash)
-  let last,mode,draft,blob,customName=false,leave
+  let last,mode,draft,blob,customName=false,leave,revision=0
   try{last=JSON.parse(sessionStorage.getItem(key))}catch{}
+  // Keep the design brief in this tab only. The downloadable, playable
+  // package and the launch URL contain the game, never the private brief.
+  function remember(){
+    try{sessionStorage.setItem(key,JSON.stringify({mode,title:customName?title.value:null,idea:idea.value}))}catch{}
+  }
+  function invalidatePrompt(){
+    revision++
+    $('rxPrompt').hidden=true
+    $('rxPrompt').value=''
+    $('rxNote').textContent=''
+  }
   const available=new Map()
   for(const option of remixPresets){
     const button=document.createElement('button')
@@ -77,8 +88,7 @@ export function mountStudio(entry,id,{root}){
   function refresh(){
     if(blob){URL.revokeObjectURL(blob);blob=null}
     $('rxSave').removeAttribute('href')
-    $('rxPrompt').hidden=true
-    $('rxNote').textContent=''
+    invalidatePrompt()
     $('rxError').textContent=''
     draft=null
     try{
@@ -90,7 +100,7 @@ export function mountStudio(entry,id,{root}){
     $('rxSave').textContent=draft?'Download game ↓':'Download original ↓'
     blob=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
     $('rxSave').href=blob
-    try{sessionStorage.setItem(key,JSON.stringify({mode,title:customName?title.value:null}))}catch{}
+    remember()
   }
   function select(value){
     mode=value
@@ -108,20 +118,28 @@ export function mountStudio(entry,id,{root}){
     title.value=last.title
     customName=true
   }
+  if(typeof last?.idea==='string'&&last.idea.length<=idea.maxLength){
+    idea.value=last.idea
+    $('rxCustom').open=!!last.idea
+  }
   select(available.has(last?.mode)?last.mode:available.keys().next().value)
   title.oninput=()=>{customName=true;refresh()}
   idea.oninput=()=>{
-    $('rxPrompt').hidden=true
-    $('rxNote').textContent=''
+    invalidatePrompt()
     const next=recommendPreset(idea.value)
     if(next&&next!==mode&&available.has(next))select(next)
+    else remember()
   }
   $('rxCopy').onclick=async()=>{
+    invalidatePrompt()
+    const current=revision
     const prompt=agentBrief(id,entry,idea.value)
     try{
       await navigator.clipboard.writeText(prompt)
+      if(revision!==current)return
       $('rxNote').textContent='Prompt copied. Attach game.psy.json in your agent chat.'
     }catch{
+      if(revision!==current)return
       $('rxPrompt').hidden=false
       $('rxPrompt').value=prompt
       $('rxPrompt').select()
@@ -142,7 +160,7 @@ export function mountStudio(entry,id,{root}){
     const tools=document.createElement('div')
     tools.className='rxDraft'
     tools.innerHTML=`<div class="rxTools"><a download="game.psy.json">Download game ↓</a><a id="remixPublish">Publish remix ↗</a></div>
-      <p>Private preview · Review on Psy Staging before signing</p>`
+      <p>Private preview · Publishing uses a generated example win. Review its moves before signing.</p>`
     tools.querySelector('[download]').href=blob
     tools.querySelector('#remixPublish').href=href
     root.replaceChildren()

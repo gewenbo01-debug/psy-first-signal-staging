@@ -45,8 +45,8 @@
         <small id="genre">Creator tools</small>
         <h2 id="title">Bring your game</h2>
         <p id="pitch">Open the launcher your agent built or drop game.psy.json here.</p>
-        <div id="summary" hidden><p id="score"></p><p id="attribution" hidden></p><details><summary>Review public data</summary>
-          <p id="moves"></p><span>Release fingerprint</span><code id="binding"></code>
+        <div id="summary" hidden><p id="score"></p><p id="moves"></p><p id="attribution" hidden></p><details><summary>Review public data</summary>
+          <span>Release fingerprint</span><code id="binding"></code>
           <span>Contract code · SHA-256</span><code id="code"></code>
           <a download="game.psy.json" id="source">Download game source ↓</a>
         </details></div>
@@ -55,10 +55,14 @@
       </div>
     </section>
     <section id="workflow" aria-label="Launch steps">
+      <div id="switchNotice" role="status" hidden>
+        <p id="switchMessage"></p>
+        <a id="separate" target="_blank" rel="noopener noreferrer">Open in a new tab ↗</a>
+      </div>
       <ol>
         <li><h3>Connect Psy Wallet</h3><p id="account">Use the Staging browser extension with test PSY.</p></li>
         <li><h3>Deploy the game</h3><p id="contract">Publish your rules, scene and solution with the contract.</p></li>
-        <li><h3>Settle the first win</h3><p id="round">Confirm one winning replay to unlock Community listing.</p></li>
+        <li><h3>Settle the example win</h3><p id="round">Confirm the game's example replay to unlock Community listing.</p></li>
       </ol>
       <div id="finish" hidden>
         <a class="primary" id="play">Play in Community ↗</a>

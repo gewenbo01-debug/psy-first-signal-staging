@@ -2,28 +2,42 @@
 
 Give [BUILD.md](./BUILD.md) and one game idea to a coding agent. Try the result locally, then release it to **Psy Arcade Community** with the Psy Wallet Staging browser extension. The [full source kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) includes Starweave, Duskseed and Tango Tow.
 
-[Challenge and Remix](#challenge-and-remix) · [Build with an agent](#build-with-an-agent) · [Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Run the starter](#run-the-starter) · [Add a built-in game](#add-a-game) · [Moon Mirror settlement](#moon-mirror-on-staging) · [Verify a settled flight](#verify-the-co-signed-flight)
+[Challenge and Remix](#challenge-and-remix) · [Star Circuit and Passport](#star-circuit-and-passport) · [Build with an agent](#build-with-an-agent) · [Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Run the starter](#run-the-starter) · [Add a built-in game](#add-a-game) · [Moon Mirror settlement](#moon-mirror-on-staging) · [Verify a settled flight](#verify-the-co-signed-flight)
 
 [![A Sky Relay ghost race at sunset. The gold ring marks the boost window.](./assets/rush-flight.jpg)](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/)
 
 ## Challenge and Remix
 
-[Can you beat 11 points in Starweave?](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w6.7ffe5a3ab50bfb31580255e3b9ddbe74) You have six turns to gather starlight and weave a constellation. The game goal is 13. You can play, share and experiment without a wallet.
+**Starweave challenge ladder** · [Beat 8](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w5.b08c645183f3e8f4670d8a107a1c6014) → [Beat 10](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1ut.ca793fddfcdaa2e08456eee910ebf92d) → [Beat 11](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#challenge/community-1584/1.1w6.7ffe5a3ab50bfb31580255e3b9ddbe74)
 
-1. **Challenge a friend.** Finish a round in [Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1584) and choose **Challenge a friend**. Send the link to another player.
-2. **Answer the challenge.** Play the link, compare scores and choose **Challenge back**. The rematch carries both rounds. If your friend already reached the highest possible score, try to match it.
-3. **Change the rules.** [Remix Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1584), [Duskseed](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1583) or [Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/tango-tow). Pick a preset and a title. Choose **Play remix** to try the new game.
-4. **Release your version.** Choose **Publish remix** to open the launcher. [Confirm deployment and the first win](#release-in-your-browser) in Psy Wallet on Staging. Once your game appears in Community, play it and send a new challenge.
+Gather starlight and weave a constellation in six turns. Beating the rival and reaching the game goal are separate achievements. For example, a score of 10 beats the first rival. You need 13 to finish the constellation.
+
+1. **Start a challenge.** Choose a score above. Watch your rival's score change as you move. After the last turn, compare your routes.
+2. **Send a rematch.** Choose **Challenge back** to share both rounds. To set a fresh target, play [Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1584) and choose **Challenge a friend**. A perfect score invites a match.
+3. **Make your own version.** [Remix Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1584), [Duskseed](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/community-1583) or [Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#remix/tango-tow). Name your game, choose **Play remix** and try a round. Playing, sharing and previewing need no wallet.
+4. **Release it.** Choose **Publish remix** to open the launcher. [Approve deployment and the example solution](#release-in-your-browser) in Psy Wallet on Staging. Play your Community release to set your own challenge.
 
 | Preset | Try it in Starweave |
 | --- | --- |
-| Sprint | Start with starlight in the spool and finish in four moves. |
+| [Sprint](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1636) | Start with starlight in the spool and finish in four moves. |
 | Precision | Gather carefully over seven moves. A full spool spills if you gather again. |
 | Marathon | Plan ten moves around smaller payouts for a full spool. |
 
-Tango Tow changes the ice and dock layout. Duskseed changes sunlight and starting heat. For a different idea, give the remix package and your own brief to an agent using [BUILD.md](./BUILD.md). Ask for a local preview before publishing.
+Tango Tow changes the ice and dock layout. Duskseed changes sunlight and starting heat. For custom rules, open **Change more with an AI agent**. Use **Download game** and **Copy agent prompt**, then attach `game.psy.json` to the prompt in your agent chat.
 
-**Sharing and credit.** A challenge makes the moves public. Arcade recomputes the scores from the released rules. The link has no authenticated player signature. Settling a score is a separate, optional wallet action. Remix is available for the three examples and games whose authors enable it. Generated versions credit their immediate source. To allow remixing your own game, put `<!--psy-remix:allow-->` alone on the first line of `scene.html`, followed by a newline. Only enable this for work you can authorize others to adapt.
+**Sharing and credit.** Challenge links disclose the moves. Arcade replays them to calculate scores. Anyone can create an unsigned replay. Only authorized games support Remix. Generated versions credit their immediate source. To allow others to adapt your own game, put `<!--psy-remix:allow-->` alone on the first line of `scene.html`, followed by a newline.
+
+## Star Circuit and Passport
+
+- [Play today's Star Circuit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#daily). Everyone gets the same 4 × 4 board each UTC day. The starting tile counts. Move up, down, left or right five times without revisiting a tile. Add the six values to find your score.
+- [Start a best-of-three match](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#match). Play three boards and send the challenge link. Your friend can play later. The player who wins more boards takes the match. If the match ends in a draw, [play one tiebreaker board](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#tiebreaker).
+- [Open your Passport](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#passport) to see XP, badges, streak and creator status. Progress stays in this browser on this device. Clearing site data can erase it. Passport grants no NFT and cannot establish identity.
+
+Finish the daily board to earn 15 XP once per UTC day, even if you miss the target. Three consecutive UTC days earn the **Regular** badge and unlock **Orbit** paint in the [Hangar](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#hangar). Orbit stays available in this browser even if the streak ends.
+
+Your first finish in each game adds 10 XP, a new challenge win adds 20 XP and a verified release adds 50 XP. When Arcade finds a remix of your game by another pilot, you earn 25 XP. Every 100 XP advances your level.
+
+For quick starts, Arcade checks bundled copies of Starweave, Starweave Sprint and Duskseed against their saved digests. Free play can begin before live checks finish. Settlement and new releases use fresh Staging checks.
 
 ## Build with an agent
 
@@ -40,8 +54,8 @@ You need the **Psy Wallet Staging extension** with a registered account funded w
 1. Review your game on the [Arcade launch page](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html). If the agent runs remotely or opens another browser, drop its `game.psy.json` there. The export contains only `{game, html}`. The rules, winning solution and scene will be public.
 2. Authorize the site in the wallet on first use. Check that the account and network are correct. Review the test PSY fees. Each transaction requires its own confirmation.
 3. Choose **Deploy in Psy Wallet**. The browser's JavaScript compiler builds the contract. Review the deployment in the extension and confirm it. Keep the tab open while the page registers the public game with Psy Services and checks the indexed deployment.
-4. After deployment verification, choose **Settle in Psy Wallet**. Review the `settle_game` call on your new contract and confirm the winning solution with the same wallet.
-5. Wait for the page to verify the on-chain score. Download `release.json` and save the link ending in `#community-<cid>`. The agent can discover the release and test desktop and mobile play automatically. Arcade automatically discovers verified releases in **Community**, separate from the curated catalog.
+4. After deployment verification, choose **Settle in Psy Wallet**. The first `settle_game` call records the example solution included in the game package. Review its moves, contract ID and fee, then confirm with the same wallet. Your personal preview score stays separate.
+5. After verification, download `release.json` and save the `#community-<cid>` link. **Copy challenge** shares the example solution as the rival replay. The agent can discover your verified Community release and test desktop and mobile play automatically.
 
 If interrupted, return to the same launch page with the original game, browser profile and wallet. Use the status check and review wallet activity. Never repeat an uncertain transaction. A delayed listing alone is no reason to deploy again.
 
@@ -236,7 +250,17 @@ Keep the player’s first action obvious. Give instant feedback, show why a resu
 
 ### What players keep
 
-[Open Hangar](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#hangar) to equip a paint on the Sky Relay skimmer. **Azure** is the starting paint. Finish the current Daily Rush course on three different UTC dates to earn **Coral**. Missed days keep your progress. Replaying a past date does not add a day. A Bronze Rush earns **Solar**, and Gold earns **Nova**. Finish any three different titles from the filterable library to get **Mint**. A quick route is Pulse Lab, Last Relay and Moonwalk. Repeating one title cannot fill three slots. Sky Relay medals and the separate First Flight mission have their own progress.
+[Open Hangar](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#hangar) to change the paint on the Sky Relay skimmer. **Azure** is the starting paint.
+
+| Paint | How to unlock it |
+| --- | --- |
+| Orbit | Finish [Star Circuit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#daily) three UTC days in a row. |
+| Coral | Finish the current Daily Rush course on three different UTC dates. Missed days keep your progress. Replaying a past date does not add a day. |
+| Solar | Earn Bronze in Rush. |
+| Nova | Earn Gold in Rush. |
+| Mint | Finish three different titles in the library. Try Pulse Lab, Last Relay and Moonwalk. |
+
+Sky Relay medals and the separate First Flight mission have their own progress.
 
 If your device lacks WebGL 2, choose **All games** to open the 2D library. Pulse Lab and the number game generated above work without 3D acceleration.
 

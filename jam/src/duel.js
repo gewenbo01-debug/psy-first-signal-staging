@@ -1,3 +1,5 @@
+import {recordChallenge} from './passport.js'
+
 // Share the decisions that produced a run, never the player's identity or a
 // claimed total. As in Rush, this checksum catches copy errors. Anyone can
 // construct a replay. It provides no proof of human play, timing or eligibility.
@@ -54,9 +56,18 @@ export function readDuel(id, hash, score) {
   return {choices, points: score(choices), previous: parent && score(parent)}
 }
 
+function verdict(points, target) {
+  return points > target ? 'won' : points < target ? 'lost' : 'tied'
+}
+
 export function duelResult(points, target) {
-  const result = points > target ? 'Challenge won' : points < target ? 'Challenge lost' : 'Challenge tied'
-  return result + ' · You ' + points + ' vs friend ' + target
+  return 'Challenge ' + verdict(points, target) + ' · You ' + points + ' vs friend ' + target
+}
+
+export function nextDuel(points, rival, maximum) {
+  return points === maximum && rival === maximum
+    ? {label:'Play tiebreaker', href:'#tiebreaker'}
+    : {label:'Best of three', href:'#match'}
 }
 
 export function mountDuel(slot, {id, hash, max, score, signal}) {
@@ -66,20 +77,28 @@ export function mountDuel(slot, {id, hash, max, score, signal}) {
       #miniGame .duel{display:grid;gap:8px;margin-top:10px;text-align:center;color:#a9fff1}
       #miniGame .duel strong{display:block;border-radius:9px;background:#0a194b8c;padding:9px;
         font:700 clamp(14px,4cqw,17px)/1.35 Space,Arial,sans-serif;text-wrap:balance}
-      #miniGame .duel button{color:#9dfff5;min-height:44px;border:1px solid #77efe8a8;border-radius:12px;
-        font:700 16px/1.2 Space,Arial,sans-serif;padding:8px 12px}
-      #miniGame .duel button:hover{border-color:#9dfff5;background:#87f4eb1c}
+      #miniGame .duelActions{display:flex;gap:8px}
+      #miniGame .duelActions :is(button,a){flex:1;justify-content:center;min-width:0;min-height:44px;
+        color:#9dfff5;border:1px solid #77efe8a8;border-radius:12px;text-wrap:balance;
+        font:700 clamp(14px,4cqw,16px)/1.2 Space,Arial,sans-serif;padding:8px 5px}
+      #miniGame .duelActions :is(button,a):hover{border-color:#9dfff5;background:#87f4eb1c;text-decoration:none}
+      #miniGame .duelActions a[href="#tiebreaker"]{background:#88f3e5;color:#122957}
+      #miniGame .duelActions a[href="#tiebreaker"]:hover{background:#bdfff6}
       #miniGame .duel input{display:block;min-width:0;width:100%;min-height:42px;text-overflow:ellipsis;
         color:white;border:1px solid #ffffff70;border-radius:9px;background:#101445;padding:8px;font:500 13px var(--mono)}
       #miniGame .duel :focus-visible{outline:3px solid white;outline-offset:3px}
       #miniGame .duel span{font:500 14px/1.4 Space,Arial,sans-serif;color:#e2f5ff}
     </style>
     <strong aria-live="polite" hidden></strong>
-    <button type="button" hidden>Challenge a friend</button>
+    <div class="duelActions" hidden>
+      <a data-duel-next></a>
+      <button type="button">Challenge a friend</button>
+    </div>
     <input aria-label="Challenge link" readonly hidden>
     <span role="status" hidden></span>`
   const summary = slot.querySelector('strong'), button = slot.querySelector('button')
   const url = slot.querySelector('input'), note = slot.querySelector('span')
+  const actions = slot.querySelector('.duelActions'), next = slot.querySelector('[data-duel-next]')
   let friend = null
   if (hash) {
     try {
@@ -90,7 +109,7 @@ export function mountDuel(slot, {id, hash, max, score, signal}) {
     }
   }
   function reset() {
-    button.hidden = note.hidden = url.hidden = true
+    actions.hidden = note.hidden = url.hidden = true
     url.value = ''
     slot.hidden = summary.hidden = !hash
     if (friend) {
@@ -101,10 +120,18 @@ export function mountDuel(slot, {id, hash, max, score, signal}) {
     }
   }
   function finish(choices) {
+    if (signal.aborted || url.value) return
     const link = makeDuel(id, choices, friend?.choices)
     url.value = location.origin + location.pathname + link
-    slot.hidden = button.hidden = false
-    if (friend) summary.textContent = duelResult(score(choices), friend.points)
+    const points = score(choices)
+    const step = nextDuel(points, friend?.points, max)
+    next.href = step.href
+    next.textContent = step.label
+    slot.hidden = actions.hidden = false
+    if (!friend) return
+    summary.textContent = duelResult(points, friend.points)
+    recordChallenge({gameId:id, hash, points, rival:friend.points})
+    return verdict(points, friend.points)
   }
   reset()
   url.addEventListener('click', () => url.select(), {signal})
@@ -125,5 +152,5 @@ export function mountDuel(slot, {id, hash, max, score, signal}) {
     note.hidden = false
     note.scrollIntoView({block:'nearest'})
   }, {signal})
-  return {reset,finish}
+  return {reset,finish,hasRival:!!friend}
 }

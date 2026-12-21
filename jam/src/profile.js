@@ -6,13 +6,19 @@ export const colors = [
   {id:'solar', name:'Solar', color:'#ff9045', requirement:'Earn bronze in Rush.'},
   {id:'mint', name:'Mint', color:'#57f4cc', requirement:'Finish 3 different games in the library.'},
   {id:'nova', name:'Nova', color:'#b090ff', requirement:'Earn gold in Rush.'},
-  {id:'coral', name:'Coral', color:'#ff688c', requirement:'Finish Daily Rush on 3 different UTC days.'}
+  {id:'coral', name:'Coral', color:'#ff688c', requirement:'Finish Daily Rush on 3 different UTC days.'},
+  {id:'orbit', name:'Orbit', color:'#ffcf47', requirement:'Finish the daily Star Circuit 3 UTC days in a row.'}
 ]
 const base = 'psy-arcade:'
 const clearedKey = id => base+'cleared:v1:'+id
 const bestKey = id => base+'best:v1:'+id
 const daysKey = base+'rush-days:v1'
+const circuitKey = base+'circuit-day:v1:'
 const dayGoal = 3
+// Hangar, Passport and the game host share progress even when the browser
+// blocks storage. A separate Storage instance still gets a separate profile.
+const sessions = new WeakMap()
+const unavailable = {}
 
 function validDay(day) {
   if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
@@ -21,20 +27,42 @@ function validDay(day) {
 }
 
 export function createProfile(storage) {
-  const memory = new Map()
+  try { storage ??= globalThis.localStorage } catch {}
+  storage ??= unavailable
+  if (!sessions.has(storage)) sessions.set(storage,{memory:new Map(),known:new Set()})
+  const {memory,known} = sessions.get(storage)
   function read(key) {
     if (memory.has(key)) return memory.get(key)
-    try { return (storage ?? globalThis.localStorage).getItem(key) } catch { return null }
+    try { return storage.getItem(key) } catch { return null }
   }
   function write(key, value) {
+    known.add(key)
     try {
-      (storage ?? globalThis.localStorage).setItem(key, String(value))
+      storage.setItem(key, String(value))
       memory.delete(key)
       return true
     } catch {
       memory.set(key,String(value))
       return false
     }
+  }
+  function persisted() {
+    try { return memory.size === 0 && typeof storage.setItem === 'function' }
+    catch { return false }
+  }
+  // Enumerate only Arcade records. The original standalone games write
+  // completion flags directly, independently of the current catalog page.
+  function keys(prefix) {
+    const found = new Set()
+    for (const key of known) if (key.startsWith(prefix)) found.add(key)
+    try {
+      const length = storage.length
+      for (let i = 0; i < length; i++) {
+        const key = storage.key(i)
+        if (key?.startsWith(prefix)) found.add(key)
+      }
+    } catch {}
+    return [...found]
   }
   function best(game) {
     const value = Number(read(bestKey(game.id)))
@@ -49,7 +77,15 @@ export function createProfile(storage) {
     return {best:score,record:points > prior,saved}
   }
   const cleared = id => read(clearedKey(id)) === '1'
-  const count = entries => entries.filter(g => cleared(g.id)).length
+  function completedIds(entries = []) {
+    const prefix = clearedKey('')
+    const ids = new Set(entries.map(g => g.id))
+    for (const key of keys(prefix)) ids.add(key.slice(prefix.length))
+    return [...ids].filter(id => typeof id === 'string' && /^[a-z][a-z0-9-]{0,30}$/.test(id) &&
+      (!/^community-\d+$/.test(id) || /^community-[1-9]\d{0,9}$/.test(id) && Number(id.slice(10)) <= 0xffffffff) &&
+      cleared(id))
+  }
+  const count = entries => completedIds(entries).length
   function award(medal) {
     if (!medal) return true
     const rank = ['Bronze','Silver','Gold'].indexOf(medal)+1
@@ -89,10 +125,50 @@ export function createProfile(storage) {
     saved = write(daysKey,JSON.stringify(days))
     return {days:days.length, today:true, unlocked, saved}
   }
+  // Star Circuit has its own consecutive-day streak. Store the best result
+  // per UTC day so replaying a puzzle never advances the streak twice.
+  function validCircuit(result) {
+    return Number.isSafeInteger(result?.points) && result.points >= 0 &&
+      result.points <= 162 && typeof result.won === 'boolean'
+  }
+  function resultOn(day) {
+    const raw = read(circuitKey+day)
+    if (!raw || raw.length > 80) return null
+    try {
+      const result = JSON.parse(raw)
+      if (validCircuit(result)) return result
+    } catch {}
+    return null
+  }
+  function recordDaily(result, now = Date.now()) {
+    if (!validCircuit(result) || result.day !== dayKey(now)) return false
+    const prior = resultOn(result.day)
+    return write(circuitKey+result.day,JSON.stringify({
+      points:Math.max(prior?.points ?? 0,result.points),
+      won:result.won || !!prior?.won
+    }))
+  }
+  function circuitProgress(now = Date.now()) {
+    const today = dayKey(now)
+    let streak = 0, bestStreak = 0, dailyDays = 0, previous
+    for (const key of keys(circuitKey).sort()) {
+      const day = key.slice(circuitKey.length)
+      if (!validDay(day) || day > today || !resultOn(day)) continue
+      const ms = Date.parse(day)
+      streak = ms - previous === 86400000 ? streak + 1 : 1
+      previous = ms
+      bestStreak = Math.max(bestStreak,streak)
+      dailyDays++
+    }
+    if (Date.parse(today) - previous > 86400000) streak = 0
+    const result = resultOn(today)
+    return {streak,bestStreak,dailyDays,today:!!result,todayBest:result?.points ?? 0,todayWon:!!result?.won}
+  }
   function available(id,entries) {
     return id === 'azure' || (id === 'solar' && medalRank() >= 1) ||
       (id === 'nova' && medalRank() === 3) || (id === 'mint' && count(entries) >= 3) ||
-      (id === 'coral' && dailyProgress().days === dayGoal)
+      (id === 'coral' && dailyProgress().days === dayGoal) ||
+      (id === 'orbit' && circuitProgress().bestStreak >= dayGoal)
   }
   function current(entries) {
     const chosen = read(base+'paint:v1')
@@ -102,5 +178,6 @@ export function createProfile(storage) {
     if (!available(id,entries)) throw Error('This paint is locked.')
     return write(base+'paint:v1',id)
   }
-  return {read,write,finish,best,cleared,count,award,available,current,equip,dailyProgress,completeDay}
+  return {read,write,keys,persisted,finish,best,cleared,count,completedIds,award,available,current,equip,
+    dailyProgress,completeDay,recordDaily,circuitProgress}
 }

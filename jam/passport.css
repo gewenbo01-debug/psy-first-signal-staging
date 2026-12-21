@@ -1,0 +1,116 @@
+/* Psy Passport shares the library's full-height, scrollable stage. */
+body[data-view=passportPanel]{grid-template-rows:76px minmax(0,1fr)}
+body[data-view=passportPanel] footer{display:none}
+body[data-view=passportPanel] #sea{visibility:hidden}
+#passportPanel{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;background:#f0f6ff;color:var(--navy);outline:0}
+.ppPage{max-width:1240px;margin:auto;padding:clamp(24px,3vw,38px) var(--pad) 44px}
+.ppPage :is(h3,p,dl,dd){margin:0}
+.ppPage h3{font:900 italic clamp(28px,2.65vw,38px)/1.1 Archivo,sans-serif;letter-spacing:-.045em}
+.ppHeading,.ppBadgeTitle,.ppBottom{display:flex;align-items:center;gap:16px}
+#passportTitle{font-size:clamp(40px,4.6vw,65px);margin:0}
+.ppHeading{justify-content:space-between;margin-bottom:24px}
+.ppHeading a,.ppBottom,#ppReleases a{color:#164eaf;font-size:15px}
+.ppHeading a{min-height:44px;white-space:nowrap}
+.ppHeading svg{width:18px}
+.ppTicket{position:relative;display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);overflow:hidden;border-radius:20px;box-shadow:0 6px 26px #163d8020}
+.ppFlight,.ppStub{padding:clamp(24px,2.6vw,35px)}
+.ppFlight{position:relative;background:radial-gradient(ellipse at 87% 33%,#4058cf 0,transparent 48%),linear-gradient(125deg,#0a1c51,#133a93 64%,#152264);color:white}
+.ppSky{position:absolute;right:3%;top:1%;width:50%;height:66%;pointer-events:none}
+.ppLevel{position:relative;max-width:49%}
+.ppLevel small{color:#91fff3}
+#ppLevel{display:block;font:900 italic clamp(40px,4.4vw,60px)/1.1 Archivo,sans-serif;letter-spacing:-.045em;margin-top:5px}
+#ppProgress{display:block;width:100%;height:8px;appearance:none;border:none;background:#ffffff35;border-radius:8px;overflow:hidden;margin:14px 0 8px}
+#ppProgress::-webkit-progress-bar{background:none}
+#ppProgress::-webkit-progress-value{background:#89f5e9;border-radius:8px}
+#ppProgress::-moz-progress-bar{background:#89f5e9;border-radius:8px}
+.ppFlight :is(p,dt){font:500 14px/1.3 Space,Arial,sans-serif;color:#d3e5ff}
+.ppFlight dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid #9ec3ff59;margin-top:22px;padding-top:17px}
+.ppFlight dd{font:900 italic 30px/1.2 Archivo,Arial,sans-serif;margin-top:2px;overflow-wrap:anywhere}
+.ppStub{position:relative;background:linear-gradient(115deg,#b0f9e6,#c7f6ff);display:flex;flex-direction:column;justify-content:center;gap:12px}
+.ppStub:before,.ppStub:after{content:"";position:absolute;width:26px;height:26px;background:#f0f6ff;left:-13px;top:-13px;border-radius:50%}
+.ppStub:after{top:auto;bottom:-13px}
+.ppStub small{color:#075c5b}
+.ppStub p{font-size:16px;line-height:1.4;font-weight:500;max-width:32ch}
+#ppDaily{min-height:50px;border-radius:12px;background:#09275f;color:white;gap:14px;align-self:flex-start;justify-content:space-between;padding:0 18px;font-weight:700;margin-top:7px}
+#ppDaily:hover{background:#174bae;text-decoration:none}
+.ppBadgeTitle{margin:30px 0 14px}
+.ppBadgeTitle small{color:#355286;letter-spacing:.04em}
+#ppBadges{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border:1px solid #cfdef5;border-radius:16px;padding:18px 4px}
+.ppStamp{display:flex;flex-direction:column;gap:13px;text-align:center;padding:5px 14px;min-width:0}
+.ppStamp+.ppStamp{border-left:1px solid #dce7f7}
+.ppStamp:hover{text-decoration:none}
+.ppStamp:hover strong{color:#155bd6;text-decoration:underline;text-underline-offset:3px}
+.ppStamp strong{display:block;font-size:18px;letter-spacing:-.03em;margin-bottom:4px}
+.ppStamp span span{display:block;color:#3e5b82;font-size:14px;line-height:1.35;font-weight:500;text-wrap:balance}
+.ppMark{position:relative;display:grid;place-items:center;border-radius:50%;width:60px;height:60px;flex:none;background:#f2f6ff;border:1px dashed #95b2db;color:#5373a7}
+.ppMark svg{width:60%;height:60%;stroke-width:2.3}
+.ppMark .ppSeal{position:absolute;bottom:-3px;right:-3px;width:23px;height:23px;border:2px solid white;border-radius:50%;color:white;background:#5a77a4;stroke-width:1.7}
+.ppStamp.earned .ppMark{color:#fff9be;background:linear-gradient(140deg,#337fff,#173ab0);border:2px solid #f9faff;outline:2px solid #6098ff}
+.ppStamp.earned .ppSeal{background:#087568;stroke-width:2.4}
+#ppReleases{margin-top:24px}
+#ppReleases a{margin:5px 20px 0 0;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.ppBottom{justify-content:space-between;align-items:baseline;margin-top:16px;flex-wrap:wrap;gap:4px 20px}
+.ppBottom details{max-width:min(100%,415px)}
+.ppBottom summary,.ppBottom a{cursor:pointer;line-height:1.4;font-weight:650;padding:11px 0}
+.ppBottom summary{text-align:right}
+.ppBottom p{color:#395789;line-height:1.4;margin-bottom:8px}
+#ppStorage{color:#50678f;font-size:14px}
+@media (max-width:930px){
+ .ppStamp{padding-inline:8px}
+ .ppStamp strong{font-size:16px}
+ .ppFlight :is(p,dt){font-size:13px}
+ .ppSky{right:2%}
+ .ppBottom summary{text-align:left}
+}
+@media(max-width:740px),(max-aspect-ratio:1/1){
+ body[data-view=passportPanel]{grid-template-rows:62px minmax(0,1fr)}
+}
+@media(max-width:740px){
+ .ppPage{padding:21px 16px 36px}
+ #passportTitle{font-size:clamp(31px,8.6vw,40px)}
+ .ppHeading{margin-bottom:15px;gap:4px}
+ .ppHeading a{font-size:14px;gap:5px}
+ .ppTicket{grid-template-columns:minmax(0,1fr);border-radius:16px}
+ .ppFlight,.ppStub{padding:20px}
+ #ppLevel{font-size:clamp(30px,9.4vw,40px)}
+ #ppProgress{margin:11px 0 7px}
+ .ppSky{right:1%;top:2%;width:49%;height:58%}
+ .ppFlight dl{margin-top:15px;padding-top:13px}
+ .ppFlight dl div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+ .ppFlight dt{font-size:clamp(11px,3vw,14px)}
+ .ppFlight dd{font-size:25px;margin:0}
+ .ppStub{display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-items:center}
+ .ppStub:before,.ppStub:after{height:20px;width:20px;top:-10px;left:-10px}
+ .ppStub:after{left:auto;right:-10px}
+ .ppStub :is(h3,small){grid-column:1}
+ .ppStub small{font-size:11px}
+ .ppStub h3{font-size:clamp(21px,5.5vw,25px)}
+ .ppStub p{grid-column:1/-1;max-width:none;font-size:14px;margin-top:4px}
+ #ppDaily{grid-row:1/3;grid-column:2;padding:0 13px;min-height:46px;margin:0;font-size:14px}
+ #ppDaily svg{display:none}
+ .ppBadgeTitle{margin:21px 0 12px;justify-content:space-between}
+ .ppBadgeTitle small{font-size:12px}
+ #ppBadges{grid-template-columns:1fr;padding:0 16px}
+ .ppStamp{flex-direction:row;text-align:left;padding:14px 1px;gap:18px}
+ .ppStamp+.ppStamp{border-left:none;border-top:1px solid #dce7f7}
+ .ppStamp strong{margin-bottom:2px}
+ .ppMark{width:45px;height:45px}
+ .ppMark .ppSeal{width:20px;height:20px}
+ .ppBottom{display:block;margin-top:10px}
+ .ppBottom summary,.ppBottom a{padding:12px 0}
+}
+@media(max-width:380px){
+ .ppPage{padding-inline:12px}
+ .ppFlight,.ppStub{padding:17px 14px}
+ .ppStub{display:flex;align-items:stretch;gap:5px}
+ #ppDaily{align-self:stretch;justify-content:center;margin-top:7px}
+ #ppDaily svg{display:block}
+ .ppFlight dl{grid-template-columns:1fr 1fr .75fr}
+}
+@media(max-height:600px) and (min-aspect-ratio:3/2){
+ body[data-view=passportPanel]{grid-template-rows:46px minmax(0,1fr)}
+}
+#ppMatches{margin-top:27px}
+#ppMatches p{color:#315282;margin:8px 0;font-size:15px}
+#ppMatches div{display:flex;gap:8px;flex-wrap:wrap}
+#ppMatches a{padding:11px 13px;background:#fff;color:#194db7;border:1px solid #bed6ff;border-radius:10px;font-size:15px}

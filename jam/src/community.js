@@ -7,11 +7,18 @@ import {evaluate,validateGame,validateEntry} from './creator-rules.js'
 import {releaseCode} from './arcade-circuit.js'
 import {remixParent,canRemix} from './remix.js'
 import {mountRelease} from './social.js'
+import {savedIds,readSnapshot,checkpointHint,rememberCheckpoint,releaseKey} from './fast-releases.js'
 
 const services='https://services-stg.psy-protocol.xyz/api/v1/'
 const size=12
 const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=0xffffffff
-const cache=new Map()
+// Saved releases and live verifications deliberately never share a cache.
+const snapshots=new Map(), cache=new Map()
+const verifying=new Map(), loading=new Map()
+function share(tasks,key,load){
+  if(!tasks.has(key))tasks.set(key,load().finally(()=>tasks.delete(key)))
+  return tasks.get(key)
+}
 function require(ok){if(!ok)throw Error('Unverified Psy Arcade release.')}
 export {bindingHash}
 async function query(path,limit){
@@ -47,39 +54,84 @@ export async function candidate(row){
 export async function firstRound(entry,history,verifyCode=codeAt){
   const {proof:p}=entry,{head,leaf}=history
   require(head>p.deployCp)
-  const [latest,tail]=await Promise.all([leaf(head,0),leaf(head,1),verifyCode(entry,p.deployCp),verifyCode(entry,head)])
+  const hint=checkpointHint(p)
+  const boundary=cp=>Promise.all([leaf(cp-1,0),leaf(cp-1,1),leaf(cp,0),leaf(cp,1)])
+  const plausible=positive(hint)&&hint>p.deployCp&&hint<=head
+  const [latest,tail,atHint]=await Promise.all([
+    leaf(head,0),leaf(head,1),plausible?boundary(hint).catch(()=>null):null,
+    verifyCode(entry,p.deployCp),verifyCode(entry,head)
+  ])
   require(latest[0]>=1)
-  // Execution precedes inclusion. Never infer inclusion from a timestamp.
-  let lo=p.deployCp,hi=head
+  // Execution precedes inclusion. A hint only replaces the search when its
+  // two freshly read leaves actually straddle the first state transition.
+  let lo=p.deployCp,hi=head,pair
   if(latest[0]===1&&tail[2]>lo&&tail[2]<=head)lo=tail[2]-1
-  while(hi-lo>1){
-    const mid=Math.floor((lo+hi)/2)
-    if((await leaf(mid,0))[0]>0)hi=mid
-    else lo=mid
+  if(atHint&&hint>lo&&atHint[0][0]===0&&atHint[2][0]===1){
+    hi=hint
+    pair=atHint
+  }else{
+    // For old releases with a single round, bracket inclusion close to the
+    // execution checkpoint first. A late inclusion falls back to full search.
+    if(latest[0]===1&&hi-lo>64){
+      const near=lo+32
+      if((await leaf(near,0))[0]>0)hi=near
+      else lo=near
+    }
+    while(hi-lo>1){
+      const mid=Math.floor((lo+hi)/2)
+      if((await leaf(mid,0))[0]>0)hi=mid
+      else lo=mid
+    }
+    pair=await boundary(hi)
   }
-  const [priorA,priorB,a,b]=await Promise.all([leaf(lo,0),leaf(lo,1),leaf(hi,0),leaf(hi,1)])
-  require([...priorA,...priorB].every(v=>v===0))
+  const [priorA,priorB,a,b]=pair
+  require(priorA.length===4&&priorB.length===4&&[...priorA,...priorB].every(v=>v===0))
   const expected=[1,p.moves,p.state,p.points,p.points,1,b[2],1]
   require(a.length===4&&b.length===4&&[...a,...b].every((v,i)=>v===expected[i]))
   const ready=validateEntry({...entry,proof:{...p,cp:hi,execution:b[2]}})
   await Promise.all([...new Set([hi,b[2]])].filter(cp=>cp!==head&&cp!==p.deployCp).map(cp=>verifyCode(entry,cp)))
+  rememberCheckpoint(ready.proof)
   return ready
 }
 
-async function accept(row){
+function playable(release,snapshot){
+  const {proof:{cid,uid,binding},game:{title,genre,crew,pitch,rules}}=release
+  return Object.freeze({id:'community-'+cid,title,genre,crew,pitch,author:uid,cid,max:rules.turns*999,
+    binding,parent:remixParent(release.html),remixable:canRemix(release),snapshot,
+    mount:opts=>mountRelease(release,{...opts,snapshot})})
+}
+
+async function savedGame(cid){
+  if(!snapshots.has(cid))snapshots.set(cid,readSnapshot(cid).then(release=>playable(release,true))
+    .catch(()=>{snapshots.delete(cid);return null}))
+  return snapshots.get(cid)
+}
+
+export async function communitySnapshots(){
+  return (await Promise.all(savedIds.map(savedGame))).filter(Boolean)
+}
+
+function current(cid){
+  const item=cache.get(cid)
+  if(item?.expires>Date.now())return item
+  cache.delete(cid)
+}
+
+async function accept(row,headers,force=false){
+  // Validate the exact incoming metadata before matching it to a verified or
+  // in-flight proof. Never let a self-reported digest bypass this step.
   const entry=await candidate(row)
   const {cid,uid}=entry.proof
-  const key=cid+'-'+entry.proof.binding
-  const previous=cache.get(key)
-  if(previous&&previous.expires>Date.now()&&previous.game.author===uid)return previous.game
-  const release=await firstRound(entry,await authorHistory(cid,uid))
-  const {title,genre,crew,pitch,rules}=entry.game
-  const game={id:'community-'+cid,title,genre,crew,pitch,author:uid,cid,max:rules.turns*999,
-    binding:entry.proof.binding,parent:remixParent(release.html),remixable:canRemix(release),
-    mount:opts=>mountRelease(release,opts)}
-  if(cache.size>=60)cache.delete(cache.keys().next().value)
-  cache.set(key,{game,expires:Date.now()+120000})
-  return game
+  const key=releaseKey(entry.proof)
+  const previous=current(cid)
+  if(!force&&previous?.key===key)return previous.game
+  return share(verifying,key,async()=>{
+    const release=await firstRound(entry,await authorHistory(cid,uid,headers))
+    const game=playable(release,false)
+    if(cache.size>=60)cache.delete(cache.keys().next().value)
+    cache.set(cid,{key,game,expires:Date.now()+60000})
+    return game
+  })
 }
 
 export async function deploymentByHash(hash){
@@ -92,20 +144,32 @@ export async function indexedContract(cid){
   require(row?.contract_id===cid)
   return row
 }
-export async function communityGame(cid){
-  return accept(await indexedContract(cid))
+// Fast path is for play only. The publisher and watcher use indexedContract,
+// candidate and firstRound directly, and never fall back to saved data.
+export async function communityGame(cid,{live=false}={}){
+  require(positive(cid))
+  if(!live){
+    const hit=current(cid)
+    if(hit)return hit.game
+    if(savedIds.includes(cid)){
+      const game=await savedGame(cid)
+      if(game)return game
+    }
+  }
+  return share(loading,cid,async()=>accept(await indexedContract(cid),undefined,live))
 }
 export async function communityPage(page,onGame){
   require(Number.isSafeInteger(page)&&page>=0&&page<10000)
   const rows=await query('get/search/contracts?function_name=settle_game&limit='+size+'&offset='+page*size,3145728)
   require(Array.isArray(rows)&&rows.length<=size)
   const pending=rows.filter(row=>row?.metadata?.psy_arcade_v2)
+  const headers=new Map()
   let rejected=0
   const run=async()=>{
     while(pending.length){
       const row=pending.shift()
       let game
-      try{game=await accept(row)}catch{rejected++;continue}
+      try{game=await accept(row,headers)}catch{rejected++;continue}
       onGame(game)
     }
   }

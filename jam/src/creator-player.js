@@ -1,4 +1,6 @@
-import {makeChallenge, compareScore} from './challenge.js'
+import {makeChallenge, compareScore, tierLinks} from './challenge.js'
+import {nextDuel} from './duel.js'
+import {recordChallenge} from './passport.js'
 import { evaluate } from './creator-rules.js'
 import { verifyGame, checkGame, hasPendingGame, settleGame } from './creator-chain.js'
 
@@ -13,6 +15,16 @@ export function sceneDocument(html) {
 ` + html
 }
 
+// Only canonical ladder links progress to another tier. A friend replay
+// can have the same score and should keep the normal rematch flow.
+export function nextCreatorStep(invite, points) {
+  if (invite && invite.hash === tierLinks[invite.points] && points > invite.points) {
+    const next = {8:10, 10:11}[invite.points]
+    if (next) return {label:'Beat ' + next + ' points', href:tierLinks[next]}
+  }
+  return nextDuel(points, invite?.points, invite?.maximum)
+}
+
 const styles = `
   #creatorPlayer {--aqua:#87f4eb; --sun:#ffda83; --quiet:#c5d8ff; --night:#101848;
     container-type:inline-size; text-align:left; color:white; font:500 16px/1.35 Space,Arial,sans-serif}
@@ -20,7 +32,8 @@ const styles = `
     -webkit-tap-highlight-color:transparent}
   #creatorPlayer :is(button,a):focus-visible {outline:3px solid white; outline-offset:3px}
   #creatorPlayer .cpHeader {display:flex; align-items:center; gap:10px; justify-content:space-between}
-  #creatorOrigin {display:block; font:500 12px/1.25 var(--mono); color:var(--aqua); margin:0 0 7px}
+  #creatorOrigin {display:block; font:500 12px/1.25 var(--mono); color:var(--aqua); margin:0 0 7px;
+    letter-spacing:0; text-transform:none; text-wrap:balance}
   #creatorTitle {margin:0; font:italic 900 clamp(25px,8.7cqw,41px)/1.04 Archivo,Arial,sans-serif;
     letter-spacing:-.04em; word-spacing:0; text-wrap:balance; overflow-wrap:anywhere}
   #creatorBack {flex:none; color:var(--quiet); font-size:14px; gap:4px}
@@ -49,6 +62,19 @@ const styles = `
   #creatorPlayer #creatorStart {background:var(--sun); color:var(--night); width:100%; min-height:52px;
     font-size:18px; font-weight:700}
   #creatorPlayer #creatorStart:hover {background:#fff2cb}
+  #creatorPlayer .cpNext:has(#creatorNext:not([hidden])) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #creatorPlayer #creatorNext, #creatorPlayer #creatorNext:not([hidden]) ~ #creatorChallenge {
+    grid-row:1; grid-column:1; justify-content:center; min-height:46px; padding:7px 5px; text-align:center;
+    text-wrap:balance; border-radius:12px; font:700 clamp(14px,4.3cqw,16px)/1.2 Space,Arial,sans-serif}
+  #creatorPlayer #creatorNext:not([hidden]) ~ #creatorChallenge {grid-column:2}
+  #creatorPlayer #creatorNext {color:#122957; background:var(--aqua)}
+  #creatorPlayer #creatorNext:hover {background:#bdfff6; text-decoration:none}
+  #creatorPlayer #creatorNext[data-secondary], #creatorPlayer #creatorNext:not([hidden],[data-secondary]) ~ #creatorChallenge {
+    background:transparent; color:var(--aqua); border:1px solid #9ee4fd80}
+  #creatorPlayer #creatorNext[data-secondary]:hover,
+  #creatorPlayer #creatorNext:not([hidden],[data-secondary]) ~ #creatorChallenge:hover {background:#87f4eb20}
+  #creatorPlayer[data-phase=done] #rivalLabel {font:700 17px/1.3 Space,Arial,sans-serif}
+  #creatorPlayer[data-phase=done] #rivalStatus {font-size:15px}
   #creatorPlayer #creatorFeedback {margin:0 0 10px; text-align:center; text-wrap:balance; overflow-wrap:anywhere;
     font:600 15px/1.35 Space,Arial,sans-serif; color:var(--aqua)}
   #creatorPlayer #creatorResult {margin:0 0 14px; text-align:center; text-wrap:balance;
@@ -79,8 +105,7 @@ const styles = `
     #creatorPlayer .cpStaging {font-size:13px}
   }
   @container (max-width:310px) {
-    #creatorOrigin {display:block; font:500 12px/1.25 var(--mono); color:var(--aqua); margin:0 0 7px}
-  #creatorTitle {font-size:21px}
+    #creatorTitle {font-size:21px}
     #creatorBack svg {display:none}
     #creatorControls {gap:5px}
     #creatorPlayer .cpActions {gap:8px}
@@ -100,7 +125,7 @@ const styles = `
 `
 
 export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games',
-  invite,sourceId,remix,parent,resolveParent }) {
+  invite,sourceId,remix,parent,resolveParent,snapshot }) {
   const {game, proof} = entry
   const {buttons, rules} = game
   const {turns, target} = rules
@@ -137,6 +162,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
     </div>
     <div class="cpNext">
       <button id="creatorStart" type="button">Start</button>
+      <a id="creatorNext" hidden></a>
       <button id="creatorChallenge" type="button" hidden>Challenge a friend</button>
       <a id="creatorRemix" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-1 4-3m4-6c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg>Remix</a>
     </div>
@@ -170,10 +196,11 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
   get('#creatorTurns').textContent = turns
   get('#creatorGoal').textContent = target
   if (proof) panel.dataset.cid = String(proof.cid)
+  const credit = proof?.binding ? 'Pilot ' + proof.uid + ' · #' + proof.cid : ''
   if (proof?.binding) {
     const origin = get('#creatorOrigin')
     origin.hidden = false
-    origin.textContent = 'Community · Pilot '+proof.uid+' · #'+proof.cid
+    origin.textContent = (snapshot ? 'Saved release · ' : 'Community · ') + credit
     const link = get('#creatorProof')
     link.href = 'https://services-stg.psy-protocol.xyz/api/v1/get/contract/info?contract_id='+proof.cid
     link.textContent = 'Contract record ↗'
@@ -182,6 +209,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
   } else if (proof) get('#creatorProof').href = './games/' + encodeURIComponent(game.id) + '.json'
 
   const challenge=get('#creatorChallenge'),share=get('#cpShare'),url=get('#creatorChallengeLink')
+  const next = get('#creatorNext')
   const note=get('#shareNote'),compare=get('#cpReplay')
   const source=get('#creatorSource')
   if(remix){
@@ -339,6 +367,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
     rival()
     compare.hidden=!invite||phase!=='done'
     challenge.hidden=!proof||!sourceId||phase!=='done'
+    next.hidden = challenge.hidden
     get('#creatorRemix').hidden=!remix||phase==='playing'
     start.hidden = phase === 'playing'
     controls.hidden = feedback.hidden = phase !== 'playing'
@@ -384,11 +413,24 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
       Object.assign(result.dataset, {
         moves:String(score.moves), points:String(score.points), state:String(score.state), win:String(!!score.win),
       })
-      get('#creatorResult strong').textContent = (score.win ? 'You won!' : 'You lost') + ' · ' + score.points + ' points'
+      const summary = get('#creatorResult strong')
+      if (invite) {
+        // The replay score decides the challenge. The game goal is separate.
+        summary.textContent = score.win ? 'Game goal reached' :
+          'Game goal · ' + score.points + ' of ' + target + ' points'
+      } else {
+        summary.textContent = (score.win ? 'You won!' : 'You lost') + ' · ' + score.points + ' points'
+      }
       get('#creatorRecord').textContent = record?.record ? 'New personal best' : 'Personal best'
       get('#creatorBest').textContent = best
       get('#creatorStorage').textContent = record?.saved ? '' : ' · This tab only'
-      if(invite)get('#creatorResult strong').textContent=(score.win?'Goal reached':'Goal missed')+' · '+score.points+' points'
+      if (proof && sourceId) {
+        const step = nextCreatorStep(invite, score.points)
+        next.textContent = step.label
+        next.href = step.href
+        next.toggleAttribute('data-secondary', step.href === '#match' && (!invite || score.points <= invite.points))
+        if (invite) recordChallenge({gameId:sourceId, hash:invite.hash, points:score.points, rival:invite.points})
+      }
       start.textContent = 'Play again'
       prepareLink()
       if (proof) guardTap()
@@ -443,6 +485,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
     verified.textContent='Reading the deployed code and both checkpoints…'
     try {
       const first=await verifyGame(entry)
+      if (snapshot && proof.binding) get('#creatorOrigin').textContent = 'Community · ' + credit
       verified.textContent='Contract '+proof.cid+' verified · First round '+first.points+' pts · Checkpoint '+first.cp
     } catch {
       verified.textContent='Unable to verify the first round. Try again.'

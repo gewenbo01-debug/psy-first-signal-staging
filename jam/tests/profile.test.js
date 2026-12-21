@@ -30,6 +30,43 @@ test('paint unlocks persist in memory if storage is unavailable',()=>{
   assert.equal(p.best(games[0]),154)
 })
 
+test('previous Community completions and Mint survive a cold start before discovery',()=>{
+  // Old versions only saved these standalone flags. No catalog or new index.
+  const raw = new Map([['psy-arcade:paint:v1','mint']])
+  for (const cid of [1584,1583,1636]) raw.set('psy-arcade:cleared:v1:community-'+cid,'1')
+  const storage = () => ({
+    get length(){return raw.size},
+    key:i=>[...raw.keys()][i],
+    getItem:key=>raw.get(key),
+    setItem:(key,value)=>raw.set(key,value)
+  })
+  const p = createProfile(storage())
+  assert.equal(p.current([]),'mint')
+  assert.deepEqual(p.completedIds().sort(),['community-1583','community-1584','community-1636'])
+  assert.equal(p.count([{id:'community-1636'},{id:'community-1636'}]),3)
+  p.finish({id:'star-circuit',max:162},113)
+  p.finish({id:'star-circuit',max:162},71)
+  const reloaded = createProfile(storage())
+  assert.equal(reloaded.count([]),4)
+  assert.equal(reloaded.best({id:'star-circuit',max:162}),113)
+  assert.equal(reloaded.current([]),'mint')
+})
+
+test('a saved flag is checked before counting and malformed contract IDs are ignored',()=>{
+  const p = createProfile(make())
+  for (const id of ['community-0','community-01','community-4294967296','bad/link','<img>',''])
+    p.write('psy-arcade:cleared:v1:'+id,'1')
+  p.write('psy-arcade:cleared:v1:pulse','0')
+  assert.deepEqual(p.completedIds(),[])
+  p.finish(games[0],0)
+  assert.deepEqual(p.completedIds(),['pulse'])
+  p.write('psy-arcade:cleared:v1:pulse','')
+  assert.deepEqual(p.completedIds(),[])
+  // Only the numeric suffix is reserved for Community contract releases.
+  p.finish({id:'community-garden',max:10},6)
+  assert.deepEqual(p.completedIds(),['community-garden'])
+})
+
 test('Daily Rush counts the current UTC day once across reloads and tabs', () => {
   const storage = make()
   const first = createProfile(storage), other = createProfile(storage)

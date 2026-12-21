@@ -32,6 +32,7 @@ small,#package a,#package summary{color:#9ceaff}
 h2{font-size:clamp(32px,4vw,48px);margin:7px 0 12px}
 #pitch{color:#dae8ff;font-size:17px}
 #score{margin:16px 0 6px;font-weight:700}
+#moves{color:#dae8ff;font-size:15px}
 #choose{color:white;margin-top:20px;border:1px solid #95bcee8c;padding:10px 16px;border-radius:9px}
 #choose:hover:enabled{background:#ffffff20}
 ol{list-style:none;padding:0;counter-reset:phase}
@@ -43,6 +44,8 @@ li.done:before{content:'✓';background:#c6f6f0;border-color:transparent;color:#
 h3{font-size:23px;font-weight:700;letter-spacing:-.035em;margin-bottom:4px}
 #workflow p,footer{color:var(--muted)}
 #workflow{padding-top:8px}
+#switchNotice{margin-bottom:20px;padding:12px 16px;border-left:3px solid var(--blue);background:#e8f1ff}
+#switchNotice a{display:inline-block;margin-top:6px;text-decoration:underline;text-underline-offset:3px}
 .primary{display:block;text-align:center;background:var(--blue);border-radius:12px;color:white;padding:16px 18px;font-size:18px;width:100%}
 .primary:enabled:hover,a.primary:hover{background:#103882;text-decoration:none}
 #status{margin-top:12px;font-size:15px}

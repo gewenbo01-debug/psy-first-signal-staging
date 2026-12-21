@@ -6,6 +6,13 @@ import {bindingHash} from './browser-compiler.js'
 import {sha256} from './creator-chain.js'
 
 const prefix = '#challenge/'
+// These links replay the three Starweave opponents on release 1584.
+export const tierLinks = Object.freeze({
+  8:  '#challenge/community-1584/1.1w5.b08c645183f3e8f4670d8a107a1c6014',
+  10: '#challenge/community-1584/1.1ut.ca793fddfcdaa2e08456eee910ebf92d',
+  11: '#challenge/community-1584/1.1w6.7ffe5a3ab50bfb31580255e3b9ddbe74',
+})
+
 const format = /^#challenge\/([a-z0-9-]{3,30})\/1\.([1-9a-z][0-9a-z]{0,5})(?:\.([1-9a-z][0-9a-z]{0,5}))?\.[0-9a-f]{32}$/
 const check = ok => { if (!ok) throw Error('Invalid challenge. Open the original game or ask for a new link.') }
 function validSource(id) {

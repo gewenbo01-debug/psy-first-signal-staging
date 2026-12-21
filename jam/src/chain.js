@@ -384,16 +384,30 @@ export async function settleRun(pilot, replay, onStatus) {
 
 // A signed first round may be followed by more games. Find the first
 // inclusion checkpoint without relying on the optional user-call index.
-export async function authorHistory(cid,uid){
+// A discovery page can share one consistent checkpoint and one registration
+// lookup per author. The release wizard and watcher each get fresh reads.
+export async function authorHistory(cid,uid,headers=new Map()){
   if(!Number.isSafeInteger(cid)||cid<=0||!Number.isSafeInteger(uid)||uid<=0||uid>=2**21)
     throw Error('Invalid Staging author.')
   const host=realms[Math.floor(uid/2**20)]
-  const [head,registered]=await Promise.all([rpc(coordinator,'get_latest_checkpoint_id',[]),
-    rpc(host,'check_user_id_in_realm',[uid])])
+  function header(key,request){
+    if(!headers.has(key))headers.set(key,request().catch(error=>{headers.delete(key);throw error}))
+    return headers.get(key)
+  }
+  const [head,registered]=await Promise.all([
+    header('head',()=>rpc(coordinator,'get_latest_checkpoint_id',[])),
+    header(uid,()=>rpc(host,'check_user_id_in_realm',[uid]))
+  ])
   if(registered!==true||!Number.isSafeInteger(head)||head<1||head>maxWord)throw Error('Unknown Staging author.')
+  // A history object never changes head. Reuse immutable leaf reads only
+  // inside this object, including a caller's preliminary round check.
+  const leaves=new Map()
   async function leaf(cp,i){
     if(!Number.isSafeInteger(cp)||cp<1||cp>head)throw Error('Invalid history checkpoint.')
-    return decodeLeaf(await rpc(host,'get_user_contract_state_tree_leaf_hash',[cp,uid,cid,i]),false)
+    const key=cp+':'+i
+    if(!leaves.has(key))leaves.set(key,rpc(host,'get_user_contract_state_tree_leaf_hash',[cp,uid,cid,i])
+      .then(hex=>decodeLeaf(hex,false)).catch(error=>{leaves.delete(key);throw error}))
+    return leaves.get(key)
   }
   return {head,leaf}
 }

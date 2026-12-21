@@ -1,6 +1,10 @@
 import { icon } from './game-art.js'
-import { communityGame,communityPage } from './community.js'
-import {parseChallenge} from './challenge.js'
+import { communityGame,communityPage,communitySnapshots } from './community.js'
+import {savedIds} from './fast-releases.js'
+import { readPassport,recordRemix } from './passport.js'
+import { mountPassport } from './passport-ui.js'
+import { mountCircuit } from './circuit-ui.js'
+import {parseChallenge,tierLinks} from './challenge.js'
 import {unavailable} from './social.js'
 import { creatorId, loadCuratedSource, loadCreatorGames } from './creator-catalog.js'
 import { catalog as builtins, games as builtinGames } from './library.js'
@@ -16,6 +20,18 @@ const rootURL = () => location.pathname.includes('/jam/') ?
 export function createArcade({show,home,launch,tone,canBoost}) {
   const catalog=[...builtins], games=[...builtinGames]
   const profile = createProfile()
+  const circuit={id:'star-circuit',title:'Star Circuit',genre:'Puzzle',crew:'Ghost',max:54,
+    pitch:'Connect five stars. Take on a new sky every day.',mount:()=>circuitView('#daily')}
+  catalog.unshift(circuit)
+  for(const a of document.querySelectorAll('[data-tier]'))a.href=tierLinks[a.dataset.tier]
+  function circuitView(link){
+    screen('circuitPanel',link)
+    cleanup=mountCircuit({root:$('circuitPanel'),link,profile,tone,game:circuit})
+  }
+  function passport(){
+    screen('passportPanel','#passport')
+    cleanup=mountPassport({root:$('passportPanel'),profile,catalog})
+  }
   let cleanup, filter = 'All', skin = profile.current(catalog)
   const base = rootURL()
   const rush = createRush({profile,screen,launch,tone,canBoost})
@@ -61,7 +77,8 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     skin = profile.current(catalog)
     const available = id => profile.available(id,catalog)
     $('paintMeta').textContent=colors.filter(c=>available(c.id)).length+' / '+ colors.length+' paints unlocked'
-    $('paintStatus').textContent='Local progress · '+profile.count(catalog)+' different games finished.'
+    const completed=profile.count(catalog)
+    $('paintStatus').textContent='Local progress · '+completed+(completed===1?' game finished.':' different games finished.')
     $('paints').replaceChildren(...colors.map(paint=>{
       const button=text('button','')
       const swatch=text('i','')
@@ -85,12 +102,21 @@ export function createArcade({show,home,launch,tone,canBoost}) {
   function register(item){
     const i=games.findIndex(g=>g.id===item.id)
     if(i!==-1){
+      if(item.snapshot&&!games[i].snapshot)return
       if(!games[i].author)throw Error('Reserved game ID.')
       games[i]=item
       catalog[catalog.findIndex(g=>g.id===item.id)]=item
     }else{
       games.push(item)
       catalog.push(item)
+    }
+    // A child-authored attribution is only a claim. Match a real local
+    // publication, the opted-in parent and the source digest before credit.
+    const parent=item.parent
+    if(parent&&parent.cid<item.cid&&parent.uid!==item.author&&
+       readPassport().releases.some(r=>r.cid===parent.cid&&r.uid===parent.uid)){
+      resolveParent(parent).then(()=>recordRemix({parentCid:parent.cid,parentUid:parent.uid,
+        cid:item.cid,uid:item.author})).catch(()=>{})
     }
   }
   function updateShelf(){
@@ -100,7 +126,7 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     if(loading)return
     if(reset)page=0
     loading=true
-    notice='Checking the release code and first scores on Psy Staging…'
+    notice='Checking for new games…'
     updateShelf()
     try {
       const result=await communityPage(page,item=>{register(item);updateShelf()})
@@ -120,6 +146,9 @@ export function createArcade({show,home,launch,tone,canBoost}) {
       profile.count(catalog)+' / 3 games finished · View paints →'
     $('shelfRace').textContent=rush.todayBest() ? 'Today’s best · '+rush.todayBest()+' pts →':'Take on Daily Rush →'
     const community=filter==='Community'
+    const stats=readPassport()
+    $('dailyBest').textContent=stats.today?'Today · '+stats.todayBest+' pts':'Daily puzzle'
+    $('levelHint').textContent='Level '+stats.level+' · '+stats.xp+' XP'
     const list=community ? catalog.filter(g=>g.author).sort((a,b)=>b.cid-a.cid) :
       catalog.filter(game=>filter==='Finished'?profile.cleared(game.id):filter==='All'||game.genre===filter)
     $('shelfTitle').textContent=community?'Community':'All games'
@@ -134,15 +163,15 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     for(const button of $('categories').children) button.setAttribute('aria-pressed',String(filter===button.textContent))
     $('catalog').replaceChildren(...list.map(game=>{
       const item=document.createElement(game.mount?'button':'a')
-      if (game.mount) item.onclick=()=>launchGame(game)
+      if (game.mount) item.onclick=()=>game===circuit?circuitView('#daily'):launchGame(game)
       else item.href=new URL('arcade/#'+game.id,base).href
       item.dataset.game=game.id
-      const drawing=game.cid===1584?'starweave':game.cid===1583?'duskseed':game.parent?'remix':null
+      const drawing=game===circuit?'circuit':game.cid===1584?'starweave':game.cid===1583?'duskseed':game.parent?'remix':null
       const art=icon(game.id,game.author ? game.genre : null,drawing)
       const label=text('span','')
       const status=profile.cleared(game.id)
       const meta=game.parent ? 'Remix · '+game.author+(status?' · Best '+profile.best(game):'') : game.author ? 'Community · '+game.author+(status?' · Best '+profile.best(game):'') : game.genre+(status ? game.mount ? '  ·  Best '+profile.best(game) : '  ·  Cleared' : '  ·  '+game.crew)
-      label.append(text('small',meta),text('strong',game.title),text('span',game.pitch))
+      label.append(text('small',meta+(game.snapshot?' · Saved':'')),text('strong',game.title),text('span',game.pitch))
       item.append(art,label,text('b','↗'))
       return item
     }))
@@ -150,6 +179,7 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     if (!community&&!list.length) $('catalog').append(text('p','Finish a game to see it here. Try Pulse Lab for a five-tap warmup.'))
   }
   function library(link) {
+    filter=link==='#community'?'Community':'All'
     screen('gameShelf',link==='#community'?'#community':'#games')
     drawList()
   }
@@ -166,6 +196,17 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     }))
   }
   categories()
+  // These verified starter games are usable before the live index responds.
+  // Never overwrite a newer live entry with a packaged copy.
+  communitySnapshots().then(items=>{
+    for(const item of items) register(item)
+    updateShelf()
+  }).catch(()=>{ $('catalogStatus').hidden=false })
+  // Remember titles outside the latest page, but reverify before displaying.
+  for(const id of profile.completedIds().filter(id=>/^community-[1-9]\d{0,9}$/.test(id)&&
+    !savedIds.includes(Number(id.slice(10)))).slice(-12)){
+    communityGame(Number(id.slice(10))).then(game=>{register(game);updateShelf()}).catch(()=>{})
+  }
   const ready=loadCreatorGames(builtins).then(items=>{
     if(!items.length)return
     catalog.unshift(...items)
@@ -178,6 +219,8 @@ export function createArcade({show,home,launch,tone,canBoost}) {
   $('firstFlight').href=base.href
   $('weekly').href=new URL('arcade/?view=weekly',base).href
   on('[data-home]',home)
+  on('[data-daily]',()=>circuitView('#daily'))
+  on('[data-passport]',passport)
   on('[data-library]',library)
   on('[data-hangar]',hangar)
   on('[data-rush]',()=>rush.lobby())
@@ -188,7 +231,10 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     const remix=hash.startsWith('#remix/')
     const source=challenge?parseChallenge(hash)?.sourceId:remix?hash.slice(7):hash.slice(1)
     const kind=challenge?'challenge':'remix'
-    if(hash.startsWith('#duel/')){
+    if(hash==='#passport')passport()
+    else if(hash==='#star-circuit'||hash==='#daily'||/^#(match|tiebreaker)(?:$|\/)/.test(hash))
+      circuitView(hash==='#star-circuit'?'#daily':hash)
+    else if(hash.startsWith('#duel/')){
       const game=builtinGames.find(g=>['pulse','moon-mirror'].includes(g.id)&&hash.startsWith('#duel/'+g.id+'/'))
       if(game)launchGame(game,library,hash)
       else library()
@@ -265,6 +311,7 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     },
     refresh(view){
       if (view==='gameShelf') drawList()
+      if (view==='passportPanel') passport()
       if (view==='hangarPanel') hangar()
       if (view==='menu') this.reset()
     }
