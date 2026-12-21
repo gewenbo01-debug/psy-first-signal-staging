@@ -314,11 +314,12 @@ def _profile(browser, url, game, output, listed, mobile, loss, community_id):
                 # Do not follow redirects to another destination or replay a POST.
                 try:
                     response = route.fetch(max_redirects=0, timeout=15000)
-                    if not 300 <= response.status < 400:
-                        return route.fulfill(response=response)
                 except Error as exc:
                     network.append(str(exc).splitlines()[0])
                     return route.abort()
+                # Fulfillment takes ownership of the route. Never abort it again.
+                if not 300 <= response.status < 400:
+                    return route.fulfill(response=response)
             errors.append('Unexpected request: ' + req.method + ' ' + req.url.split('?')[0])
             route.abort()
 
@@ -344,7 +345,14 @@ def _profile(browser, url, game, output, listed, mobile, loss, community_id):
                 raise
             print(f'Pages read attempt {attempt} failed: {network or exc}', file=sys.stderr, flush=True)
         finally:
-            context.close()
+            # The shelf and remix credit can still be reading public history.
+            # Stop new requests before draining the guards and disposing their client.
+            try:
+                for tab in context.pages:
+                    tab.close()
+                context.unroute_all(behavior='wait')
+            finally:
+                context.close()
         time.sleep(2 ** attempt)
 
 
