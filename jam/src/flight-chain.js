@@ -5,8 +5,10 @@ import {activeUid,connectPilot,contractAt,readLeaves,transact} from './chain.js'
 import {activeDays,nextSlot,openSlot} from './flight-days.js'
 import {signal,packSignal,progress,candidates} from './flight.js'
 import {twoToOne,hashOutToHex} from './poseidon.js'
-import {FLIGHT_ID as cid,NFT_ID as nft,ISSUER_ID,methodHashes,manifestWords,flightAuthority} from './flight-config.js'
+import {FLIGHT_ID as cid,NFT_ID as nft,ISSUER_ID,methodHashes,manifestWords,discordIssuerOrigin} from './flight-config.js'
 
+import {discordClient} from './discord-claim.js'
+const flightAuthority=discordIssuerOrigin?discordClient(discordIssuerOrigin):null
 export const flightConfig=Object.freeze({cid,nft,season:1,provider:!!nft&&!!flightAuthority})
 // Pin every callable method including the privileged operator entry point.
 const programs=[
@@ -125,7 +127,7 @@ export async function syncFlight(pilot,state,crew,packed,report){
   },report,(_,uid)=>readFlight(uid))
 }
 
-export async function claimFlight(pilot,state,report=()=>{}){
+export async function claimFlight(pilot,state,report=()=>{},{present,signal}={}){
   sameWallet(pilot,state)
   check(nft&&!state.minted&&state.eligible&&(state.approval||flightAuthority),'Claim unavailable. Your verified progress is saved.')
   // Never consume a proof on behalf of an account that changed after connect.
@@ -135,10 +137,12 @@ export async function claimFlight(pilot,state,report=()=>{}){
       current.checkpoints.every((cp,i)=>cp===state.checkpoints[i]),'Refresh your Passport before verification.')
     check(await activeUid(window.psy,pilot.address)===pilot.uid,'Reconnect the original Staging wallet.')
   }
-  report(state.approval?'Checking your existing approval…':'Verify your unique player credential for this Passport.')
-  const grant=state.approval??await flightAuthority({cid:nft,uid:pilot.uid})
+  report(state.approval?'Checking your existing approval…':'Checking your Discord link…')
+  const grant=state.approval??await flightAuthority({pilot,report,present,signal})
   check(grant?.cid===nft&&grant.uid===pilot.uid&&grant.issuer===ISSUER_ID&&grant.issuer!==pilot.uid&&
     Number.isSafeInteger(grant.deadline),'Invalid eligibility authorization.')
+  check(!signal?.aborted,'Claim cancelled. Your progress is saved.')
+  report('Checking the approval on Psy Staging…')
   return transact(nft,pilot,'claim_pilot','season1-'+grant.deadline,s=>{
     if(s.minted)return {confirmed:s}
     check(s.eligible&&s.approved&&s.crew===state.crew&&s.checkpoints.every((cp,i)=>cp===state.checkpoints[i])&&
@@ -147,5 +151,8 @@ export async function claimFlight(pilot,state,report=()=>{}){
   },report,async(_,uid)=>{
     const current=await readFlight(uid)
     return {...current,approved:await confirmedApproval(current,grant)}
+  },()=>check(!signal?.aborted,'Claim cancelled. Your progress is saved.')).catch(error=>{
+    if(error?.pending)error.deadline=grant.deadline
+    throw error
   })
 }

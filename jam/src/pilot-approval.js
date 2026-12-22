@@ -25,7 +25,7 @@ export async function confirmedApproval(state,grant){
 }
 
 // Recovery after a closed wallet, lost response or device change. No new
-// identity request, operator approval or player transaction occurs here.
+// Discord login, operator approval or player transaction occurs here.
 export async function recoverApproval(state){
   if(!validUid(state?.uid)||!state.eligible||state.minted)return null
   const since=Math.max(1,state.cp-120)
@@ -46,40 +46,4 @@ export async function recoverApproval(state){
     if(await confirmedApproval(state,grant))return grant
   }
   return null
-}
-
-// Optional operator build configuration only. The proof SDK is pinned at build
-// time. Neither the origin nor an SDK callback may come from a player or game.
-export function credentialClient({origin,providerId,present}){
-  const end=new URL(origin)
-  if(end.origin!==origin||end.protocol!=='https:'||typeof present!=='function'||
-     typeof providerId!=='string'||!/^[a-z0-9._-]{3,96}$/.test(providerId))throw Error('Invalid issuer configuration.')
-  async function post(route,data){
-    const request=JSON.stringify(data)
-    if(new TextEncoder().encode(request).length>16384)throw Error('Credential exceeds the issuer limit.')
-    const res=await fetch(origin+route,{method:'POST',cache:'no-store',redirect:'error',credentials:'omit',
-      headers:{'Content-Type':'application/json'},body:request,signal:AbortSignal.timeout(route==='/verify'?180000:15000)})
-    const body=await res.json()
-    if(!res.ok)throw Error(({pending:'Approval pending. Check status before trying again.',
-      already_bound:'Reconnect the wallet originally linked to your credential.',
-      already_claimed:'Already collected. Check status to refresh your Passport.',
-      ineligible:'Complete your Passport milestones first.'})[body?.error]||'Could not verify this credential. Your progress is saved.')
-    return body
-  }
-  return async ({cid,uid})=>{
-    if(cid!==NFT_ID||!validUid(uid))throw Error('Invalid Pilot recipient.')
-    const ticket=await post('/challenge',{cid,uid})
-    const now=Math.floor(Date.now()/1000)
-    if(ticket?.network!=='Psy Staging'||ticket.collection!=='psy-arcade-pilot-v1'||ticket.passport!==FLIGHT_ID||
-      ticket.cid!==NFT_ID||ticket.uid!==uid||ticket.issuer!==ISSUER_ID||ticket.providerId!==providerId||
-      !/^[a-f0-9]{64}$/.test(ticket.signal)||typeof ticket.ticket!=='string'||!ticket.ticket||
-      !Number.isSafeInteger(ticket.expiresAt)||ticket.expiresAt<=now||ticket.expiresAt>now+300)
-      throw Error('Invalid verification request.')
-    const proof=await present(Object.freeze({...ticket}))
-    if(!proof||Date.now()>=ticket.expiresAt*1000)throw Error('Verification cancelled or expired.')
-    const grant=await post('/verify',{ticket:ticket.ticket,proof})
-    if(grant?.uid!==uid||grant.cid!==cid||grant.issuer!==ISSUER_ID||!Number.isSafeInteger(grant.deadline))
-      throw Error('Invalid verification response.')
-    return grant
-  }
 }

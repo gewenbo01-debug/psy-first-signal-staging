@@ -6,8 +6,8 @@ import {encodeCircuit} from '../src/arcade-cbor.js'
 import {hashOutToHex,twoToOne} from '../src/poseidon.js'
 import {readSnapshot} from '../src/fast-releases.js'
 import {packSignal,saveCandidate,signal,verifiedRank} from '../src/flight.js'
-import {FLIGHT_ID as cid,NFT_ID as nftCid,ISSUER_ID,flightAuthority,manifestWords,methodHashes} from '../src/flight-config.js'
-import {recoverApproval,confirmedApproval,credentialClient} from '../src/pilot-approval.js'
+import {FLIGHT_ID as cid,NFT_ID as nftCid,ISSUER_ID,discordIssuerOrigin,manifestWords,methodHashes} from '../src/flight-config.js'
+import {recoverApproval,confirmedApproval} from '../src/pilot-approval.js'
 import {claimFlight,connectFlight,decodeFlight,flightConfig,planFlight,readFlight,
   syncFlight,verifyFlightCode} from '../src/flight-chain.js'
 
@@ -114,7 +114,7 @@ test('The shipped circuit bytes, companion artwork and rank names match the Seas
   assert.equal(flightConfig.provider,false)
   assert.ok(Number.isSafeInteger(cid)&&cid>0)
   assert.ok(Number.isSafeInteger(nftCid)&&nftCid>0&&cid!==nftCid)
-  assert.equal(flightAuthority,null)
+  assert.equal(discordIssuerOrigin,null)
   assertBinary('.',code,methodHashes[0])
   assertBinary('../pilot-companion',nftCode,methodHashes[1])
   const deployment=JSON.parse(file('deployment.json'))
@@ -372,30 +372,4 @@ test('Recover only a pinned current grant and require a new read before the wall
   assert.deepEqual(mock.calls,[['pilot',{contract_id:BigInt(nftCid),method_name:'claim_pilot',inputs:[BigInt(ISSUER_ID),BigInt(deadline)]}]])
   await assert.rejects(claimFlight(wallet,minted),/unavailable/)
   assert.equal(mock.calls.length,1)
-})
-
-test('Credential client locks the host, pilot, provider, deployment and ticket before requesting proof',async t=>{
-  const origin='https://test.invalid',present=t.mock.fn(async()=>({fixture:true}))
-  const args={origin,present,providerId:'test-only'}
-  const challenge={uid,cid:nftCid,issuer:ISSUER_ID,passport:cid,network:'Psy Staging',collection:'psy-arcade-pilot-v1',
-    providerId:args.providerId,expiresAt:Math.floor(Date.now()/1000)+200,ticket:'opaque',signal:'ab'.repeat(32)}
-  const grant={cid:nftCid,uid,issuer:ISSUER_ID,deadline:12345}
-  let patch={}
-  t.mock.method(globalThis,'fetch',async(url,options)=>{
-    assert.equal(options.redirect,'error')
-    assert.equal(options.credentials,'omit')
-    if(url===origin+'/challenge')return Response.json({...challenge,...patch})
-    assert.equal(url,origin+'/verify')
-    assert.deepEqual(JSON.parse(options.body),{ticket:'opaque',proof:{fixture:true}})
-    return Response.json(grant)
-  })
-  const request=credentialClient(args)
-  for(const value of ['http://example.org',origin+'/track','https://abc@test.invalid'])assert.throws(()=>credentialClient({...args,origin:value}))
-  for(patch of [{uid:99},{network:'mainnet'},{passport:nftCid},{cid},{issuer:uid},{signal:'xx'},{providerId:'other'},{expiresAt:1}]){
-    await assert.rejects(request({cid:nftCid,uid}))
-  }
-  assert.equal(present.mock.callCount(),0)
-  patch={}
-  assert.deepEqual(await request({cid:nftCid,uid}),grant)
-  assert.equal(present.mock.callCount(),1)
 })

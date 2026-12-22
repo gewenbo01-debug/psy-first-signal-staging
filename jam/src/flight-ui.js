@@ -1,3 +1,5 @@
+import {activityRail,saveTrial,savedTrial,pendingFlight,discordForm} from './flight-journey.js'
+import {readFlightBalance,formatTestPsy,flightFeeFloor,faucetUrl} from './flight-fees.js'
 import {recoverApproval} from './pilot-approval.js'
 import {openShareCard} from './share-card.js'
 import {MISSIONS, candidates, signal, packSignal, progress, verifiedRank} from './flight.js'
@@ -54,7 +56,7 @@ function stamps(mask, nextMask, readOnly) {
   }).join('')
 }
 
-function milestones(state) {
+function milestones(state,readOnly) {
   const {level,xp,mask,trialCount,days,minted}=state
   const complete = days.available && days.count>=3
   const progression = [
@@ -62,7 +64,7 @@ function milestones(state) {
     [mask===7,count(mask)+' / 3 game stamps'],
     [trialCount>0,trialCount?'Signal received':'Complete the signal trial'],
     [complete,days.available?Math.min(3,days.count)+' / 3 UTC days':'UTC dates unavailable'],
-    [minted||!!state.approval,minted||state.approval?'Player verified':'Unique player verification']
+    ...readOnly?[]:[[minted||!!state.approval,minted||state.approval?'Discord linked':'Link Discord at claim']]
   ]
   return `<ul class="flChecks">${progression.map(([done,txt])=>
     `<li class="${done?'confirmed':''}"><b>${done?'✓':'○'}</b>${txt}</li>`).join('')}</ul>`
@@ -74,6 +76,7 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
   const find = id => root.querySelector('#'+id)
   let state=null, pilot=null, selected=previewCrew, revision=0, busy=false, unsubscribe=null
   let pattern=null, taps=[], nextMask=0, waiting=null
+  let linking=null
   const season='Season '+String(flightConfig.season).padStart(2,'0')+' · Psy Staging'
   root.classList.add('fl')
   root.setAttribute('aria-label',readOnly?'Public pilot profile':'Verified progress')
@@ -98,7 +101,24 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
     view.setAttribute('aria-busy',String(value))
     for (const b of view.querySelectorAll('button')) b.disabled=value||b.hasAttribute('data-locked')
   }
+  function checkFees(snapshot){
+    const hint=find('flFees')
+    if(!hint||readOnly||waiting)return
+    readFlightBalance(snapshot.uid,snapshot.cp).then(amount=>{
+      if(state!==snapshot||!hint.isConnected)return
+      const low=amount<=flightFeeFloor
+      hint.classList.toggle('low',low)
+      hint.innerHTML='<span><strong>'+formatTestPsy(amount)+' test PSY</strong> in account'+
+        (low?' · Top up before signing. The base fee is 1 test PSY plus network charges.':' · Review the final fee in Psy Wallet.')+'</span>'+
+        (low?'<div class="flActions"><a target="_blank" rel="noopener noreferrer" href="'+faucetUrl+'">Get test PSY ↗</a>'+
+          '<button class="flLink" type="button" id="flFunds">Check balance</button></div>':'')
+    }).catch(()=>{
+      if(state===snapshot&&hint.isConnected)hint.textContent='Balance unavailable. Check the fee in Psy Wallet.'
+    })
+  }
   function stopWallet() {
+    linking?.abort()
+    linking=null
     unsubscribe?.()
     unsubscribe=null
     pilot=null
@@ -135,7 +155,7 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
           `<h3>${local?'Sync your wins':'Meet your companion'}</h3>
             <p>${local?`${local} / 3 winning replays saved here. Connect to check which stamps you can earn.`:
               'Connect to start your season or restore verified wins from Psy Staging. Practice XP stays in this browser.'}</p>
-            ${!flightConfig.provider?'<p class="flMeta">NFT claims are paused. <a href="guide.html#verified-passport" rel="noopener" target="_blank">How rewards work ↗</a></p>':''}
+            ${!flightConfig.provider?'<p class="flMeta">Discord linking is not live yet. Keep playing to earn your stamps. <a href="guide.html#verified-passport" rel="noopener" target="_blank">How rewards work ↗</a></p>':''}
             <div class="flActions"><button class="flAction" id="flConnect">Connect Psy Wallet ${icon}</button>
             ${next?`<a href="#community-${next.cid}">Play ${next.title} →</a>`:
               '<a href="guide.html#verified-passport" rel="noopener" target="_blank">Season guide ↗</a>'}</div>`}
@@ -148,15 +168,18 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
     const {uid,round,mask,crew,level,xp,cp,trialCount,canTrial,minted,eligible,days}=state
     selected=crew||selected
     nextMask=readOnly?mask:candidates().reduce((m,v,i)=>v?m|(1<<i):m,mask)
-    if (!readOnly && !waiting && nextMask===7 && canTrial) pattern=signal(uid,round)
+    if (!readOnly && !waiting && nextMask===7 && canTrial) {
+      pattern=signal(uid,round)
+      if(savedTrial(state))taps=pattern.slice()
+    }
     const trialNote=trialCount>=95?'All 95 trials completed.':
       nextMask!==7?'Win all three games to unlock the signal trial.':
       !canTrial?'Next trial at checkpoint '+state.readyAt+' · '+Math.max(0,state.readyAt-cp).toLocaleString('en-US')+' checkpoints left.':''
     const canClaim=!readOnly&&!waiting&&!minted&&eligible&&!!(flightConfig.provider||state.approval)
     const info=minted?'Your companion evolves as your verified rank grows.':
       state.approval?'Approval confirmed. Review the test PSY fee and sign in Psy Wallet before checkpoint '+state.approval.deadline+'.':
-      !flightConfig.provider?'NFT claims are paused until unique player verification is available. Your progress stays on chain.':
-      eligible?'Verify once to claim your companion.':'Complete the milestones to unlock verification.'
+      !flightConfig.provider?'Discord linking is not live yet. Your verified progress stays on chain.':
+      eligible?'Confirm a free wallet sign-in, link Discord once, then approve the mint fee in Psy Wallet.':'Finish your play requirements to unlock Discord linking.'
     view.innerHTML=`<div class="flHero" data-tier="${tiers.filter(t=>t<=level).length}">
       <div>
         <small>${season} · ${readOnly?'Public profile':'Connected'}</small>
@@ -177,22 +200,23 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
         <h4>Game stamps · ${count(mask)} / 3</h4>
         <p>${readOnly||mask===7?trialCount+' signal '+(trialCount===1?'trial':'trials')+' completed.':'Earn 50 XP for each first win. Sync to save your stamps on Psy Staging.'}</p>
         <div class="flStamps">${stamps(mask,nextMask,readOnly)}</div>
+        ${!readOnly?activityRail(state,{canPlay:!!pattern,readyToSync:nextMask!==mask||taps.length===6}):''}
         ${!readOnly&&trialNote?'<p>'+trialNote+'</p>':''}
         ${pattern?trialMarkup(pattern):''}
         ${readOnly?'':`<div id="flSubmit" class="flSubmit" hidden>
           <button class="flAction" id="flSync">Sync Passport ${icon}</button>
           <div><strong id="flPreview"></strong><p>Moves will be public. Review the test PSY fee in your wallet.</p>
-            ${!flightConfig.provider&&!minted?'<p>NFT claims are paused. You can still save your progress.</p>':''}</div>
+          </div>
         </div>`}
+        ${!readOnly&&!waiting&&(canClaim||pattern||nextMask!==mask)?'<div id="flFees" class="flFees" role="status">Checking test PSY balance…</div>':''}
       </section>
       <section class="flSection">
         <h4>${minted?'Pilot NFT · Collected':!flightConfig.provider&&!state.approval?'Pilot NFT · Claims paused':eligible?'Pilot NFT · Milestones complete':'Pilot NFT'}</h4>
         ${minted?'<p id="flToken"></p>':''}
-        ${milestones(state)}
+        ${milestones(state,readOnly)}
+        ${!minted?'<p class="flRule">One Pilot NFT per Discord account and per Psy wallet. Sharing on X is optional.</p>':''}
         <a class="flAudit" href="guide.html#verified-passport" target="_blank" rel="noopener">Season rules · Collection #${flightConfig.nft} ↗</a>
         ${!readOnly?`<div class="flClaim">
-          ${!minted&&!days.available?'<p>Check status later to verify active dates.</p>':
-            !minted&&days.count<3?'<p>Sync wins or signal trials on three different UTC dates.</p>':''}
           <p>${info}</p>
           ${canClaim?'<button id="flClaim" class="flAction">Claim Pilot NFT</button>':''}
           <div class="flActions">
@@ -203,8 +227,14 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
       </section>`
     if (minted) find('flToken').textContent='Token ID · '+state.tokenId
     view.querySelector('.flHero').after(line)
+    if(pattern&&taps.length===6){
+      for(const step of view.querySelectorAll('[data-step]'))step.className='hit'
+      for(const btn of view.querySelectorAll('[data-tap]'))btn.setAttribute('data-locked','')
+      find('flHint').textContent='Signal saved here. Sync to confirm it on chain.'
+    }
     preview()
     lock(false)
+    checkFees(state)
   }
   function preview() {
     if (!state||readOnly) return
@@ -225,6 +255,9 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
     find('flHint').textContent=n===6?'Signal matched. Sync to save your win.':
       (correct?n+' / 6 · Next is ':'Try again. Start with ')+compass[pattern[n]]
     if (n===6) {
+      if(!saveTrial(state,taps))find('flHint').textContent='Signal matched. Sync before leaving this tab.'
+      const rail=view.querySelector('.flDays')
+      if(rail)rail.outerHTML=activityRail(state,{readyToSync:true})
       for(const btn of view.querySelectorAll('[data-tap]')){
         btn.disabled=true
         btn.setAttribute('data-locked','')
@@ -269,10 +302,25 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
       let updated
       if (writing) {
         if (readOnly||!pilot||!state||waiting) throw Error('Check your Passport status first.')
+        if (find('flFees')?.classList.contains('low')) {
+          find('flFees').after(line)
+          line.scrollIntoView({block:'nearest'})
+          throw Error('Top up your account, then select Check balance. No transaction was sent.')
+        }
         if (action==='flClaim') {
           if ((!flightConfig.provider&&!state.approval)||!state.eligible||state.minted) throw Error('Claim unavailable.')
           view.querySelector('.flClaim').append(line)
-          updated=await claimFlight(pilot,state,report)
+          const auth=new AbortController()
+          linking=auth
+          try {
+            updated=await claimFlight(pilot,state,report,{signal:auth.signal,present:opts=>{
+              report('Use your own Discord account. This will open a new tab.')
+              return discordForm(view.querySelector('.flClaim'),opts)
+            }})
+          } finally {
+            auth.abort()
+            if(linking===auth)linking=null
+          }
         } else {
           const packed=taps.length===6?packSignal(taps):null
           if (nextMask===state.mask&&packed===null) throw Error('Play a new game or signal trial first.')
@@ -292,21 +340,22 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
         if(id!==revision)return
       }
       if(updated.uid!==(readOnly?publicUid:pilot.uid)) throw Error('The pilot ID changed. Reconnect your wallet.')
-      if(waiting&&(waiting.claim?updated.minted:updated.round>waiting.round))waiting=null
+      waiting=readOnly?null:pendingFlight(updated,waiting)
       state=updated
       if(!readOnly && pilot && state.level>=2)unlockExplorer(state.uid)
       draw()
       report(waiting?'Confirmation pending. Check wallet activity before trying again.':
         writing?'Confirmed on Psy Staging at checkpoint '+updated.cp+'.':!updated.round?'No verified progress yet.':'')
+      if(waiting?.hash)receipt(waiting.hash)
       if (writing) {
         receipt(updated.hash)
         line.scrollIntoView({block:'nearest'})
-      } else if (pattern) view.querySelector('[data-tap]').focus({preventScroll:true})
+      } else if (pattern) (taps.length===6?find('flSync'):view.querySelector('[data-tap]')).focus({preventScroll:true})
     } catch(error) {
       if(id!==revision)return
       if(!state && pilot)stopWallet()
       if(error?.pending&&state){
-        waiting={round:state.round,claim:action==='flClaim'}
+        waiting={round:state.round,claim:action==='flClaim',deadline:error.deadline,hash:error.hash}
         draw()
       }
       lock(false)
@@ -319,6 +368,14 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
         install.rel='noopener noreferrer'
         install.textContent='Get Psy Wallet ↗'
         line.append(' ',install)
+      }
+      if(action==='flClaim'&&!error?.pending&&state&&!state.approval){
+        const retry=document.createElement('button')
+        retry.type='button'
+        retry.id='flRecover'
+        retry.className='flLink'
+        retry.textContent='Check status'
+        line.append(' ',retry)
       }
       if(error?.pending) {
         receipt(error.hash)
@@ -336,7 +393,8 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
       selected=previewCrew=1
       draw()
       status('Disconnected from this Passport view.')
-    } else if (button.id==='flCard' && state?.round) openShareCard({state})
+    } else if(button.id==='flFunds'||button.id==='flRecover')run('flRefresh')
+    else if (button.id==='flCard' && state?.round) openShareCard({state})
     else if (button.id==='flShare') share()
     else if (button.dataset.crew && !readOnly && !state?.crew) {
       selected=previewCrew=Number(button.dataset.crew)

@@ -237,7 +237,7 @@ article img{max-width:100%;height:auto}
 <tr>
 <td>3</td>
 <td>Pilot</td>
-<td>The NFT progress target. Active dates and unique player verification are also required.</td>
+<td>The NFT progress target. You also need three UTC play dates and a Discord link.</td>
 </tr>
 <tr>
 <td>5</td>
@@ -268,16 +268,23 @@ article img{max-width:100%;height:auto}
 <p>Choose <strong>Share card</strong> after a round or from a verified Passport. Preview the card, save a 2400 × 1350 PNG, copy the link, or use the device share sheet. <strong>Post link on X</strong> opens a draft. To include the image, save it first and attach it yourself. Arcade never posts automatically.</p>
 <p>The QR code opens the public pilot profile or the game challenge. Classic links to the Arcade home page and shares only the course and score. Rush includes a playable ghost. Local cards identify practice scores. A Passport card shows the verified pilot, checkpoint, level and XP. Anyone who receives a challenge link can replay the encoded moves. A screenshot alone confers no rewards.</p>
 <h3 id="what-unlocks-the-pilot-nft">What unlocks the Pilot NFT?</h3>
-<p><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/e8801ee8188adc79710459a2fc05aa17a22fecdd453ba8dc9d4755dc0c651fd2">Passport #1642</a> and <a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/3f50f501805ab2f2508d78909d9cac00f8cd9f8472b712a056d5525c975b7ed0">Pilot Companion #1644</a> are deployed on Psy Staging. <strong>New claims are paused</strong> while unique player verification is unavailable. You can keep your confirmed progress. A social post, invite, or manual review cannot substitute for verification.</p>
+<p><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/e8801ee8188adc79710459a2fc05aa17a22fecdd453ba8dc9d4755dc0c651fd2">Passport #1642</a> and <a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/3f50f501805ab2f2508d78909d9cac00f8cd9f8472b712a056d5525c975b7ed0">Pilot Companion #1644</a> are deployed on Psy Staging. <strong>New claims are paused</strong> until Discord linking and wallet sign-in go live. You can play now and keep verified progress on your Passport.</p>
+<p>Season 1 allows <strong>one Pilot NFT per Discord account and one per Psy wallet</strong>. You need both. Sharing on X is optional and earns no extra eligibility. No referrals or manual review are required.</p>
 <ol>
 <li>Earn all three game stamps and complete the first Signal trial. This reaches Level 3 with 200 verified XP.</li>
 <li>Sync progress on three distinct UTC dates. You can spread your first three wins across those dates. If you submit all wins together, return on two later UTC dates and sync a new trial each time it opens. The cooldown is 7,200 checkpoints. A login, local patch or repeat submission does not count.</li>
-<li>Once verification is available, verify a unique person credential and control of the same wallet. The issuer checks the confirmed progress and dates, reserves one wallet for this person, and writes a short-lived approval. The player never supplies a score or calendar date to the issuer.</li>
-<li>Select <strong>Claim Pilot NFT</strong>, review the test PSY fee and confirm in Psy Wallet. The Arcade verifies the mint and restores your token ID on the same account. After an interruption, use <strong>Check status</strong>. An existing unexpired approval can be recovered from Staging. Check wallet activity before another submission.</li>
+<li>When linking opens, choose <strong>Claim Pilot NFT</strong>. Confirm a free sign-in with the same Psy Wallet. Choose <strong>Continue to Discord</strong>, check the signed-in account and authorize basic profile access. Return to your Passport. The issuer checks your verified wins and dates, permanently pairs your Discord account with that wallet for Season 1 and submits a short-lived approval. You can cancel before authorization.</li>
+<li>After the approval confirms, review the mint fee in test PSY and confirm the transaction in Psy Wallet. The Arcade verifies the mint and restores your token ID on the same account. After an interruption, use <strong>Check status</strong>. An existing unexpired approval can be recovered from Staging. Check wallet activity before another submission.</li>
 </ol>
-<p>Your companion is account-bound. Its presentation follows the verified level on #1642 while the same token ID, original crew, mint level and metadata commitment stay on #1644. Cross-wallet uniqueness depends on the identity provider and the issuer’s durable ledger. The contract enforces one mint per account.</p>
+<p>Your companion is account-bound. Its presentation follows the verified level on #1642 while the same token ID, original crew, mint level and metadata commitment stay on #1644. The contract enforces one mint per wallet. The issuer uses a keyed digest of the Discord ID to prevent reuse across wallets. Someone controlling multiple Discord accounts and multiple wallets could still qualify more than once.</p>
+<p><strong>Privacy and recovery</strong></p>
+<ul>
+<li>Discord grants <a href="https://docs.discord.com/developers/topics/oauth2">basic profile access</a> through the <code>identify</code> scope. Arcade uses the stable account ID. It requests no email, messages or posting rights. No Discord ID is written to Psy. A wallet ID, public game activity and mint are visible on chain.</li>
+<li>The wallet sign-in proves control of this account for one request. It costs no test PSY. Progress syncs and minting each require a separate wallet confirmation and a network fee. A completed Signal stays in this browser for the same wallet and round when storage is available. It contributes XP and a play date only after a confirmed sync.</li>
+<li>If an approval expires, reconnect the same wallet and check status. You can sign in again to renew the approval without linking Discord twice. Daily approval limits reset at 00:00 UTC. A failed first request at capacity leaves both accounts unlinked.</li>
+</ul>
 <h3 id="for-game-creators">For game creators</h3>
-<p>The season is controlled by the platform. A Community release or remix does not automatically enter the season. Keep rewards, wallet requests and identity checks outside the scene. Run <code>node scripts/verify-passport.mjs 994800</code> in the downloaded source to audit the deployment receipts, code, artwork and public state without signing.</p>
+<p>The season is controlled by the platform. A Community release or remix does not automatically enter the season. Keep rewards, wallet requests and Discord linking outside the scene. Run <code>node scripts/verify-passport.mjs 994800</code> in the downloaded source to audit the deployment receipts, code, artwork and public state without signing.</p>
 <ul>
 <li><code>sync_pilot</code> verifies winning sequences, the expected round, progression and the signal cooldown. Players can copy winning sequences, so these checks alone cannot prove human play.</li>
 <li><code>authorize_pilot</code> runs under the dedicated operator key. Its approval binds the collection, season, recipient, companion, three execution checkpoints and deadline. The issuer verifies dates using Staging block times.</li>

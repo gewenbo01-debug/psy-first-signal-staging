@@ -62,6 +62,7 @@ export async function activeUid(wallet, address) {
   if (watch) {
     wallet.on('chainChanged', markChanged);
     wallet.on('accountsChanged', accountChanged);
+    wallet.on('disconnect', markChanged);
   }
   try {
     const uid = await within(checkWallet(wallet, address), 12000, Error('Unlock Psy Wallet and reconnect.'));
@@ -71,6 +72,7 @@ export async function activeUid(wallet, address) {
     if (watch) {
       wallet.removeListener('chainChanged', markChanged);
       wallet.removeListener('accountsChanged', accountChanged);
+      wallet.removeListener('disconnect', markChanged);
     }
   }
 }
@@ -218,24 +220,25 @@ export async function exclusive(key, action) {
 async function send(wallet, address, call, key, id) {
   save(key, { id, hash: null });
   let result;
+  let failed = false;
   try {
     result = await wallet.sendTransaction(address, call);
   } catch (error) {
-    const reason = String(error?.message || error);
-    const rejected = Number(error?.code) === 4001 ||
+    result = error;
+    failed = true;
+  }
+  // Some extension versions return a failure object while others reject.
+  // A lost response after submission must never release the retry guard.
+  const hash = txHash(result);
+  if (!hash && (failed || result?.success === false)) {
+    const reason = String(result?.message || result);
+    const rejected = Number(result?.code) === 4001 ||
       /^(?:(?:user|wallet|request|transaction) )?(?:reject(?:ed)?|declined|cancelled|canceled|denied)\b/i.test(reason);
     const unsent = /^failed to send request to wallet|^insufficient (?:funds|balance|gas)|^wallet not found/i.test(reason);
-    if (!txHash(error) && (rejected || unsent)) {
+    if (rejected || unsent) {
       if (load(key)?.id === id) save(key, null);
       throw Error(rejected ? 'Cancelled in Psy Wallet.' : reason);
     }
-    // A timeout, disconnection or malformed result can follow a successful send.
-    result = error;
-  }
-  const hash = txHash(result);
-  if (!hash && result?.success === false) {
-    if (load(key)?.id === id) save(key, null);
-    throw Error(result.message || 'Psy Wallet could not submit this transaction.');
   }
   if (hash && load(key)?.id === id) save(key, { id, hash });
   return hash;

@@ -24,7 +24,7 @@ Arcade tracks local XP, badges, streaks and creator status in the browser. Publi
 
 Keep your scene focused on the game. Arcade handles wallet access, progress and any claim steps outside the sandbox. Leave the two-file format below unchanged. Players can try your game without connecting a wallet.
 
-Arcade supplies **Share card** for supported result screens. Keep the challenge replay and result actions in the host. Test the public link, PNG download and cancellation without posting anything. Daily mission patches and squad links are local. Verified XP and trophies use Passport #1642. Pilot Companion #1644 requires an operator approval and player confirmation. Never treat a linked wallet, public replay, leaderboard position or shared image as proof of personhood. [Read the season rules](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#verified-passport).
+Arcade supplies **Share card** for supported result screens. Keep the challenge replay and result actions in the host. Test the public link, PNG download and cancellation without posting anything. Daily mission patches and squad links are local. Verified XP and trophies use Passport #1642. Season 1 allows one Pilot Companion #1644 per Discord account and one per Psy wallet. The platform verifies eligibility, issues an approval and asks the player to confirm the mint. Sharing on X is optional. Never ask for a password, a Discord token or a wallet key. A linked pair cannot prove a unique person. [Read the season rules](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#verified-passport).
 
 ## Release in your browser
 

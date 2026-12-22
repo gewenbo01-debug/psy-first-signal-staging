@@ -1103,6 +1103,21 @@ body[data-view=passportPanel] #sea{visibility:hidden}
 .flPortrait img{aspect-ratio:264/320}
 #circuitPanel #scCard{font-size:14px;color:#91fff0;font-weight:700;padding:7px 10px;min-height:42px;border-radius:9px;background:#19246bb5}
 #circuitPanel #scExtras{gap:6px 14px}
+
+/* Show the three confirmed UTC visits separately from local practice. */
+.flDays{margin-top:18px}
+.flDays ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;gap:10px;margin:0 0 8px;list-style:none}
+.flDays li{display:flex;justify-content:space-between;align-items:center;gap:3px 8px;flex-wrap:wrap;border-top:4px solid #dbe6f7;color:var(--sub);padding:9px 2px 3px;font-size:14px}
+.flDays .flDone{border-color:#1baf95;color:var(--mint)}
+.flDays .flToday{border-color:#2466e7;color:var(--link)}
+.flDays p,.fl .flRule,.flDayNote{font-size:15px;line-height:1.48}
+.flDays+p,.fl .flDayNote{margin-top:10px}
+.flFees{margin-top:12px;font-size:14px;color:var(--sub)}
+.flFees.low{background:#fff6df;color:#633d02;border-radius:12px;padding:12px 16px}
+.flFees a,.flFees button{display:inline-flex;align-items:center}
+.flDiscordForm{padding:18px;background:var(--ice);border-radius:12px;margin:12px 0}
+.flDiscordForm button+button{margin-left:12px}
+@media(max-width:640px){.flDays li{flex-direction:column;align-items:flex-start;font-size:13px}.flDays ol{gap:6px}.flDiscordForm button+button{margin:4px 0 0}}
 /* Practice missions and the UTC patch album */
 .s1Daily{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,2fr);border:1px solid #c9dbf8;border-radius:20px;overflow:hidden;background:white;color:var(--navy);margin:0 0 28px;font:500 15px/1.45 Space,Arial,sans-serif}
 .s1Head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px;background:radial-gradient(ellipse at 88% 34%,#3052bd,transparent 67%),#0e2a69;color:#fff}
