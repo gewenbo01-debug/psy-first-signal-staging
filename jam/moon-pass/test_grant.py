@@ -13,7 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import moon_grant as g
 import moon_session as m
 
-OWNER, DELEGATE, CID, CP = 42, 1317800, 1657, 480000
+OWNER, DELEGATE, CID, CP = 994800, 1317800, 1657, 480000
+SENDER, NANO, SENDER_KEY = 101010, 1_100_000_000, '5e'*32
 KEY, SD_KEY, POLICY, TX = ('1a'*32, '2b'*32, '3c'*32, '4d'*32)
 OPERATOR, AMOUNT = 1690536, 100_000_000_000
 INVITE = dict(cid=CID, owner=OWNER, delegate=DELEGATE)
@@ -41,7 +42,7 @@ class GrantTests(unittest.TestCase):
         self.state = {}
         self.state[OWNER,0,0] = 3*g.FUND
         self.faucet = dict(enabled=True, operator_user_ids=[OPERATOR], amount=str(AMOUNT))
-        self.keys = {OWNER:KEY, DELEGATE:SD_KEY}
+        self.keys = {OWNER:KEY, DELEGATE:SD_KEY, SENDER:SENDER_KEY}
         self.signer, self.session, self.fingerprint = KEY, SD_KEY, POLICY
         self.rpc_count = 0
         self.failure = None
@@ -49,10 +50,14 @@ class GrantTests(unittest.TestCase):
         self.enterContext(patch.object(m, 'registration', side_effect=self.registration))
         self.enterContext(patch.object(subprocess, 'run', side_effect=self.native))
 
-    def invoke(self, source=None, send=True):
+    def invoke(self, source=None, send=True, *, sender=None, amount=None):
         cmd = ['--owner', str(OWNER), '--work', str(self.work)]
         if source is not None:
             cmd += ['--claim-from', str(source)]
+        if sender is not None:
+            cmd += ['--incoming-from', str(sender)]
+        if amount is not None:
+            cmd += ['--incoming-nano', str(amount)]
         return g.run(cmd + (['--send'] if send else []))
 
     def registration(self, uid, cp, fingerprint):
@@ -84,7 +89,7 @@ class GrantTests(unittest.TestCase):
         self.assertEqual(server, m.REALMS[uid >> 20])
         self.assertEqual(cp, self.cp)
         if method == 'get_user_leaf_data':
-            return dict(user_id=uid, public_key=self.keys[uid] if uid==OWNER else '0'*64,
+            return dict(user_id=uid, public_key='0'*64 if uid==DELEGATE else self.keys[uid],
                         nonce=0, last_checkpoint_id=0)
         self.assertEqual(method, 'get_user_contract_state_tree_leaf_hash')
         cid, index = args
@@ -108,7 +113,7 @@ class GrantTests(unittest.TestCase):
         if argv[1]=='get-user-id':
             self.assertNotIn('WALLET_PASSWORD', env)
             h = argv[argv.index('--pub-key')+1]
-            uid = DELEGATE if h==SD_KEY else OWNER if h==KEY else 43
+            uid = {SD_KEY:DELEGATE, KEY:OWNER, SENDER_KEY:SENDER}.get(h,43)
             result = dict(status='registered',user_id=uid,public_key_hash=h)
         elif '--sd-key-definition' in argv:
             self.assertEqual(argv[1:3], ['wallet','info'])
@@ -137,7 +142,9 @@ class GrantTests(unittest.TestCase):
                     self.state[OWNER,CID,i]=v
                 self.state[OWNER,0,3+2*DELEGATE]=g.FUND - int(self.failure=='funding')
                 if len(call) == 3:
-                    self.state[OWNER,0,4+2*OPERATOR]=AMOUNT
+                    sender, = call[0]['inputs']
+                    self.state[sender,0,3+2*OWNER] += int(self.failure=='changed_amount')
+                    self.state[OWNER,0,4+2*sender]=self.state[sender,0,3+2*OWNER]
                 result = dict(status='confirmed', user_id=OWNER, network='stage',
                               transaction_hash=TX, confirmed_checkpoint=self.cp)
                 if self.failure=='receipt':
@@ -178,6 +185,56 @@ class GrantTests(unittest.TestCase):
         self.assertEqual(result['inward'],1_000_064_000)
         self.assertEqual(self.calls, [g.calls(CID,DELEGATE,OPERATOR)])
         self.assertEqual(self.calls[0][0], dict(contract_id=0, method_name='claim', inputs=[OPERATOR]))
+
+    def test_matched_non_faucet_credit_excludes_spent_history(self):
+        plan = self.invoke(send=False, sender=SENDER, amount=NANO)
+        self.assertEqual((plan['incomingFrom'],plan['incomingNano']), (SENDER,NANO))
+        self.assertEqual((self.commands,self.rpc_count), ([],0))
+        self.state[OWNER,0,0]=2*g.FUND-NANO
+        self.state[SENDER,0,3+2*OWNER]=NANO+799
+        self.state[OWNER,0,4+2*SENDER]=799
+        result = self.invoke(sender=SENDER, amount=NANO)
+        self.assertEqual(result['claimed'],NANO)
+        self.assertEqual(m.load(self.work/'grant.started')['previouslyClaimed'],799)
+        self.assertEqual(self.calls, [[
+            dict(contract_id=0, method_name='claim', inputs=[SENDER]),
+            dict(contract_id=CID, method_name='authorize_moon', inputs=[0,DELEGATE]),
+            dict(contract_id=0, method_name='transfer', inputs=[DELEGATE,1_000_064_000])]])
+        self.assertEqual(plan['calls'],self.calls[0])
+
+    def test_regular_credit_requires_exclusive_positive_matched_arguments(self):
+        for source,sender,amount in [(OPERATOR,SENDER,NANO), (OPERATOR,None,NANO),
+                (None,SENDER,None), (None,None,NANO), (None,SENDER,0), (None,SENDER,-1),
+                (None,SENDER,g.MAX_FELT+1), (None,OPERATOR,NANO), (None,OWNER,NANO),
+                (None,DELEGATE,NANO), (None,0,NANO), (None,m.MAX_UID+1,NANO)]:
+            with self.assertRaises(m.Stop):
+                self.invoke(source, sender=sender, amount=amount)
+        self.assertEqual((self.commands,self.rpc_count), ([],0))
+
+    def test_regular_credit_rejects_spent_partial_excess_and_wrong_registration(self):
+        for sent, claimed in [(0,0),(NANO,NANO),(NANO,1),(NANO+1,0),(NANO,NANO+1)]:
+            self.state[SENDER,0,3+2*OWNER]=sent
+            self.state[OWNER,0,4+2*SENDER]=claimed
+            with self.assertRaises(m.Stop):
+                self.invoke(sender=SENDER, amount=NANO)
+        self.state[OWNER,0,4+2*SENDER]=0
+        with patch.dict(self.keys,{SENDER:'fe'*32}), self.assertRaises(m.Stop):
+            self.invoke(sender=SENDER, amount=NANO)
+        for balance in [2*g.FUND-NANO-1, g.MAX_FELT-NANO+1]:
+            self.state[OWNER,0,0]=balance
+            with self.assertRaises(m.Stop):
+                self.invoke(sender=SENDER, amount=NANO)
+        self.assertFalse(self.calls)
+        self.assertFalse((self.work/'grant.started').exists())
+
+    def test_extra_credit_during_submission_is_detected(self):
+        self.state[SENDER,0,3+2*OWNER]=NANO
+        self.failure='changed_amount'
+        for _ in range(2):
+            with self.assertRaises(m.Stop):
+                self.invoke(sender=SENDER, amount=NANO)
+        self.assertEqual(len(self.calls),1)
+        self.assertEqual(m.load(self.work/'grant.json')['transactionHash'],TX)
 
     def test_faucet_requires_one_current_pending_transfer(self):
         for amount in [0, AMOUNT-1, AMOUNT+1, AMOUNT*2]:

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Public evidence only. No native CLI, signer, secret, account connection or write.
+import {grantTx,settlementTx,verifyRun} from './moon-receipts.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {MOON_PASS_ID,refreshPass,verifyPassCode} from '../src/moon-pass.js'
@@ -21,10 +22,14 @@ try {
     throw Error('Unrecognized Moon Pass deployment.')
   if(!args.length)console.log('Offline artifact and collection verified. Use --staging to check the public chain.')
   else {
-    const res=await fetch('https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/'+tx,
-      {redirect:'error',signal:AbortSignal.timeout(20000)})
-    const {data}=await res.json()
-    if(!res.ok||data?.status!=='included'||data.tx_type!=='DeployContract'||data.owner_user_id!==pair.owner||
+    async function receipt(hash){
+      const res=await fetch('https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/'+hash,
+        {redirect:'error',signal:AbortSignal.timeout(20000)})
+      if(!res.ok)throw Error('Staging receipt unavailable for '+hash+'.')
+      return (await res.json()).data
+    }
+    const [data,grant,mint]=await Promise.all([tx,grantTx,settlementTx].map(receipt))
+    if(data?.status!=='included'||data.tx_type!=='DeployContract'||data.owner_user_id!==pair.owner||
        data.result?.contract_id!==pair.cid||data.included_checkpoint_id!==release.checkpoint||data.content_hash!==tx)
       throw Error('Staging deployment receipt not verified.')
     await verifyPassCode(release.checkpoint)
@@ -32,6 +37,6 @@ try {
     const scope=await verifyMoonScope({...pair,cp:state.cp})
     if(scope.publicKey!==key)throw Error('Unexpected registered session key.')
     console.log(JSON.stringify({network:release.network,deployment:tx,includedAt:release.checkpoint,
-      registered:true,policyFingerprint:scope.fingerprint,...state},null,2))
+      registered:true,policyFingerprint:scope.fingerprint,...state,...verifyRun(grant,mint,state)},null,2))
   }
 } catch(error) {console.error(error.message);process.exitCode=1}

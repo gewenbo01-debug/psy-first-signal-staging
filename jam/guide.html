@@ -165,6 +165,33 @@ node scripts/watch-game.mjs &quot;$CHECK/game.psy.json&quot; --cid 1584 --uid 99
 <p><strong>Check the live example without a wallet.</strong> Contract 1657 was included at checkpoint 473476. The demo owner is 994800 and its dedicated SD wallet is 1317800. An account registration, a grant and an NFT are three different records. <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror?pass=994800.1317800">Open the public pair</a> and choose <strong>Check on-chain status</strong>, or run the command below. Do not fund or pair with these example IDs.</p>
 <pre><code class="language-sh">node scripts/verify-moon-pass.mjs --staging
 </code></pre>
+<h3 id="verified-moon-mirror-run">Verified Moon Mirror run</h3><p>The public page recorded two automated rounds in real time. The owner signed once with the native wallet. The browser exported both wins to a restricted local signer. The session wallet submitted one batch that settled the scores and minted <strong>Twin Moons</strong> to owner <strong>994800</strong>. No separate NFT claim was needed.</p>
+<table>
+<thead>
+<tr>
+<th>Psy Staging record</th>
+<th>Included at</th>
+<th>What to verify</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/864ff8144d5ab360a0624343c7522745315633e83c01c33a0fd16eb3b412020c">Session registration</a></td>
+<td>473501</td>
+<td>The registered session wallet is 1317800. Check the policy fingerprint against the local build.</td>
+</tr>
+<tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/1e461fc432d76a13e41a4b48e11433c0e67889980fd26cd3b6691fe68ac00105">Owner grant</a></td>
+<td>474467</td>
+<td>Nonce 1, valid through checkpoint 474815. The grant included 1.000064 test PSY for the session.</td>
+</tr>
+<tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/14d78886ee2b39a91444827d76234d70636cc610bbf7054ad58c7a97303672dc">Settlement and NFT</a></td>
+<td>474496</td>
+<td>Replay words 10856025 and 10856793 scored 1,500 and 1,180. The total is 2,680.</td>
+</tr>
+</tbody></table>
+<p>The verifier checks the indexed receipts, contract code, registration, policy, both replays and current ownership. Expect <code>claimed: true</code> and token ID <code>0x89c0e88182e962a288bbbaf5013259d0d66a31cac546330ae2da06412cceaba5</code>. An expired grant leaves the collectible intact.</p>
+<p>The contract recorded execution at checkpoints 474455 and 474485. The indexer recorded inclusion later. A native CLI transaction hash can differ from the indexed <code>UserEndcap</code> content hash. Find the batch by signer and inclusion checkpoint, then match its contract slots before sharing a receipt. A missing hash lookup is not a reason to resubmit.</p>
 <h3 id="set-up-your-own-session">Set up your own session</h3><p>Use the full SDK ZIP and the Staging build of <code>psy_user_cli</code> from mcp-16. Check that <code>wallet sd-key-policy-fingerprint</code> and <code>--sign-type sd-key-dpn</code> are available. The ordinary browser release needs neither. The browser extension alone cannot hold this programmable signer. The session wallet is a separate account controlled by the developer. It never receives the owner&#39;s private key.</p>
 <ol>
 <li>Set <code>OWNER</code> to your public numeric ID. Set <code>WORK</code> to a new absolute directory outside the SDK. Configure <code>PSY_STAGING_CLI</code> and <code>PSY_CONFIG_PATH</code> with absolute paths to the executable and the reviewed Staging network file. Review the supplied <code>moon-pass/staging.json</code>. The signer checks the network magic, endpoints and fees.</li>
@@ -184,7 +211,9 @@ python3 -B scripts/moon_session.py status --owner &quot;$OWNER&quot; --work &quo
 </ul>
 <pre><code class="language-sh">python3 -B scripts/moon_grant.py --owner &quot;$OWNER&quot; --work &quot;$WORK&quot;
 </code></pre>
-<p>For native test PSY, use <strong>Faucet</strong> in the Staging extension and complete the verification. If a single confirmed faucet payment is still pending, include <code>--claim-from OPERATOR_ID</code> on the owner plan and submission. The CLI requires the exact published amount from an active faucet operator. Check the grant and <code>inward</code> amount with <code>status</code> before playing. Unspent funding can remain locked. Never send extra funds.</p>
+<p>For native test PSY, use <strong>Faucet</strong> in the Staging extension and complete the verification. If a single confirmed faucet payment is still pending, include <code>--claim-from OPERATOR_ID</code> on the owner plan and submission. The CLI requires the exact published amount from an active faucet operator.</p>
+<p>If another Staging wallet funded the owner, use <code>--incoming-from SENDER_ID --incoming-nano AMOUNT</code> instead of <code>--claim-from</code> on both the plan and submission. Enter the full unclaimed amount from that sender in base units. For example, 1.1 test PSY is <code>1100000000</code>. The owner claims the pending transfer, grants access and funds the session in a single transaction. Do not send another payment from that wallet until confirmation. The native claim takes the full pending balance from its sender.</p>
+<p>Check the grant and <code>inward</code> amount with <code>status</code> before playing. Unspent funding can remain locked. Never send extra funds.</p>
 <h3 id="play-settle-and-verify">Play, settle and verify</h3><p>Use a trusted SDK build on a private machine. Start the local signer after confirming the grant. It listens on loopback for up to 15 minutes. Open its private terminal URL and wait for the automatic status check. Keep that URL private. It authorizes one settlement. Catch at least nine of twelve moons twice. A loss keeps your first win. Play does not prompt the owner wallet. Choose <strong>Settle &amp; mint on Psy Staging</strong> once to sign with the dedicated account. The terminal must stay open.</p>
 <pre><code class="language-sh">python3 -B scripts/moon_play.py --owner &quot;$OWNER&quot; --work &quot;$WORK&quot; --send
 </code></pre>

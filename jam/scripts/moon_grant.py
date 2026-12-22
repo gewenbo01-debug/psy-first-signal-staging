@@ -7,8 +7,10 @@ MOON_SESSION_PASSWORD as moon_session.py. Configure the owner's native signer
 separately as for moon-staging.py. Never pass credentials on the command line.
 
 The delegate UID is permanent. Revocation stops settlement but cannot recover
-funds. An optional --claim-from accepts one pending faucet transfer to the
-owner. This command never requests faucet funds. After an uncertain result
+funds. Use --claim-from for one pending faucet transfer, or pair --incoming-from
+with --incoming-nano for an ordinary pending transfer to this owner. The native
+claim collects all pending funds from that sender. The amount is checked before
+and after submission. Avoid concurrent transfers. After an uncertain result
 use moon_session.py status and inspect owner activity. Never resend blindly.
 """
 import argparse
@@ -27,6 +29,7 @@ FAUCET = 'https://faucet-stg.psy-protocol.xyz'
 OPERATORS = frozenset({1690536, 379816, 1428392, 904104, 1952680,
                        248744, 1297320, 773032, 1821608, 510888})
 FUND = 1_000_064_000
+MAX_FELT = 0xffffffff00000000
 
 
 def calls(cid, delegate, source):
@@ -74,7 +77,12 @@ def owner_cli(wallet, args, filename):
     return m.load(output)
 
 
-def live(work, folder, invite, source):
+def claimed_total(owner, source, cp):
+    slot = 4 + source * 2
+    return m.leaf(owner, cp, 0, slot // 4)[slot % 4]
+
+
+def live(work, folder, invite, source, expected=None):
     owner, cid, delegate = (invite[k] for k in ('owner', 'cid', 'delegate'))
     marker, receipt = work / 'grant.started', work / 'grant.json'
     require(not any(p.exists() or p.is_symlink() for p in (marker, receipt)),
@@ -103,14 +111,23 @@ def live(work, folder, invite, source):
     sent = 3 + delegate*2
     require(m.inward(owner, delegate, cp) == 0 and m.leaf(owner, cp, 0, sent//4)[sent%4] == 0,
             'Prior session funding detected. Check status before taking any action.')
-    incoming = faucet_inward(source, owner, cp)
-    require(m.leaf(owner, cp, 0, 0)[0] + incoming >= FUND + m.sd.MAX_FEE,
-            'Insufficient test PSY for funding and the owner fee allowance.')
+    if expected is None:
+        incoming = faucet_inward(source, owner, cp)
+    else:
+        require(wallet.lookup(m.account(source, cp), cfg, 2) == source,
+                'Incoming sender is not registered on Psy Staging.')
+        incoming = m.inward(source, owner, cp)
+        require(incoming == expected, 'Unclaimed amount differs from --incoming-nano.')
+    previous = claimed_total(owner, source, cp) if source is not None else 0
+    available = m.leaf(owner, cp, 0, 0)[0] + incoming
+    require(available <= MAX_FELT, 'The incoming transfer would overflow the owner balance.')
+    require(available >= FUND + m.sd.MAX_FEE, 'Insufficient test PSY for funding and the owner fee allowance.')
     bundle = calls(cid, delegate, source)
     file = folder / 'owner-calls.json'
     m.reserve(file, bundle)
     # Exclusive, durable reservation before the only command that can submit.
-    m.reserve(marker, dict(checkpoint=cp, calls=bundle, incoming=incoming, policyFingerprint=fingerprint, **invite))
+    m.reserve(marker, dict(checkpoint=cp, calls=bundle, incoming=incoming,
+                           previouslyClaimed=previous, policyFingerprint=fingerprint, **invite))
     result = owner_cli(wallet, ['call', *cfg, '--contract-calls-file', str(file),
                                 '--wait-until-confirmation'], 'owner-result.json')
     confirmed = uint(result['confirmed_checkpoint'])
@@ -123,7 +140,8 @@ def live(work, folder, invite, source):
     nonce, actual, deadline, start = m.leaf(owner, confirmed, cid, 0)
     require(nonce == 1 and actual == delegate and cp <= start <= confirmed <= deadline
             and deadline == start + 360 and m.inward(owner, delegate, confirmed) == FUND
-            and (source is None or m.inward(source, owner, confirmed) == 0),
+            and (source is None or (m.inward(source, owner, confirmed) == 0
+                 and claimed_total(owner, source, confirmed) == previous + incoming)),
             'Confirmed state differs from the grant plan. Do not resend.')
     return dict(action='grant_confirmed', transactionHash=tx, checkpoint=confirmed,
                 nonce=nonce, deadline=deadline, inward=FUND, claimed=incoming, policyFingerprint=fingerprint, **invite)
@@ -134,6 +152,8 @@ def run(argv=None):
     parser.add_argument('--owner', required=True, type=int, help='Owner Staging user ID')
     parser.add_argument('--work', required=True, type=Path, help='Private registered Moon session directory')
     parser.add_argument('--claim-from', type=int, metavar='UID', help='Claim one pending faucet transfer first')
+    parser.add_argument('--incoming-from', type=int, metavar='UID', help='Registered non-faucet sender to claim from')
+    parser.add_argument('--incoming-nano', type=int, metavar='AMOUNT', help='Exact unclaimed amount in nanoPSY')
     parser.add_argument('--send', action='store_true', help='Submit one owner transaction after verification')
     args = parser.parse_args(argv)
     owner, cid = uint(args.owner, m.MAX_UID), m.release()
@@ -149,12 +169,22 @@ def run(argv=None):
             'Invitation does not match this owner and release.')
     require(args.claim_from is None or args.claim_from in OPERATORS - {owner, delegate},
             'Only a distinct Staging faucet operator can be claimed from.')
+    require((args.incoming_from is None) == (args.incoming_nano is None),
+            'Use --incoming-from and --incoming-nano together.')
+    source = args.claim_from
+    if args.incoming_from is not None:
+        require(source is None, 'Choose either --claim-from or --incoming-from.')
+        source = uint(args.incoming_from, m.MAX_UID)
+        uint(args.incoming_nano, MAX_FELT)
+        require(source not in OPERATORS and source not in (owner, delegate),
+                'Use a distinct non-faucet sender for --incoming-from.')
     require(FUND == m.sd.MAX_FEE, 'Delegate fee policy changed.')
     if not args.send:
-        return dict(action='offline_plan', calls=calls(cid, delegate, args.claim_from),
+        return dict(action='offline_plan', calls=calls(cid, delegate, source),
+                    incomingFrom=args.incoming_from, incomingNano=args.incoming_nano,
                     funding=FUND, ownerFeeAllowance=m.sd.MAX_FEE, permanentDelegate=True, **invite)
     with tempfile.TemporaryDirectory() as temp:
-        return live(work, Path(temp), invite, args.claim_from)
+        return live(work, Path(temp), invite, source, args.incoming_nano)
 
 
 if __name__ == '__main__':
