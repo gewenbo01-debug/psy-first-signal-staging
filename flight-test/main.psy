@@ -1,0 +1,52 @@
+// Staging-only test souvenir. One wallet. No official rewards.
+// Reads completed games and a Signal trial from #1642. Writes only its own slots.
+use std::prelude::*;
+
+#[derive(Event)]
+pub struct StagingTestMinted {
+    pub kind: Felt,
+    pub user: Felt,
+    pub token: Hash,
+    pub metadata: Hash,
+}
+
+#[contract]
+#[derive(Storage)]
+pub struct StagingTestSouvenir {
+    pub records: [Felt; 12],
+}
+
+impl StagingTestSouvenirRef {
+    #[contract_method]
+    pub fn claim_test_souvenir(crew_choice: Felt) {
+        let uid = get_user_id();
+        let cid = get_contract_id();
+        let cp = get_checkpoint_id();
+        assert(get_caller_contract_id() == 4294967296, "direct wallet call required");
+        assert(uid == 994800, "test wallet only");
+        assert(crew_choice == 1, "test crew only");
+        let wallet = StagingTestSouvenirRef::new(ContractMetadata::current());
+        assert(wallet.records[0].get() == 0, "already collected");
+        // The published state layout of Passport 1642 uses these slot offsets.
+        let passport = StagingTestSouvenirRef::new(ContractMetadata::new(1642, uid));
+        let mask = passport.records[1].get();
+        let crew = passport.records[2].get();
+        let trials = passport.records[3].get();
+        let xp = passport.records[4].get();
+        let level = passport.records[5].get();
+        assert(mask == 7 && trials >= 1 && xp >= 200 && level >= 3, "progress required");
+        assert(crew == crew_choice, "wrong crew");
+        let token = hash_two_to_one([cid, 99, 0, 0], [uid, 0, 0, 0]);
+        let metadata = hash_two_to_one([4018525863, 1515818679, 373701732, 3360554422], [3844443980, 2069680702, 1860967955, 2459112209]);
+        wallet.records[0] = 1;
+        wallet.records[1] = crew;
+        wallet.records[2] = cp;
+        wallet.records[3] = level;
+        for j in 0..4 {
+            wallet.records[(j as Felt) + 4] = token[j as Felt];
+            wallet.records[(j as Felt) + 8] = metadata[j as Felt];
+        }
+        let event = StagingTestMinted { kind: 99, user: uid, token, metadata };
+        event.emit();
+    }
+}

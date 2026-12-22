@@ -1,0 +1,13 @@
+{
+  "name": "Psychonaut Flight Test · Staging only",
+  "description": "Single-wallet QA souvenir for the three verified game stamps and a Signal trial recorded on Psy Staging. No official rewards, XP, eligibility, real-world value or transfer rights.",
+  "network": "Psy Staging",
+  "testOnly": true,
+  "rewards": [],
+  "transferable": false,
+  "passport": 1642,
+  "pilot": 994800,
+  "crew": 1,
+  "games": [1584, 1636, 1583],
+  "supply": 1
+}

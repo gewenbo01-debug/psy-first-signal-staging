@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="../jam/assets/psy-wordmark.svg"><meta name="robots" content="noindex"><title>Psychonaut Flight Test · Psy Arcade</title>
+<style>
+@font-face{font-family:Space;src:url(../jam/assets/space.woff2)}@font-face{font-family:Archivo;src:url(../jam/assets/archivo.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#f3f8ff;color:#0a2962;font:17px/1.42 Space,Arial,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:15px 5%;background:white;font-size:20px}header img{width:86px}
+header span{margin-left:auto;font-size:13px;text-transform:uppercase;color:#0d4cca}
+main{margin:6vh auto;width:min(90%,880px)}
+small{letter-spacing:1.6px;font:bold 13px Space;color:#0d4cca}
+h1{font:italic 900 clamp(37px,5vw,56px)/1 Archivo;margin:12px 0 25px;letter-spacing:-2.2px}
+article{border-radius:24px;overflow:hidden;border:1px solid #c9dfff;background:white}
+section{background:linear-gradient(120deg,#062674 0%,#0d57ed 60%,#47dfff);display:flex;align-items:center;padding:26px 5%;gap:5%;color:white}
+h2{margin:5px 0 0;font-size:clamp(29px,4vw,38px)}section p{margin:8px 0 0;font-size:16px;color:#e3f7ff}
+section img{width:clamp(90px,22%,172px);border:4px solid #fff;box-shadow:0px 10px 20px #00256240;border-radius:18%;margin-left:auto;transform:rotate(5deg)}
+aside{padding:20px 5% 27px}button,a{font:600 16px Space}button{cursor:pointer;border:0;padding:14px 24px;border-radius:12px;background:#0a4ce5;color:#fff}button:disabled{opacity:.6}a{color:#0a4ce5}code{display:block;overflow-wrap:anywhere;margin:10px 0;font:14px/1.5 monospace}b{color:#076856}
+footer{font-size:15px;padding:12px 0}aside p{margin:0 0 16px}#receipt{display:inline-flex;margin-top:15px}#receipt[hidden]{display:none}
+@media(max-width:540px){section p{font-size:13px}main{margin:4vh auto}section{padding:20px 5%}header img{width:62px}header{gap:9px;font-size:17px}header span{font-size:11px}h1{font-size:34px}}
+nav{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:22px;align-items:center}
+#receipt{margin:0}#token{padding:11px 15px;background:#f1f6ff;border-radius:10px;margin-top:8px}
+#status{min-height:25px;margin:0 0 22px;color:#155b59;font-weight:600}
+#retry{margin-bottom:14px}aside label{font-size:14px}footer{line-height:1.6}
+@media(max-width:405px){h1{font-size:30px}section h2{font-size:23px}section div{font-size:13px}}
+</style>
+<header><img src="../jam/assets/psy-wordmark.svg" alt="Psy"> Arcade <span>Psy Staging · Test only</span></header>
+<main><small>TEST COLLECTION #1646 &nbsp; / &nbsp; 1 OF 1</small><h1>Psychonaut Flight Test</h1>
+<article><section><div>STAGING SOUVENIR<h2>Pilot #994800</h2><p id="record">3 verified stamps · 1 Signal trial · Level 3 at mint</p></div><img src="../jam/assets/psychonaut.png" alt="Psychonaut"></section>
+<aside><p id="status" role="status">Checking the receipt and ownership on Psy Staging…</p>
+<button hidden id="retry">Check again</button>
+<label for="token">Test token ID</label><code id="token">0xffaa880969e0e259d707b292ac35cf15f5a9f1e25a0e0a8f3ff5c64006346cd3</code>
+<nav><a id="receipt" href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/6188782eedaef4b615c7a87f583a66c3b631d0ea4c726b56c74f4979e617bd1f" rel="noopener" target="_blank">Mint receipt ↗</a><a href="manifest.json">Metadata ↗</a><a href="../jam/#pilot/994800">Pilot profile ↗</a></nav>
+</aside></article><footer>This wallet-bound test collectible grants no Pilot NFT, XP, ranking benefits or official rewards. Season 1 collection #1644 has separate requirements. <a href="../jam/">Play Psy Arcade →</a></footer></main>
+<script type="module" src="verify.js"></script></html>
