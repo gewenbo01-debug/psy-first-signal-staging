@@ -1,3 +1,4 @@
+import {stagingRead} from './staging-read.js'
 // Passport stores execution checkpoints, not the later inclusion checkpoint
 // or a client date. The issuer must read these slots from Staging itself.
 const coordinator = 'https://coordinator-stg.psy-protocol.xyz'
@@ -26,7 +27,7 @@ export function nextSlot(slots, latestDay) {
 }
 
 export async function blockTime(cp) {
-  const res = await fetch(coordinator, {
+  const res = await stagingRead(coordinator, {
     method:'POST', headers:{'Content-Type':'application/json'},
     credentials:'omit', redirect:'error', cache:'no-store', signal:AbortSignal.timeout(10000),
     body:JSON.stringify({jsonrpc:'2.0',id:cp,method:'psy_get_checkpoint_leaf_data',params:[cp]})

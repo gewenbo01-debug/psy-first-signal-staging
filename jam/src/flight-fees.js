@@ -1,3 +1,4 @@
+import {stagingRead} from './staging-read.js'
 // Public, read-only Psy Staging data. A wallet's UTXOs, pending transfers and
 // unconfirmed approvals are outside the account balance at this checkpoint.
 const coordinator = 'https://coordinator-stg.psy-protocol.xyz'
@@ -14,7 +15,7 @@ export function formatTestPsy(amount) {
 }
 
 async function rpc(host, method, params, signal) {
-  const response = await fetch(host,{
+  const response = await stagingRead(host,{
     method:'POST', headers:{'Content-Type':'application/json'},
     credentials:'omit', redirect:'error', cache:'no-store', signal,
     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'psy_'+method,params})

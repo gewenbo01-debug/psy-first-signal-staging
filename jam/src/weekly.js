@@ -1,3 +1,4 @@
+import {stagingRead} from './staging-read.js'
 // Staging events locate pilots. Standings come from changes to the pinned
 // Passport at confirmed checkpoints. A practice score cannot enter this path.
 import {readLeaves} from './chain.js'
@@ -42,7 +43,7 @@ export function seasonAchievements(state){
 }
 
 async function request(url,signal,options={}){
-  const res=await fetch(url,{credentials:'omit',redirect:'error',cache:'no-store',
+  const res=await stagingRead(url,{credentials:'omit',redirect:'error',cache:'no-store',
     signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),...options})
   check(res.ok)
   const body=res.body.getReader(), decoder=new TextDecoder('utf8',{fatal:true})

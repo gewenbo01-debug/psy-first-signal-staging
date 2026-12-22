@@ -1,3 +1,4 @@
+import {stagingRead} from './staging-read.js'
 // Only a confirmed on-chain authorization may open a claim prompt. The event
 // supplies a public deadline; the issuer's four-word approval is authoritative.
 import {readLeaves} from './chain.js'
@@ -31,7 +32,7 @@ export async function recoverApproval(state){
   const since=Math.max(1,state.cp-120)
   const url='https://services-stg.psy-protocol.xyz/api/v1/events?contract_ids='+NFT_ID+
     '&method_ids=1940403150&from_checkpoint='+since+'&to_checkpoint='+state.cp+'&limit=512&offset=0'
-  const response=await fetch(url,{redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(9000)})
+  const response=await stagingRead(url,{redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(9000)})
   if(!response.ok)return null
   const result=await response.json()
   if(!result?.success||!Array.isArray(result.data?.events)||result.data.events.length>512)return null

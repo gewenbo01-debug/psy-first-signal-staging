@@ -1,3 +1,4 @@
+import {stagingRead} from './staging-read.js'
 import { COURSES, verifyReplay } from './session.js';
 import { tally } from './game.js';
 import { decodeRouteKey } from './route-key.js';
@@ -87,7 +88,7 @@ export async function connectPilot() {
 
 async function rpc(host, method, params) {
   try {
-    const res = await fetch(host, {
+    const res = await stagingRead(host, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'psy_' + method, params }),
       signal: AbortSignal.timeout(12000),
