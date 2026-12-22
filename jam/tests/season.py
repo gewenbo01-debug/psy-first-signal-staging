@@ -240,7 +240,8 @@ def exercise(browser, base, output, touch):
         capture('level')
         # A delayed load or a cross-tab score update used to discard a pending
         # wallet connection. The fixture declines locally without issuing an RPC.
-        expect(get('#flightPanel')).to_contain_text('NFT claims are paused')
+        expect(get('#flightPanel')).to_contain_text('Discord linking is not live yet.')
+        expect(get('#flClaim')).to_have_count(0)
         page.evaluate("""() => {
           window.pendingFixture = {
             request() { throw Error('Unexpected wallet method') },
