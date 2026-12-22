@@ -44,7 +44,7 @@ const gt=(a,b)=>bool(16,a,b)
 const lt=(a,b)=>bool(17,a,b)
 const four=f=>[0,1,2,3].map(f)
 
-function settlement(rules,binding){
+function settlement(rules,binding,delegated){
   const definitions=[],refs=new Map(),counts=Array(7).fill(0)
   const assertions=[],state_commands=[],state_command_resolution_indices=[]
   function ref(v){
@@ -60,9 +60,11 @@ function settlement(rules,binding){
     return v.id=refs.get(key)
   }
   const zero=lit(0),one=lit(1),yes=bool(2,1)
-  const owner=felt(46,0),cid=felt(47,0),cp=felt(48,0)
-  const nonce=felt(0,0),first=felt(0,1),second=felt(0,2)
-  const circuit_inputs=[nonce,first,second].map(ref)
+  const actor=felt(46,0),cid=felt(47,0),cp=felt(48,0)
+  const owner=delegated?felt(0,0):actor
+  const offset=delegated?1:0
+  const nonce=felt(0,offset),first=felt(0,offset+1),second=felt(0,offset+2)
+  const circuit_inputs=(delegated?[owner,nonce,first,second]:[nonce,first,second]).map(ref)
   const command=entry=>{
     state_commands.push(entry)
     state_command_resolution_indices.push(definitions.length)
@@ -70,6 +72,15 @@ function settlement(rules,binding){
   const get=slot=>{
     const n=state_commands.length
     command({type:'GetSelfUserCurrentContractStateSlotRange',sub_slot_index:ref(lit(slot)),length:4})
+    return four(i=>at(node(5,55,n),i))
+  }
+  const readOwnerGrant=()=>{
+    if(!delegated)return get(0)
+    // The third command reads the owner's grant, never the delegate's.
+    // mcp-16 resolves contract height from word 9 of the first command.
+    const n=state_commands.length,height=ref(at(node(5,55,0),9))
+    command({type:'GetOtherUserContractStateSlotRange',user_id:ref(owner),contract_id:ref(cid),
+      sub_slot_index:ref(zero),length:4,contract_state_tree_height:height})
     return four(i=>at(node(5,55,n),i))
   }
   const set=(slot,values)=>command({type:'SetContractStateSlotRange',condition:ref(yes),
@@ -119,7 +130,7 @@ function settlement(rules,binding){
   }
 
   command({type:'GetContractLeaf',contract_id:ref(cid)})
-  const [existing]=get(4),[issued,holder,deadline,start]=get(0)
+  const [existing]=get(4),[issued,holder,deadline,start]=readOwnerGrant()
   // The native compiler resolves the first write's fixed fields before points.
   ref(yes);ref(owner);ref(cp)
   const left=score(first),right=score(second)
@@ -131,26 +142,31 @@ function settlement(rules,binding){
   set(16,metadata)
 
   require(eq(felt(79,0),lit(2**32)),'direct wallet call required')
-  require(and(gt(owner,zero),lt(owner,lit(2**21))),'registered account required')
+  const validAccount=id=>and(gt(id,zero),lt(id,lit(2**21)))
+  require(validAccount(actor),'registered account required')
+  if(delegated)require(and(validAccount(owner),bool(8,eq(owner,actor))),'distinct owner required')
   inBounds()
   require(eq(existing,zero),'already minted')
   inBounds()
+  if(delegated)require(eq(holder,actor),'unauthorized delegate')
   require(and(eq(issued,nonce),gt(nonce,zero)),'stale nonce')
-  require(eq(holder,owner),'wrong owner')
+  if(!delegated)require(eq(holder,owner),'wrong owner')
   require(gt(deadline,zero),'revoked')
   require(and(le(start,cp),le(cp,deadline)),'outside grant window')
   left.check()
   right.check()
   four(inBounds)
-  const events=[{condition:ref(yes),checkpoint_id:ref(cp),user_id:ref(owner),contract_id:ref(cid),
-    data:[lit(3),owner,owner,nonce,...token,...metadata].map(ref)}]
-  return {name:'settle_game',method_id:1123957345,circuit_inputs,circuit_outputs:[],
+  const events=[{condition:ref(yes),checkpoint_id:ref(cp),user_id:ref(actor),contract_id:ref(cid),
+    data:[lit(3),owner,actor,nonce,...token,...metadata].map(ref)}]
+  const name=delegated?'settle_moon_pass':'settle_game'
+  const method_id=delegated?3969826962:1123957345
+  return {name,method_id,circuit_inputs,circuit_outputs:[],
     state_commands,state_command_resolution_indices,assertions,definitions,events}
 }
 
 // Reconstruct the exact little-endian mcp-16 contract_code.bin envelope,
 // including the terminal zero flag. All VM methods here have no return data.
-function binary(circuits,codes){
+export function binary(circuits,codes){
   const bytes=new Uint8Array(11+codes.reduce((sum,b)=>sum+24+b.length,0))
   const view=new DataView(bytes.buffer)
   view.setUint16(0,4,true)
@@ -173,8 +189,14 @@ export async function compilePair(game,html){
   validateEntry({game:snapshot,html,proof:null},true)
   if(!html.trim())throw Error('Missing game scene.')
   const binding=await bindingHash(snapshot,html)
-  const artifact=pairTemplate(),circuits=artifact.circuit_definitions
-  circuits.push(settlement(snapshot.rules,binding))
+  return finishPair(pairTemplate(),snapshot.rules,binding,binding,false)
+}
+
+// A separate template keeps the SD Key ABI out of the original V3 release.
+// Only pass SDK-owned templates here. Neither compiler imports game scripts.
+export async function finishPair(artifact,rules,binding,metadataHash,delegated){
+  const circuits=artifact.circuit_definitions
+  circuits.push(settlement(rules,metadataHash,delegated))
   const codes=circuits.map(encodeCircuit)
   const [artifactHash,codeHash,...hashes]=await Promise.all([
     sha256(utf8.encode(JSON.stringify(artifact))),sha256(binary(circuits,codes)),...codes.map(sha256)
@@ -182,5 +204,5 @@ export async function compilePair(game,html){
   const methods=circuits.map(({name,method_id,circuit_inputs},i)=>({
     name,id:method_id,inputs:circuit_inputs.length,hash:hashes[i]
   }))
-  return {artifact,artifactHash,binding,codeHash,methods,metadataHash:binding}
+  return {artifact,artifactHash,binding,codeHash,methods,metadataHash}
 }

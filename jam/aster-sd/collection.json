@@ -1,0 +1,14 @@
+{
+  "name": "Aster's Return · Twin Orbits",
+  "description": "A non-transferable Psy Staging collectible for two wins verified in one delegated settlement. No Passport credit or payout.",
+  "image": "https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/assets/ghost.png",
+  "network": "Psy Staging",
+  "game": "aster-back-to-orbit",
+  "binding": "cb538b693bb40ab1248d7aea16def4f9c9e48d87ce1850a45966e098d591b641",
+  "edition": 1,
+  "transferable": false,
+  "maxPerOwner": 1,
+  "wins": 2,
+  "turns": 8,
+  "target": 30
+}

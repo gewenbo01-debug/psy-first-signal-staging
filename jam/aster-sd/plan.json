@@ -1,0 +1,15 @@
+{
+  "artifactSha256": "826f85b708326a67a70bfa445f0dd458a176fae9d614487f802e732dbfb08f91",
+  "contractCodeSha256": "f2f4caf4d2bfa752fdd5274846b122a0fe89390202ffb8cf01714217196bbf49",
+  "metadataSha256": "7572e12c6722f5a61562ef3c80174603feda975ea2b6637580529bce2587afec",
+  "methods": {
+    "authorize_moon": 3901050046,
+    "revoke_moon": 2984929841,
+    "settle_moon_pass": 3969826962
+  },
+  "codeSha256": {
+    "authorize_moon": "db42b8d9cf03fd27e8ca2ff4904c3d918af25a3f7b63c0bd7991135f9a8dfae8",
+    "revoke_moon": "a1b553d5d9e94c5cc5437de5b6eadfe84e3a6b191e9884266c45729df3391f6e",
+    "settle_moon_pass": "0f4d4754b6b097e193375e4e0db2ba99a3980265b0ebb0d6ebb70dd6403dabfb"
+  }
+}

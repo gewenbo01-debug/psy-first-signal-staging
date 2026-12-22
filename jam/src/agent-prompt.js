@@ -7,6 +7,7 @@ const feedback=document.getElementById('agent-status')
 const manual=document.getElementById('agent-prompt')
 const base='https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/'
 const modes={
+  sd:['Native SD Key session package','One Psy Wallet approval for two wins and an automatic mint. Requires sd-key/1 on Staging. Deployment is separate.'],
   release:['Staging release for your approval','Choose Score only. Approve deployment and the example score in Psy Wallet. Test PSY fees apply.'],
   pair:['Two wins + NFT for your approval','Requires the private Psy · Arcade Staging 0.4.50.2 test build. Approve deployment, then one session. Win twice to settle automatically. Test PSY fees apply.'],
   preview:['Playtest link','Anyone with this link can read the rules, scene and solution. No wallet needed.'],
@@ -31,6 +32,11 @@ function agentTask(brief,scope){
   const preview='python3 -B scripts/arcade.py browser "$GAME" --share-preview'
   task.push(scope==='preview'?preview:'node scripts/quickstart.mjs "$GAME"',
     'Check the full previewUrl in a fresh browser. Give me the clickable link, game.psy.json, preview.md, both source files, screenshots and test results. The link includes the source and winning solution. If chat shortens it, import the file at '+base+'preview.html')
+  if(scope==='sd')return [...task,
+    'Follow Native SD Key sessions in BUILD.md. Run OUT="$(mktemp -d)" then node aster-sd/generate.mjs "$GAME" "$OUT". Return the entire output with deploy.html, plan.json, collection.json, source and compiled artifacts. Include local serving instructions for the wallet owner.',
+    'Adapt the host, sandbox, replay validation and receipt checks to this game. Use psy_getWalletBuildInfo to require sd-key/1. Request one session with the deployed contract and the compiled method hash. Use psy_executeSession after two wins. No fallback signer, no game extension and no secrets.',
+    'Leave all wallet actions to me. After I supply the deployment ID and receipts, verify the registered SD Key, owner grant, scores and NFT on Staging. Do not claim Community listing from deployment alone.'
+  ].join('\n')
   if(scope==='preview')return [...task,
     'Stop after the playtest handoff. Do not use a wallet or start a release.'
   ].join('\n')

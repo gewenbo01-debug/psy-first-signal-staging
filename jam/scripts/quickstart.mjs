@@ -55,7 +55,7 @@ function testGame(scratch, game) {
   const modules = join(ROOT,'node_modules')
   require(existsSync(join(modules,'esbuild')), 'Run npm ci in the extracted Psy Arcade SDK first.')
   const folders = new Set(['assets','src','scripts','tests','tools','receipts','examples','contract',
-    'duo-contract','flight-contract','moon-contract','moon-pass','moon-browser','pilot-companion'])
+    'duo-contract','flight-contract','moon-contract','moon-pass','aster-sd','moon-browser','pilot-companion'])
   mkdirSync(sdk,{mode:0o700})
   for (const name of readdirSync(ROOT)) {
     if (!folders.has(name) && !/^(?:package(?:-lock)?\.json|[\w.-]+\.(?:css|html|md))$/.test(name)) continue

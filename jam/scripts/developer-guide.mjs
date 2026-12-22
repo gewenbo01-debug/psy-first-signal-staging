@@ -43,7 +43,8 @@ export function developerGuide(markdown,version){
       <label for="agent-mode" class="scope">What should the agent deliver?</label>
       <select id="agent-mode" aria-describedby="agent-info">
         <option value="release" selected>Playtest + score release</option>
-        <option value="pair">Two wins + NFT</option>
+        <option value="sd">Native SD Key + NFT</option>
+        <option value="pair">Two wins + NFT (legacy)</option>
         <option value="preview">Playable link only</option>
         <option value="local">Private local build</option>
       </select>

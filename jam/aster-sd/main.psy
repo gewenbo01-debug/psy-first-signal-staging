@@ -1,0 +1,169 @@
+// Delegated Arcade, Psy Staging. The owner chooses one permanently dedicated delegate.
+// The owner can renew or revoke its temporary permission to settle two games.
+// Each delegate stores exactly one immutable NFT naming the original owner.
+use std::prelude::*;
+
+fn wallet_id() -> Felt {
+    let uid = get_user_id();
+    assert(get_caller_contract_id() == 4294967296, "direct wallet call required");
+    assert(uid > 0 && uid < 2097152, "registered account required");
+    uid
+}
+
+// Two bits per turn, least significant first. A timeout cannot count as a move.
+fn score_run(moves: Felt) -> Felt {
+    let fits = moves < 65536;
+    assert(fits, "extra turn data");
+    let bits = split_bits(moves * (fits as Felt), 16);
+    let mut state: Felt = 0;
+    let mut points: Felt = 0;
+
+    let action0 = bits[0] + 2 * bits[1];
+    assert(action0 > 0 && action0 <= 2, "invalid action");
+    let index0 = state * 4 + action0;
+    let targets0: [Felt; 4] = [0, 1, 0, 0];
+    let gains0: [Felt; 4] = [0, 1, 0, 0];
+    points += gains0[index0];
+    state = targets0[index0];
+
+    let action1 = bits[2] + 2 * bits[3];
+    assert(action1 > 0 && action1 <= 2, "invalid action");
+    let index1 = state * 4 + action1;
+    let targets1: [Felt; 8] = [0, 1, 0, 0, 0, 2, 0, 0];
+    let gains1: [Felt; 8] = [0, 1, 0, 0, 0, 1, 3, 0];
+    points += gains1[index1];
+    state = targets1[index1];
+
+    let action2 = bits[4] + 2 * bits[5];
+    assert(action2 > 0 && action2 <= 2, "invalid action");
+    let index2 = state * 4 + action2;
+    let targets2: [Felt; 12] = [0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0];
+    let gains2: [Felt; 12] = [0, 1, 0, 0, 0, 1, 6, 0, 0, 1, 12, 0];
+    points += gains2[index2];
+    state = targets2[index2];
+
+    let action3 = bits[6] + 2 * bits[7];
+    assert(action3 > 0 && action3 <= 2, "invalid action");
+    let index3 = state * 4 + action3;
+    let targets3: [Felt; 12] = [0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0];
+    let gains3: [Felt; 12] = [0, 1, 0, 0, 0, 1, 3, 0, 0, 1, 6, 0];
+    points += gains3[index3];
+    state = targets3[index3];
+
+    let action4 = bits[8] + 2 * bits[9];
+    assert(action4 > 0 && action4 <= 2, "invalid action");
+    let index4 = state * 4 + action4;
+    let targets4: [Felt; 12] = [0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0];
+    let gains4: [Felt; 12] = [0, 1, 0, 0, 0, 1, 3, 0, 0, 1, 6, 0];
+    points += gains4[index4];
+    state = targets4[index4];
+
+    let action5 = bits[10] + 2 * bits[11];
+    assert(action5 > 0 && action5 <= 2, "invalid action");
+    let index5 = state * 4 + action5;
+    let targets5: [Felt; 12] = [0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0];
+    let gains5: [Felt; 12] = [0, 1, 0, 0, 0, 1, 3, 0, 0, 1, 6, 0];
+    points += gains5[index5];
+    state = targets5[index5];
+
+    let action6 = bits[12] + 2 * bits[13];
+    assert(action6 > 0 && action6 <= 2, "invalid action");
+    let index6 = state * 4 + action6;
+    let targets6: [Felt; 12] = [0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0];
+    let gains6: [Felt; 12] = [0, 1, 0, 0, 0, 1, 3, 0, 0, 1, 6, 0];
+    points += gains6[index6];
+    state = targets6[index6];
+
+    let action7 = bits[14] + 2 * bits[15];
+    assert(action7 > 0 && action7 <= 2, "invalid action");
+    let index7 = state * 4 + action7;
+    let targets7: [Felt; 12] = [0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0];
+    let gains7: [Felt; 12] = [0, 1, 0, 0, 0, 1, 6, 0, 0, 1, 12, 0];
+    points += gains7[index7];
+    state = targets7[index7];
+    assert(points >= 30, "winning replay required");
+    points
+}
+
+#[derive(Event)]
+pub struct ArcadeGrant {
+    pub kind: Felt,
+    pub owner: Felt,
+    pub delegate: Felt,
+    pub nonce: Felt,
+    pub deadline: Felt,
+}
+
+#[derive(Event)]
+pub struct ArcadeMinted {
+    pub kind: Felt,
+    pub owner: Felt,
+    pub delegate: Felt,
+    pub nonce: Felt,
+    pub token: Hash,
+    pub metadata: Hash,
+}
+
+#[contract]
+#[derive(Storage)]
+pub struct DelegatedArcade {
+    pub records: [Hash; 5],
+}
+
+impl DelegatedArcadeRef {
+    #[contract_method]
+    pub fn authorize_moon(expected_nonce: Felt, delegate: Felt) {
+        let owner = wallet_id();
+        let cp = get_checkpoint_id();
+        assert(delegate > 0 && delegate < 2097152 && delegate != owner, "distinct delegate required");
+        assert(cp > 0 && cp <= 4294966935, "invalid checkpoint");
+        let wallet = DelegatedArcadeRef::new(ContractMetadata::current());
+        let grant = wallet.records[0].get();
+        assert(grant[0] == expected_nonce && expected_nonce < 4294967295, "stale nonce");
+        assert(grant[1] == 0 || grant[1] == delegate, "delegate locked");
+        let nonce = expected_nonce + 1;
+        let deadline = cp + 360;
+        wallet.records[0] = [nonce, delegate, deadline, cp];
+        let event = ArcadeGrant {kind: 1, owner, delegate, nonce, deadline};
+        event.emit();
+    }
+
+    #[contract_method]
+    pub fn revoke_moon(nonce: Felt) {
+        let owner = wallet_id();
+        let wallet = DelegatedArcadeRef::new(ContractMetadata::current());
+        let grant = wallet.records[0].get();
+        assert(grant[0] == nonce && nonce > 0, "stale nonce");
+        assert(grant[2] > 0, "already revoked");
+        wallet.records[0] = [nonce, grant[1], 0, grant[3]];
+        let event = ArcadeGrant {kind: 2, owner, delegate: grant[1], nonce, deadline: 0};
+        event.emit();
+    }
+
+    #[contract_method]
+    pub fn settle_moon_pass(owner: Felt, nonce: Felt, left_run: Felt, right_run: Felt) {
+        let delegate = wallet_id();
+        let cp = get_checkpoint_id();
+        let cid = get_contract_id();
+        assert(owner > 0 && owner < 2097152 && owner != delegate, "distinct owner required");
+        let wallet = DelegatedArcadeRef::new(ContractMetadata::current());
+        let existing = wallet.records[1].get();
+        assert(existing[0] == 0, "already minted");
+        let origin = DelegatedArcadeRef::new(ContractMetadata::new(cid, owner));
+        let grant = origin.records[0].get();
+        assert(grant[1] == delegate, "unauthorized delegate");
+        assert(grant[0] == nonce && nonce > 0, "stale nonce");
+        assert(grant[2] > 0, "revoked");
+        assert(grant[3] <= cp && cp <= grant[2], "outside grant window");
+        let left_points = score_run(left_run);
+        let right_points = score_run(right_run);
+        let token = hash_two_to_one([cid, 1, 0, 0], [owner, 0, 0, 0]);
+        let metadata = hash_two_to_one([1970463020, 1730344358, 358805308, 2149008899], [4275738462, 2729862005, 2152897486, 629649388]);
+        wallet.records[1] = [owner, nonce, cp, left_points + right_points];
+        wallet.records[2] = [left_run, right_run, left_points, right_points];
+        wallet.records[3] = token;
+        wallet.records[4] = metadata;
+        let event = ArcadeMinted {kind: 3, owner, delegate, nonce, token, metadata};
+        event.emit();
+    }
+}

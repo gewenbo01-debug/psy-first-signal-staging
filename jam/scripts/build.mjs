@@ -14,6 +14,9 @@ export const dist = join(root, 'dist');
 // trees, ad hoc receipts and previous builds must stay outside the download.
 function sources() {
   const names = [
+    'aster.html','aster.css',
+    ...['generate.mjs','compiler.js','template.js','README.md','main.psy','test_contract.py','plan.json','collection.json','deploy.html','deployment.json',
+      'build/abi.json','build/contract_code.bin','build/circuit_defs.json','build/compilation_artifact.json'].map(name=>'aster-sd/'+name),
     'index.html', 'style.css', 'passport.css', 'flight.css', 'season.css', 'weekly.css', 'share-card.css', 'rank-rewards.css', 'circuit.css', 'assets/qr.LICENSE.txt', 'launch.html', 'launch.css', 'creator.css', 'preview.html', 'playtest.html', 'playtest.css', 'GAME_JAM.md', 'MOON_MIRROR.md', 'AGENTS.md', 'BUILD.md', 'package.json', 'package-lock.json',
     'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/66.png', 'assets/ghost.png', 'assets/sky-flight.jpg', 'assets/rush-flight.jpg', 'src/poseidon.LICENSE.txt',
     ...['tango-tow','duskseed','starweave','lantern-reef','asters-return'].flatMap(id=>['game.json','scene.html'].map(name=>'examples/'+id+'/'+name)),
@@ -39,7 +42,7 @@ function sources() {
     ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']
       .map(name => 'contract/build/' + name),
   ];
-  for (const name of ['tests/pair-compiler.py','moon-browser/test_browser.py','moon-browser/deployment.json','moon-pass/test_browser.py','tests/preview.py','tests/social.py','tests/season.py','tests/browser_compiler.py','tests/browser-launch.py','scripts/arcade.py','scripts/arcade_metadata.py','tests/arcade_metadata.py','tests/arcade_circuit.py','tests/launch.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
+  for (const name of ['tests/aster-browser.py','tests/pair-compiler.py','moon-browser/test_browser.py','moon-browser/deployment.json','moon-pass/test_browser.py','tests/preview.py','tests/social.py','tests/season.py','tests/browser_compiler.py','tests/browser-launch.py','scripts/arcade.py','scripts/arcade_metadata.py','tests/arcade_metadata.py','tests/arcade_circuit.py','tests/launch.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
     'tests/arcade.py','tests/rules_contract.py','tests/stage_game.py','tests/publish_game.py','moon-contract/test_contract.py', 'scripts/moon-staging.py', 'tests/moon-cli.py', 'receipts/moon-proof.json', 'contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json', 'receipts/duo.json', 'receipts/duo-proof.json', 'receipts/solo-staging.json', 'receipts/solo-proof.json']) {
     if (existsSync(join(root, name))) names.push(name);
   }
@@ -271,6 +274,13 @@ const launch = await build({
   platform:'browser', target:'es2022', minify:true, legalComments:'eof',
 });
 site.set('launch.js', launch.outputFiles[0].contents);
+const aster=await build({
+  absWorkingDir:root,entryPoints:['src/aster-ui.js'],loader:{'.html':'text'},bundle:true,write:false,format:'iife',
+  target:'es2022',legalComments:'none',
+});
+site.set('aster.js',aster.outputFiles[0].contents);
+const asterVersion=createHash('sha256').update(site.get('aster.js')).update(site.get('aster.css')).digest('hex').slice(0,12);
+site.set('aster.html',Buffer.from(project.get('aster.html').toString().replace(/(aster\.js|aster\.css)"/g,'$1?v='+asterVersion+'"')));
 const preview=await build({
   absWorkingDir:root, entryPoints:['src/preview.js'], loader:{'.html':'text'}, bundle:true,
   write:false, format:'iife', platform:'browser', target:'es2022', minify:true, legalComments:'eof'

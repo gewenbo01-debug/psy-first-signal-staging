@@ -8,8 +8,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Game developer guide · Psy Arcade</title>
 <link rel="icon" href="assets/psychonaut.png">
-<link rel="stylesheet" href="creator.css?v=16493d54532d">
-<script defer src="src/agent-prompt.js?v=16493d54532d"></script>
+<link rel="stylesheet" href="creator.css?v=18e4e651e4c5">
+<script defer src="src/agent-prompt.js?v=18e4e651e4c5"></script>
 </head>
 <body id="top">
 <header class="mast"><div class="bound">
@@ -17,12 +17,12 @@
   <nav aria-label="Resources"><a href="handbook.html" class="wide">Player handbook</a><a href="preview.html">Playtest</a><a href="launch.html" class="navAction">Launcher ↗</a></nav>
 </div></header>
 <main class="bound docs" id="build-with-an-agent">
-  <aside><nav aria-label="On this page"><strong>Developer guide</strong><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#choose-the-right-release-path"><span>02</span>Choose the right release path</a><a href="#prepare-the-workspace"><span>03</span>Prepare the workspace</a><a href="#define-your-game"><span>04</span>Define your game</a><a href="#paint-the-scene"><span>05</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>06</span>Test and share a preview</a><a href="#review-the-contract"><span>07</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>08</span>Deploy to Psy Staging</a><a href="#arcade-nft-sessions"><span>09</span>Arcade NFT sessions</a><a href="#verify-the-community-listing"><span>10</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>11</span>Recover an interrupted launch</a><a href="#moon-mirror-session"><span>12</span>Moon Mirror session</a><a href="#game-assets-sdk"><span>13</span>Game Assets SDK</a></nav>
+  <aside><nav aria-label="On this page"><strong>Developer guide</strong><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#choose-the-right-release-path"><span>02</span>Choose the right release path</a><a href="#prepare-the-workspace"><span>03</span>Prepare the workspace</a><a href="#define-your-game"><span>04</span>Define your game</a><a href="#paint-the-scene"><span>05</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>06</span>Test and share a preview</a><a href="#review-the-contract"><span>07</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>08</span>Deploy to Psy Staging</a><a href="#native-sd-key-sessions"><span>09</span>Native SD Key sessions</a><a href="#arcade-nft-sessions"><span>10</span>Arcade NFT sessions</a><a href="#verify-the-community-listing"><span>11</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>12</span>Recover an interrupted launch</a><a href="#moon-mirror-session"><span>13</span>Moon Mirror session</a><a href="#game-assets-sdk"><span>14</span>Game Assets SDK</a></nav>
   <div class="kits"><a href="sky-relay.zip" download>Download SDK ↓</a><a href="preview.html#sample">Try Lantern Reef ↗</a></div></aside>
   <article>
-    <details class="toc"><summary>Developer guide</summary><nav aria-label="Sections"><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#choose-the-right-release-path"><span>02</span>Choose the right release path</a><a href="#prepare-the-workspace"><span>03</span>Prepare the workspace</a><a href="#define-your-game"><span>04</span>Define your game</a><a href="#paint-the-scene"><span>05</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>06</span>Test and share a preview</a><a href="#review-the-contract"><span>07</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>08</span>Deploy to Psy Staging</a><a href="#arcade-nft-sessions"><span>09</span>Arcade NFT sessions</a><a href="#verify-the-community-listing"><span>10</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>11</span>Recover an interrupted launch</a><a href="#moon-mirror-session"><span>12</span>Moon Mirror session</a><a href="#game-assets-sdk"><span>13</span>Game Assets SDK</a></nav></details>
+    <details class="toc"><summary>Developer guide</summary><nav aria-label="Sections"><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#choose-the-right-release-path"><span>02</span>Choose the right release path</a><a href="#prepare-the-workspace"><span>03</span>Prepare the workspace</a><a href="#define-your-game"><span>04</span>Define your game</a><a href="#paint-the-scene"><span>05</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>06</span>Test and share a preview</a><a href="#review-the-contract"><span>07</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>08</span>Deploy to Psy Staging</a><a href="#native-sd-key-sessions"><span>09</span>Native SD Key sessions</a><a href="#arcade-nft-sessions"><span>10</span>Arcade NFT sessions</a><a href="#verify-the-community-listing"><span>11</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>12</span>Recover an interrupted launch</a><a href="#moon-mirror-session"><span>13</span>Moon Mirror session</a><a href="#game-assets-sdk"><span>14</span>Game Assets SDK</a></nav></details>
     <div class="eyebrow"><span class="orb"></span> Psy Staging</div>
-    <h1 id="build-and-deploy-a-game-on-psy">Build and deploy a game on Psy</h1><p>Give your coding agent one idea and this guide. It can return a playable link, source files and two locally compiled contract plans. Playtesting is free. You choose a release type and control every wallet approval on Psy Staging.</p>
+    <h1 id="build-and-deploy-a-game-on-psy">Build and deploy a game on Psy</h1><p>Give your coding agent one idea and this guide. It can return a playable link, source files and a compiled Staging contract. For a browser-only NFT flow, choose <a href="#native-sd-key-sessions">Native SD Key sessions</a>. Playtesting is free. You choose a release type and control every wallet approval on Psy Staging.</p>
 
     <section class="brief" aria-label="Generate agent instructions">
       <label for="agent-idea">Describe your game</label>
@@ -30,7 +30,8 @@
       <label for="agent-mode" class="scope">What should the agent deliver?</label>
       <select id="agent-mode" aria-describedby="agent-info">
         <option value="release" selected>Playtest + score release</option>
-        <option value="pair">Two wins + NFT</option>
+        <option value="sd">Native SD Key + NFT</option>
+        <option value="pair">Two wins + NFT (legacy)</option>
         <option value="preview">Playable link only</option>
         <option value="local">Private local build</option>
       </select>
@@ -41,7 +42,7 @@
     </section>
     <div class="shortcut">Have a game already? <a href="preview.html">Open your files →</a></div>
     <h2 id="start-with-one-prompt">Start with one prompt</h2><blockquote>
-<p>Build an original game about running a lighthouse in a storm. Let the player charge the lamp or guide ships home. Follow <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/BUILD.md">https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/BUILD.md</a> and run the SDK quickstart. Give me a tested playtest link, the source and game package, desktop and touch screenshots, and the Two wins + NFT launcher link and plan. I’ll approve deployment and one game session in my wallet, then play both rounds myself. Verify my receipt and Community listing when I give you the contract ID.</p>
+<p>Build an original game about running a lighthouse in a storm. Let the player charge the lamp or guide ships home. Follow <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/BUILD.md">https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/BUILD.md</a> and run the SDK quickstart. Give me a tested playtest link, the source and game package, desktop and touch screenshots, and a native SD Key release using aster-sd/generate.mjs. Give me the complete output folder and deployment instructions. Adapt the host to my rules, verify the deployed methods and show me the public NFT receipt after I approve in Psy Wallet and win twice. Keep all wallet actions with me.</p>
 </blockquote>
 <p>Replace the game idea with your own. For a score release, ask for <strong>Score only</strong> and approve the example score yourself after deployment. For a playtest, say <strong>Stop after the preview</strong>. The agent needs terminal and browser access. The public <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip">SDK ZIP</a> includes the compilers and tests. No Arcade repository, publishing key or native Psy CLI is required.</p>
 <p><strong>Already have a game?</strong> Open <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html">Playtest</a> and choose <code>game.psy.json</code>, or select <code>game.json</code> and <code>scene.html</code> together. Choose <strong>Review contract</strong> to open the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html">launcher</a>. You can also <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html#sample">try a sample</a>. Review both release types without connecting a wallet.</p>
@@ -59,7 +60,12 @@
 <td>None</td>
 </tr>
 <tr>
-<td>Two wins + NFT (V3)</td>
+<td>Native SD Key sessions</td>
+<td>Approve deployment once as creator. Players approve one session, win twice and receive the NFT automatically. See <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html">the working example</a>.</td>
+<td>Psy Wallet on Staging with <code>sd-key/1</code></td>
+</tr>
+<tr>
+<td>Two wins + NFT (legacy V3)</td>
 <td>Approve deployment, then approve one session. Win twice in that session. The wallet settles both wins automatically. The creator’s verified NFT claim unlocks Community.</td>
 <td><strong>Psy · Arcade Staging 0.4.50.2</strong>, a privately distributed test build</td>
 </tr>
@@ -69,7 +75,7 @@
 <td><a href="https://wallet-stg.psy-protocol.xyz/">Standard Psy Wallet Staging extension</a></td>
 </tr>
 </tbody></table>
-<p>Both releases support free guest play and challenges. V3 awards one non-transferable NFT per account per game contract. Other players can earn their own with the test build. Community listing grants no Passport rewards. Transfers, payouts and custom contracts require separate work.</p>
+<p>The older V2 and V3 releases support free guest play and challenges. V3 awards one non-transferable NFT per account per game contract. Other players can earn their own with the test build. Community listing grants no Passport rewards. Transfers, payouts and custom contracts require separate work.</p>
 <h2 id="prepare-the-workspace">Prepare the workspace</h2><p>Extract the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip">SDK ZIP</a> into a fresh directory and run these commands from its root. Use Node 22, Python 3.10 or newer, Python Playwright and Chrome or Chromium. Activate a fresh Python environment if needed. If Chrome is already installed, you can skip the Chromium download.</p>
 <pre><code class="language-sh">npm ci --ignore-scripts
 npm test
@@ -172,7 +178,8 @@ mkdir &quot;$GAME&quot;
 <p>The SDK and launcher use the same browser compilers. V3 in <code>src/pair-compiler.js</code> supports every valid standard table game with two or three actions, 2–15 turns and 1–32 states. V2 in <code>src/browser-compiler.js</code> supports the same games. Both check deterministic choices and scores. They cannot prove human play, reflexes, hidden information or elapsed time. The scene runs in a browser.</p>
 <p>Each action occupies two bits, earliest move first. For example, <code>[1, 2, 1, 2]</code> packs to <code>1 + 2×4 + 1×16 + 2×64 = 153</code>. V2 uses <code>settle_game(expected_round, moves)</code>, starting with <code>settle_game(0, 153)</code> for that example. V3 requires two complete winning replays from the approved session. Its sample solution is for review.</p>
 <p>Custom Rust contracts, real-time verification and arbitrary web or Unity builds need a separate integration or a turn-based adaptation. For native <code>.psy.rs</code> work, the legacy <code>psy-0.1.2</code> compiler can silently miscompile assignments in <code>if</code> branches. Read the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/handbook.html#rebuild-the-source">native compiler checks</a> and run <code>python3 -B scripts/check_toolchain.py</code> before relying on that toolchain.</p>
-<h2 id="deploy-to-psy-staging">Deploy to Psy Staging</h2><p>Only the developer performs these steps. Use a desktop profile with the correct extension and a registered Staging account. <strong>Two wins + NFT</strong> requires <strong>Psy · Arcade Staging 0.4.50.2</strong> from the wallet team’s private distribution. The public SDK and standard extension do not include it. Without the test build, use free practice or choose <strong>Score only</strong> for a separate release.</p>
+<h2 id="deploy-to-psy-staging">Deploy to Psy Staging</h2><p>For the native session flow, <a href="#native-sd-key-sessions">compile a delegated release</a> and use its generated deployment page. The existing launcher below applies to the two earlier release modes.</p>
+<h3 id="score-submissions-and-legacy-owner-sessions">Score submissions and legacy owner sessions</h3><p>Only the developer performs these steps. Use a desktop profile with the correct extension and a registered Staging account. <strong>Two wins + NFT</strong> requires <strong>Psy · Arcade Staging 0.4.50.2</strong> from the wallet team’s private distribution. The public SDK and standard extension do not include it. Without the test build, use free practice or choose <strong>Score only</strong> for a separate release.</p>
 <ol>
 <li>Get native test PSY from <strong>Faucet</strong> inside Psy Wallet. The bridge faucet issues test pUSDT. Check <a href="https://app-stg.psy-protocol.xyz/wallet/start">wallet setup</a> and review actual fees in the extension. Keep keys and recovery words inside your wallet.</li>
 <li>In the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html">launcher</a>, verify the origin, Staging network, game and release type. Choose <strong>Connect Psy Wallet</strong>. Site connection is separate from transaction approval.</li>
@@ -180,7 +187,105 @@ mkdir &quot;$GAME&quot;
 <li>For <strong>Two wins + NFT</strong>, choose <strong>Play for your NFT</strong>. Follow <a href="#arcade-nft-sessions">Arcade NFT sessions</a> using the same creator account. For <strong>Score only</strong>, choose <strong>Settle in Psy Wallet</strong>. Confirm the ID, fee and first example replay from <code>game.json</code>. Preview scores stay separate.</li>
 <li>After confirmation, return to the launcher with the same package, mode and account. Use <strong>Check Staging</strong> if necessary. Download <code>release.json</code> when verified. Open <strong>Play in Community</strong> to check the public game.</li>
 </ol>
-<h2 id="arcade-nft-sessions">Arcade NFT sessions</h2><h3 id="asters-return-on-psy-staging">Aster’s Return on Psy Staging</h3><p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1664">Play as a guest</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664">Play for the NFT</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664?owner=994800">Check the creator’s NFT</a></p>
+<h2 id="native-sd-key-sessions">Native SD Key sessions</h2><p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html">Open Aster’s Return</a> to see this flow on Psy Staging. Choose <strong>Free practice</strong> without a wallet. For the NFT, connect a funded account in Psy Wallet, approve one session, then score 30 points or more in each of two rounds. The restricted account submits both replays after the second win. The contract issues a non-transferable Twin Orbits collectible to the owner in the same transaction. No claim button is required.</p>
+<p><strong>Wallet compatibility.</strong> This flow needs a Staging build of the Psy browser extension with the native session provider. The integration was tested from the official Psy Wallet source tree. Check that your installed build exposes the capability before starting a session. Check the capability at runtime. Version strings alone are insufficient. It uses the browser’s bundled WASM prover. No game extension, signing daemon, seed export or native CLI is required. If the capability is absent, offer free practice. Never silently fall back to automatic signing by the owner&#39;s account.</p>
+<h3 id="build-a-new-game-with-sd-keys">Build a new game with SD Keys</h3><p>Start with the game files and quickstart above. Keep the score and legacy V3 plans separate. The SD Key template has its own compiler, two-account ABI and collectible. Run these commands in the downloaded SDK.</p>
+<pre><code class="language-sh">OUT=&quot;$(mktemp -d)&quot;
+node aster-sd/generate.mjs &quot;$GAME&quot; &quot;$OUT&quot;
+python3 -m http.server 8765 --bind 127.0.0.1 --directory &quot;$OUT&quot;
+</code></pre>
+<p>Open <a href="http://127.0.0.1:8765/deploy.html">the local deployer</a> on the machine running the server. If an agent builds remotely, transfer the output folder to the developer first. Review the method list, contract source and deployment artifact hash against <code>plan.json</code>. Connect the developer&#39;s own Psy Wallet, verify the creator ID and approve deployment once. Wait for the deployment hash, then check the transaction&#39;s status, creator, contract ID and inclusion checkpoint in Psy Services. Deployment is a separate creator action. Never deploy again while a previous result is uncertain.</p>
+<p>For your integration, import the generated plan. Pin the confirmed contract ID, deployment checkpoint, methods and collection hash. Derive the input limits from your game&#39;s actual number of turns. Host the scene in the sandbox and keep the provider in the host. The <a href="src/aster-wallet.js">sample wallet adapter</a>, <a href="src/aster-chain.js">grant reader</a> and <a href="src/aster-ui.js">game loop</a> show the separation. Replace the sample game, scene, title, controls, target, deployment and collection together. Verify each winning replay with your own rules. A deployment by itself does not create a Community listing.</p>
+<h3 id="request-one-permission">Request one permission</h3><p>The developer calls the provider from an approved top-level HTTPS page or a loopback development page. Pass the connected account address. Read the current grant nonce from owner leaf 0, starting at zero for a new grant. Supply the deployed method&#39;s SHA-256 from the compiler output. This example uses Aster’s eight turns.</p>
+<pre><code class="language-js">const wallet = window.psy
+const build = await wallet.request({method: &#39;psy_getWalletBuildInfo&#39;, params: []})
+if (build?.capabilities?.sessions !== &#39;sd-key/1&#39;) {
+  throw new Error(&#39;Open Psy Wallet on Staging with SD Key sessions enabled.&#39;)
+}
+const [address] = await wallet.requestAccounts()
+const policy = {
+  contractId: cid,
+  method: &#39;settle_moon_pass&#39;,
+  methodId: plan.methods.settle_moon_pass,
+  methodHash: plan.codeSha256.settle_moon_pass,
+  expectedNonce: currentNonce,
+  inputMax: [65535, 65535],
+  ttlSeconds: 900
+}
+const session = await wallet.request({
+  method: &#39;psy_requestSession&#39;,
+  params: [address, policy]
+})
+</code></pre>
+<p>The extension validates the active account, requesting page and deployed code. Approval creates or recovers a distinct, restricted native SD Key account inside the same wallet. The wallet submits the owner&#39;s grant and a fixed 1.000064 test PSY fee allocation together. The owner pays a separate grant transaction fee. Budget up to <strong>2.000128 test PSY</strong> in spendable account funds for a new session. If the exact pending allocation is still available, a renewal reuses it. Fees already paid are final. The delegate cannot send unused funds back under this policy.</p>
+<p>The result includes <code>sessionId</code>, <code>delegate</code>, <code>fingerprint</code>, <code>expiresAt</code> in milliseconds and a transaction hash when available. Keep the session handle in memory, separate from public receipts. Read the confirmed grant and check owner, delegate, policy fingerprint, incremented nonce, deadline and empty mint before enabling play. Do not share the handle with the scene, analytics or a URL.</p>
+<h3 id="execute-or-end-the-session">Execute or end the session</h3><p>After two local wins, pack each replay with two bits per turn, earliest move first. Use nonzero action IDs. Each turn must be present, and the highest legal word is <code>4 ** turns - 1</code>. The contract validates each score independently.</p>
+<pre><code class="language-js">const result = await wallet.request({
+  method: &#39;psy_executeSession&#39;,
+  params: [session.sessionId, [firstPacked, secondPacked]]
+})
+</code></pre>
+<p>The wallet supplies the owner, nonce, contract and destination. It consumes the local permission once. On timeout, check the grant and receipt before taking any further action. A successful wallet response alone does not prove inclusion. To close an unused local session, call <code>wallet.request({method:&#39;psy_endSession&#39;, params:[session.sessionId]})</code>. This discards browser access. Revoking an on-chain grant is a separate owner call to <code>revoke_moon(nonce)</code>. The first grant permanently fixes the delegate for this owner in this collection. Renew with the same owner key and policy.</p>
+<table>
+<thead>
+<tr>
+<th>Enforcement layer</th>
+<th>Scope</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Native SD Key</td>
+<td>Exactly three calls per batch with allowed pairs for native claim, the chosen application method and native fee burn. This preset alone does not impose ordering, expiry or a lifetime call count.</td>
+</tr>
+<tr>
+<td>Psy Wallet</td>
+<td>Connected owner, origin, document and tab. One execution. Up to 900 seconds. Ordered claim, bounded arguments, fixed fee funding and automatic burn. Locking or changing accounts ends local access.</td>
+</tr>
+<tr>
+<td>Application contract</td>
+<td>Registered delegate as caller, current owner grant, nonce, 360-checkpoint deadline, scoring, token identity and duplicate prevention.</td>
+</tr>
+</tbody></table>
+<p>This first provider version accepts the reviewed two-account grant and revoke methods, plus one application method with an owner, nonce and up to six bounded unsigned inputs. Application contracts must follow this layout. Arbitrary owner calls and transfers are unavailable. The game awards one NFT per owner and delegate per contract. A public winning replay proves valid moves alone. It cannot establish unique human identity.</p>
+<h3 id="verify-the-native-sd-key-release">Verify the native SD Key release</h3><p>Contract <strong>1665</strong> is the delegated edition. <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664?owner=994800">Contract 1664</a> uses the older owner-signed settlement and has separate ownership records. The expected SD Key policy fingerprint depends on the deployed contract ID. The checked-in pin applies only to contract 1665.</p>
+<p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html?owner=994800">Verify the Twin Orbits receipt</a> without a wallet. One approval in the Psy Wallet Staging build covered the grant and one automatic settlement. An automated browser selected the visible game controls for 30 and 32 points. The delegate submitted the settlement. The contract names the original player as the owner.</p>
+<table>
+<thead>
+<tr>
+<th>Transaction</th>
+<th>Sender ID</th>
+<th>Inclusion checkpoint</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/7b0c2af74e54d14c8b3e935756d5ec3b5d81d521b68461c619ba466edf958bd8">Deploy contract</a></td>
+<td>994800</td>
+<td>476661</td>
+</tr>
+<tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/f10a9335ed6acd044579a9212b9fd9b23d9e2db59b36a35c733eb2af8371b9af">Register restricted SD Key</a></td>
+<td>547752</td>
+<td>476688</td>
+</tr>
+<tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/828cfbb99650329b0836882b4f01c1d4e48e652cafbcc933fbed198a5502740a">Grant and fund</a></td>
+<td>994800</td>
+<td>476710</td>
+</tr>
+<tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/6228198ccb665f05467d9cb3bea9d4a8696fd50b35ffe296ac9a0ca3b5f4fb9b">Settle both wins and mint</a></td>
+<td>547752</td>
+<td>476739</td>
+</tr>
+</tbody></table>
+<p>The grant executed at checkpoint 476690 and settlement executed at 476717. The table shows the later inclusion checkpoints. The two transaction fees were 1.000003 and 1.000006 test PSY. Of the 1.000064 allocated to the SD Key, 0.000058 remained in that restricted account.</p>
+<p>Run these read-only checks from the SDK root. The first verifies the NFT, replay scores, owner and metadata. The second checks the delegate&#39;s registration against the circuit fingerprint and verifies the owner grant and settlement.</p>
+<pre><code class="language-sh">node scripts/verify-aster.mjs 994800
+node scripts/verify-sd-delegate.mjs 1665 994800 547752 --fingerprint 7de3dae9efdbe11775b3281a2b32313aad6563b89d41ad4c8ad681b741a0492d
+</code></pre>
+<p>Expect <code>claimed: true</code>, <code>active: false</code>, <code>policyMatched: true</code>, 62 points and token ID <code>0xade4dd35e40ed2e85c22519dbf3f9a3008bef04ac92851265122a9527f63d40c</code>. The application checksums and independent policy pin are in <code>aster-sd/plan.json</code> and <code>aster-sd/deployment.json</code>. To test your own game, deploy its generated artifact under a new contract ID and calculate its own policy fingerprint.</p>
+<h2 id="arcade-nft-sessions">Arcade NFT sessions</h2><h3 id="asters-return-on-psy-staging">Aster’s Return on Psy Staging</h3><p><strong>Legacy V3.</strong> This section preserves the owner-signed version for existing adopters. For the current browser integration, use <a href="#native-sd-key-sessions">Native SD Key sessions</a>.</p>
+<p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1664">Play as a guest</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664">Play for the NFT</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664?owner=994800">Check the creator’s NFT</a></p>
 <p>The example in <code>examples/asters-return/</code> is the source for contract <strong>1664</strong>. An automated browser played both rounds through the game controls with the real Psy Arcade Staging extension. The developer approved deployment separately. One session approval covered both games and the automatic mint. The first round scored 30 and the second scored 32.</p>
 <table>
 <thead>

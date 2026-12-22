@@ -90,3 +90,14 @@ test('a late copy failure cannot restore a withdrawn release prompt',async()=>{
   assert.equal(g.prompt.value,'')
   assert.equal(g.status.textContent,'')
 })
+
+test('native SD Key handoff keeps deployment and consent with the wallet owner',async()=>{
+  const {copy,copies}=guide('sd')
+  await copy.click()
+  assert.match(copies[0],/aster-sd\/generate\.mjs/)
+  assert.match(copies[0],/sd-key\/1/)
+  assert.match(copies[0],/psy_executeSession/)
+  assert.match(copies[0],/Leave all wallet actions to me/)
+  assert.doesNotMatch(copies[0],/0\.4\.50\.2|#pair-/)
+  assert.match(developerGuide(read('BUILD.md'),'revision'),/id="native-sd-key-sessions"/)
+})
