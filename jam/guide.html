@@ -8,8 +8,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Game developer guide · Psy Arcade</title>
 <link rel="icon" href="assets/psychonaut.png">
-<link rel="stylesheet" href="creator.css?v=a7481a2ea14a">
-<script defer src="src/agent-prompt.js?v=a7481a2ea14a"></script>
+<link rel="stylesheet" href="creator.css?v=16493d54532d">
+<script defer src="src/agent-prompt.js?v=16493d54532d"></script>
 </head>
 <body id="top">
 <header class="mast"><div class="bound">
@@ -76,7 +76,7 @@ npm test
 python3 -m pip install playwright
 python3 -m playwright install chromium
 </code></pre>
-<p><strong>Try the full flow without a wallet.</strong> The SDK includes Aster’s Return in <code>examples/asters-return/game.json</code> and <code>examples/asters-return/scene.html</code>. Run this command to playtest it and compile both plans locally.</p>
+<p><strong>Playtest the game and compile both contracts without a wallet.</strong> The SDK includes Aster’s Return in <code>examples/asters-return/game.json</code> and <code>examples/asters-return/scene.html</code>. Run this command to playtest it and compile both plans locally.</p>
 <pre><code class="language-sh">node scripts/quickstart.mjs examples/asters-return
 </code></pre>
 <p>Open the generated <code>README.md</code> at the path printed by the command. It links to the preview, launcher, plans and screenshots. Use the sample to check the toolchain. For your own game, create a separate source directory.</p>
@@ -180,9 +180,34 @@ mkdir &quot;$GAME&quot;
 <li>For <strong>Two wins + NFT</strong>, choose <strong>Play for your NFT</strong>. Follow <a href="#arcade-nft-sessions">Arcade NFT sessions</a> using the same creator account. For <strong>Score only</strong>, choose <strong>Settle in Psy Wallet</strong>. Confirm the ID, fee and first example replay from <code>game.json</code>. Preview scores stay separate.</li>
 <li>After confirmation, return to the launcher with the same package, mode and account. Use <strong>Check Staging</strong> if necessary. Download <code>release.json</code> when verified. Open <strong>Play in Community</strong> to check the public game.</li>
 </ol>
-<h2 id="arcade-nft-sessions">Arcade NFT sessions</h2><!-- verified-pair-example -->
-
-<p>After V3 deployment, open <code>#pair-CID</code> on <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/">Psy Arcade</a>, replacing <code>CID</code> with the numeric contract ID. A different standard game can use its own freshly compiled contract without adding a hardcoded ID to Psy Wallet. The extension checks the release and scopes approval to the selected game and account.</p>
+<h2 id="arcade-nft-sessions">Arcade NFT sessions</h2><h3 id="asters-return-on-psy-staging">Aster’s Return on Psy Staging</h3><p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1664">Play as a guest</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664">Play for the NFT</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664?owner=994800">Check the creator’s NFT</a></p>
+<p>The example in <code>examples/asters-return/</code> is the source for contract <strong>1664</strong>. An automated browser played both rounds through the game controls with the real Psy Arcade Staging extension. The developer approved deployment separately. One session approval covered both games and the automatic mint. The first round scored 30 and the second scored 32.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Inclusion checkpoint</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/2362dbcac9ace29c5abebdb81cff6440500e23e8d51c35c59da4b578804320b9">Deploy</a></td>
+<td>476079</td>
+<td>Creator 994800, contract 1664</td>
+</tr>
+<tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/c51a4bcdcdd13b7f942759da752fde39e2026394f1dabc0aa2fe53eeeefd1933">Authorize once</a></td>
+<td>476104</td>
+<td>Nonce 1, expires at checkpoint 476450. Fee 1.000002 test PSY.</td>
+</tr>
+<tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/ac4249aed90287ba39930c0190731173a629ff818367ee74feab427e0b299db9">Settle both wins and mint</a></td>
+<td>476121</td>
+<td>Packed moves 38245 and 38501. Total 62. Fee 1.000005 test PSY.</td>
+</tr>
+</tbody></table>
+<p>Run <code>node scripts/verify-pair.mjs 1664 994800</code> after installing the SDK dependencies. Expect <code>claimed: true</code>, <code>listed: true</code>, <code>active: false</code> and token ID <code>0x57242ef6b1fe509ad95741e9f4907541a355ffb5e46be04bf3592ced35511b01</code>. The two game calls cost 2.000007 test PSY combined. Deployment and funding are separate. Use a fresh game ID and the contract ID assigned to your own deployment when you publish.</p>
+<h3 id="integrate-the-browser-session">Integrate the browser session</h3><p>After V3 deployment, open <code>#pair-CID</code> on <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/">Psy Arcade</a>, replacing <code>CID</code> with the numeric contract ID. A different standard game can use its own freshly compiled contract without adding a hardcoded ID to Psy Wallet. The extension checks the release and scopes approval to the selected game and account.</p>
 <ol>
 <li><strong>Free practice</strong> works without a wallet. To earn an NFT, choose <strong>Connect Psy Wallet</strong> and <strong>Authorize in Psy Wallet</strong>. Check the account, contract, session limits and both fees. Deployment is separate. One game approval covers two owner calls with a combined budget of up to <strong>2.000128 test PSY</strong>.</li>
 <li>Wait for <strong>Play for win 1 of 2</strong>. Keep this tab open and the wallet unlocked. Reach the target in two complete rounds. A loss preserves the first win during the same session. Practice rounds do not count. The browser session lasts up to 15 minutes and the grant lasts 360 checkpoints. Both must still be valid.</li>

@@ -125,7 +125,7 @@ function handoff(result) {
     '## Review the two-win NFT release',
     '[Open the V3 launcher](' + result.pairUrl + ')',
     'Review [pair-plan.json](./pair-plan.json) and [the compiled artifact](./pair-artifact.json) before signing. Compare the hashes with the launcher.',
-    'Both plans are local. No game has been deployed or listed, and no transaction has been requested. A Staging release requires the developer’s own wallet.',
+    'Both plans are unsigned. Quickstart sends no transaction and does not change the listing status. A Staging release requires the developer’s own wallet.',
     '## Other files',
     '- [Desktop screenshot](./browser/desktop.png) and [touch screenshot](./browser/mobile.png)',
     '- [Standard V2 launcher](./launch.html) and [single-round plan](./contract-plan.json)',

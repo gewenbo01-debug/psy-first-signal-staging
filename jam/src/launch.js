@@ -7,6 +7,7 @@ import {readPackage,maxBytes,prepareRelease,progress,deploy,inspect,settle} from
 import {recordRelease} from './passport.js'
 
 const $=id=>document.getElementById(id)
+const arcadeSite='https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/'
 const steps=Array.from(document.querySelectorAll('ol li'))
 const labels=['Connect Psy Wallet','Deploy in Psy Wallet','Settle in Psy Wallet','Check Staging']
 const messages=['Use the Staging browser extension with test PSY.',
@@ -72,7 +73,7 @@ function render(){
     'Use the standard Staging wallet to deploy and record an example score.'
   $('lastStep').textContent=pair?'Win twice to go live':'Settle the example win'
   $('pairLink').hidden=!(pair&&verified&&!finished)
-  if(!$('pairLink').hidden)$('pairLink').href='./#pair-'+verified.cid
+  if(!$('pairLink').hidden)$('pairLink').href=arcadeSite+'#pair-'+verified.cid
   else $('pairLink').removeAttribute('href')
   const current=finished?3:verified?2:pilot?1:0
   steps.forEach((step,i)=>{step.className=i<current?'done':i===current&&release?'active':''})
@@ -285,7 +286,7 @@ async function copyLink(link,message){
   if(current===revision)note(message)
 }
 $('copyChallenge').onclick=()=>copyLink($('copyChallenge').dataset.link,'Challenge copied. Invite a friend to match the example win.')
-$('copy').onclick=()=>copyLink($('play').href,'Community link copied.')
+$('copy').onclick=()=>copyLink(arcadeSite+$('play').hash,'Community link copied.')
 async function check(wait=false,recoveryHash){
   const limit=Date.now()+150000
   render()
@@ -303,12 +304,12 @@ async function check(wait=false,recoveryHash){
         $('copyChallenge').hidden=true
         if(!release.pair)try{
           const hash=await makeChallenge('community-'+verified.cid,receipt,receipt.game.solution)
-          $('copyChallenge').dataset.link=new URL('./'+hash,location.href).href
+          $('copyChallenge').dataset.link=new URL(hash,arcadeSite).href
           $('copyChallenge').hidden=false
         }catch{} // A share-link failure cannot undo a confirmed first round.
         finished=true
         if(!$('switchNotice').hidden)$('switchMessage').textContent='Launch complete. You can open another game.'
-        $('play').href='./#community-'+verified.cid
+        $('play').href=(release.pair?arcadeSite:'./')+'#community-'+verified.cid
         download('download',receipt)
         note(release.pair?'NFT and creator settlement verified on Psy Staging. Your game is live in Community.':'Contract and example win verified on Psy Staging. Share your game with players.')
         return
@@ -333,6 +334,11 @@ async function check(wait=false,recoveryHash){
   }while(true)
   note($('status').textContent+' Check again later. No new transaction is needed.')
 }
+// Returning from the game only reads the creator's state. It cannot deploy or sign.
+window.addEventListener('focus',()=>{
+  if(!busy&&!loading&&release?.pair&&pilot&&verified&&!finished&&stored.deployment)
+    run(()=>check())
+})
 $('recover').onclick=()=>run(()=>{
   if(location.hash)return keepCurrent(takeHash())
   const value=$('hash').value.trim()

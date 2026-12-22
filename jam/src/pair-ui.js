@@ -275,6 +275,15 @@ export function mountPair({root, game, html, cid, exit, signal: parent, owner, o
       status(approve ? 'Approve once in Psy Wallet. Confirmation can take a few minutes.' :
         'Your wallet is settling both wins. No further approval is needed.')
       draw()
+      const began=Date.now()
+      const timer=setInterval(()=>{
+        if(signal.aborted||pending!==marker)return
+        const elapsed=Math.floor((Date.now()-began)/1000)
+        const time=Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0')
+        status((approve
+          ? 'Confirm once in Psy Wallet. If approved, wait for the proof and Staging confirmation.'
+          : 'Both wins submitted to Psy Wallet. No more approvals needed.')+' · '+time)
+      },10000)
       try {
         await requestOnce(wallet, method, params)
         if (!signal.aborted && approve) approved(nonce + 1, expires)
@@ -289,6 +298,7 @@ export function mountPair({root, game, html, cid, exit, signal: parent, owner, o
         }
         throw Error(waiting)
       } finally {
+        clearInterval(timer)
         until = Date.now() + 240000
       }
     })

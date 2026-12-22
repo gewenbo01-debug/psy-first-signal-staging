@@ -31,7 +31,7 @@ python3 -m pip install playwright
 python3 -m playwright install chromium
 ```
 
-**Try the full flow without a wallet.** The SDK includes Aster’s Return in `examples/asters-return/game.json` and `examples/asters-return/scene.html`. Run this command to playtest it and compile both plans locally.
+**Playtest the game and compile both contracts without a wallet.** The SDK includes Aster’s Return in `examples/asters-return/game.json` and `examples/asters-return/scene.html`. Run this command to playtest it and compile both plans locally.
 
 ```sh
 node scripts/quickstart.mjs examples/asters-return
@@ -139,7 +139,21 @@ Only the developer performs these steps. Use a desktop profile with the correct 
 
 ## Arcade NFT sessions
 
-<!-- verified-pair-example -->
+### Aster’s Return on Psy Staging
+
+[Play as a guest](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1664) · [Play for the NFT](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664) · [Check the creator’s NFT](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664?owner=994800)
+
+The example in `examples/asters-return/` is the source for contract **1664**. An automated browser played both rounds through the game controls with the real Psy Arcade Staging extension. The developer approved deployment separately. One session approval covered both games and the automatic mint. The first round scored 30 and the second scored 32.
+
+| Operation | Inclusion checkpoint | Evidence |
+| --- | --- | --- |
+| [Deploy](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/2362dbcac9ace29c5abebdb81cff6440500e23e8d51c35c59da4b578804320b9) | 476079 | Creator 994800, contract 1664 |
+| [Authorize once](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/c51a4bcdcdd13b7f942759da752fde39e2026394f1dabc0aa2fe53eeeefd1933) | 476104 | Nonce 1, expires at checkpoint 476450. Fee 1.000002 test PSY. |
+| [Settle both wins and mint](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/ac4249aed90287ba39930c0190731173a629ff818367ee74feab427e0b299db9) | 476121 | Packed moves 38245 and 38501. Total 62. Fee 1.000005 test PSY. |
+
+Run `node scripts/verify-pair.mjs 1664 994800` after installing the SDK dependencies. Expect `claimed: true`, `listed: true`, `active: false` and token ID `0x57242ef6b1fe509ad95741e9f4907541a355ffb5e46be04bf3592ced35511b01`. The two game calls cost 2.000007 test PSY combined. Deployment and funding are separate. Use a fresh game ID and the contract ID assigned to your own deployment when you publish.
+
+### Integrate the browser session
 
 After V3 deployment, open `#pair-CID` on [Psy Arcade](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/), replacing `CID` with the numeric contract ID. A different standard game can use its own freshly compiled contract without adding a hardcoded ID to Psy Wallet. The extension checks the release and scopes approval to the selected game and account.
 
