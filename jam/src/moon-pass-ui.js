@@ -132,7 +132,7 @@ const panel = heading + `
       </div>
     </div>
     <div role="status" aria-live="polite" aria-atomic="true" id="mpStatus"></div>
-    <a id="mpGuide" href="guide.html#moon-mirror-session" target="_blank" rel="noopener noreferrer">Set up a session signer ↗</a>
+    <a id="mpGuide" href="moon-pass/LEGACY.md" target="_blank" rel="noopener noreferrer">Set up a session signer ↗</a>
   </div>`
 
 export function mountMoonPass(controls) {

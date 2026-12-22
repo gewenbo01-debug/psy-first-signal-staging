@@ -65,7 +65,7 @@
 <tr>
 <td>Add a wallet-bound collectible and session signing</td>
 <td>Start with the <a href="#moon-mirror-session">Moon Mirror session</a> and <a href="#game-assets-sdk">Game Assets SDK</a>. Keep signing outside the scene.</td>
-<td>Psy Wallet automatically settles both wins under one game approval.</td>
+<td>Only the Moon Mirror Staging test build (0.4.50.1) supports one approval for contract 1663. Other games need a reviewed wallet integration.</td>
 </tr>
 <tr>
 <td>Add transferable items or token payouts</td>
@@ -74,7 +74,7 @@
 </tr>
 </tbody></table>
 <p>If a request needs assets, agree on the supported gameplay first. A local score, a shared solution or a Community listing gives no entitlement to Passport rewards.</p>
-<h2 id="prepare-the-workspace">Prepare the workspace</h2><p><strong>For the developer</strong> — A preview works without a wallet. For a release, install the <a href="https://wallet-stg.psy-protocol.xyz/">Psy Wallet Staging extension</a> in your own desktop browser. Select a registered Staging account and use <strong>Faucet</strong> inside Psy Wallet to get native test PSY for network fees. <a href="https://app-stg.psy-protocol.xyz/wallet/start">Wallet setup</a> covers this step. The bridge faucet issues test pUSDT. Review the actual fees in the extension. Keep keys and recovery words inside your wallet.</p>
+<h2 id="prepare-the-workspace">Prepare the workspace</h2><p><strong>For the developer</strong> — A preview works without a wallet. For a Community score release, install the <a href="https://wallet-stg.psy-protocol.xyz/">Psy Wallet Staging extension</a> in your own desktop browser. Select a registered Staging account and use <strong>Faucet</strong> inside Psy Wallet to get native test PSY for network fees. <a href="https://app-stg.psy-protocol.xyz/wallet/start">Wallet setup</a> covers this step. The bridge faucet issues test pUSDT. Review the actual fees in the extension. Keep keys and recovery words inside your wallet.</p>
 <p><strong>For the agent</strong> — Download the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip">SDK ZIP</a> and extract it to a fresh directory. Run the commands from that directory using Node 22, Python 3.10 or newer, Python Playwright and Chrome or Chromium. Use a fresh Python environment if needed.</p>
 <pre><code class="language-sh">npm ci --ignore-scripts
 npm test
@@ -158,7 +158,28 @@ node scripts/watch-game.mjs &quot;$CHECK/game.psy.json&quot; --cid 1584 --uid 99
 <p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html">Open an existing package</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html">Review a release</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/handbook.html">Player handbook</a></p>
 <h2 id="moon-mirror-session">Moon Mirror session</h2><p><strong>Browser edition · Psy Staging.</strong> <a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/0e2c0b48d5bc02376fe1871cd0fe89b5f5ce0e7c2552f6da49c8c235e55dca63">Deployment of contract 1663</a> was included at checkpoint 475175. The owner approves one game session in Psy Wallet. Two wins trigger a single automatic settlement. The contract replays both rounds and mints a non-transferable <strong>Twin Moons</strong> NFT in that transaction. Play, authorization and settlement run in the browser. The player never starts a local signer or exports a file.</p>
 <p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror">Play Moon Mirror</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/moon-browser/main.psy">Read the contract</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/moon-browser/README.md">Check the storage layout</a></p>
-<p>Use the <strong>Psy · Moon Mirror Staging</strong> test extension, version <strong>0.4.50.1</strong>. This is a special build. The standard 0.4.50 extension does not implement the two session methods. A game should offer practice if the installed wallet lacks these methods. Never ask a player for a key, phrase or password. An extension update belongs in a trusted wallet release channel.</p>
+<p>Use the <strong>Psy · Moon Mirror Staging</strong> test extension, version <strong>0.4.50.1</strong>. This limited test build is distributed separately by the wallet team. It is absent from the public SDK and the standard 0.4.50 extension does not implement these session methods. If you lack the test build, use practice mode or inspect the public receipt below. Install wallet software only from a release channel you trust. A game should offer practice if the installed wallet lacks these methods. Never ask a player for a key, phrase or password.</p>
+<h3 id="verified-browser-run">Verified browser run</h3><p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror?browser=994800">Open the public receipt</a> without connecting a wallet. In this Staging test, an automated browser played two rounds in real time using the public game controls. The same extension signed both transactions for account <strong>994800</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Included checkpoint</th>
+<th>What to verify</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/ebf2348a78c1fbb4756d75207c5c776ce2af64ee3ec24b3014159811e3a5cf46">Session approval</a></td>
+<td>475324</td>
+<td>Nonce 1, owner 994800, expiry 475671. Fee 1.000002 test PSY.</td>
+</tr>
+<tr>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/eaf50cc292fe4b38de459b9d21b79a9616803920d6c51724c6ef4d56169a9492">Automatic settlement and mint</a></td>
+<td>475347</td>
+<td>Scores 1,370 and 1,500. Total 2,870. Fee 1.000005 test PSY.</td>
+</tr>
+</tbody></table>
+<p>Run <code>node scripts/verify-moon-browser.mjs --staging 994800</code> in the full SDK. Expect <code>claimed: true</code>, <code>active: false</code>, and token ID <code>0xd94b8b2caa6068c65d84e228959c1be30850874c84ed6cb2ab53dd64f75cab60</code>. The verifier checks the deployed code and reads the owner&#39;s state. The fee for a funding claim, if needed, is separate.</p>
 <h3 id="give-this-to-your-coding-agent">Give this to your coding agent</h3><blockquote>
 <p>Build my own playable game for Psy Arcade. Keep guest play independent of a wallet. For an on-chain collectible, write a deterministic replay verifier and test it against the game engine and the compiled contract. Use Moon Mirror as the integration example. Keep the owner, method IDs, contract bytes, fee limits and replay rules under wallet control. Add one explicit wallet approval and one automatic settlement after the required wins. The wallet must reject every other call. Show the deployed contract ID, the approval and settlement receipts, the NFT owner and a fresh public state read. If the wallet has no reviewed policy for this game, ship an unsigned preview and identify the missing integration.</p>
 </blockquote>
@@ -194,7 +215,7 @@ node scripts/watch-game.mjs &quot;$CHECK/game.psy.json&quot; --cid 1584 --uid 99
 <p>The game reads the current nonce before approval. Wait for the contract to increment it and confirm the owner and deadline. Encode each twelve-wave replay as a 24-bit integer. Wave one uses the lowest two bits. Timeout is 0, left is 1, right is 2 and 3 is invalid. Send the two winning words only after the second win. Both words become public.</p>
 <p>The wallet binds the permission to the selected account, Staging configuration, approved game origin, top-level tab, document, contract and nonce. It builds the calls internally, checks the pinned contract bytecode and rejects invalid replays. The extension holds no independent player key for the game. A single-use local permission controls the second signature. The chain separately enforces the owner, nonce, expiry, score and mint limit.</p>
 <p><strong>Recovery.</strong> If a transaction may have been sent, check the chain and wallet activity. Do not resubmit on a timeout. The app saves public pending markers and verifies all five leaves at one checkpoint before displaying success. A reload cannot restore permission to sign. If the previous grant was confirmed but unused, renew and win twice again. Once minted, the record survives expiry. One per wallet in this edition cannot establish unique people or human play.</p>
-<h3 id="build-and-verify">Build and verify</h3><p>Extract the full SDK. Use Node 20 or newer. Run these commands from its root. Replace <code>OWNER_UID</code> with a public numeric account ID.</p>
+<h3 id="build-and-verify">Build and verify</h3><p>Extract the full SDK. Use Node 22. Run these commands from its root. Replace <code>OWNER_UID</code> with a public numeric account ID.</p>
 <pre><code class="language-sh">npm ci
 npm test
 npm run build
@@ -221,10 +242,15 @@ python3 -B scripts/game_assets.py &quot;$SPEC&quot; --check &quot;$OUT&quot; --p
 python3 -B tests/game_assets.py -v
 </code></pre>
 <p>Enable native tests using <code>PILOT_PSY_CLI</code>, <code>DARGO_STD_PATH</code> and <code>PILOT_COMPANION_VM</code> as described in the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/moon-pass/README.md">contract test instructions</a>. For different mechanics, replace <code>score_run</code> in a trusted SDK fork and update the client decoder, rule description and test vectors. Generate into a fresh directory. Reject a losing run, invalid moves, a mismatched owner, a stale or revoked grant and a duplicate mint. The example suite tests the template. Test your release artifact separately before deployment.</p>
-<p>After the developer approves a new Staging deployment with their own configured signer, use the following command once. Keep <code>OUT</code> outside any public directory. Check the transaction&#39;s inclusion, deployer, assigned ID, method IDs and deployed bytecode against your own compiled artifact.</p>
-<pre><code class="language-sh">&quot;$PSY_STAGING_CLI&quot; deploy-contract --rpc-config &quot;$PSY_CONFIG_PATH&quot; --user-id &quot;$OWNER&quot; --contract-path &quot;$OUT/build/compilation_artifact.json&quot; --output-path &quot;$OUT/ready.json&quot; --result-file &quot;$OUT/deploy.json&quot; --is-deploy
-</code></pre>
-<p>Generate the policy with <code>python3 -B scripts/moon_policy.py --owner &quot;$OWNER&quot; --cid &quot;$CID&quot; --check &quot;$PSY_STAGING_CLI&quot;</code> using your confirmed ID. The default assumes the template&#39;s exact settlement method. For an adapted method supply its numeric <code>--method</code> and review all call constraints. Use <code>assetToken(cid, owner, edition)</code> and <code>assetMetadata(sha256Hex)</code> from <code>src/game-assets.js</code> to compare both four-word commitments with the chain. Verify replay points independently, then show the collectible.</p>
+<h3 id="take-your-own-game-from-preview-to-a-browser-wallet">Take your own game from preview to a browser wallet</h3><p>The generator above produces a <strong>two-account</strong> template. It cannot use the single-account browser policy directly. For a browser-only game, start a new module based on <code>moon-browser/</code> and keep the direct-owner checks.</p>
+<ol>
+<li>Replace the game rules and metadata. Give the collection its own identifier. Compile it offline. Run positive and negative replays through both your browser decoder and compiled contract.</li>
+<li>Adapt <code>moon-browser/deploy.html</code> to your release. Pin the compiled artifact digest and expected method layout. Serve it on loopback, inspect the deployer in Psy Wallet and approve a single <code>psy_deployContract</code> request. Keep the resulting ID, transaction hash and inclusion checkpoint in a new deployment manifest.</li>
+<li>Verify the deployed method bytes against the artifact. Adapt <code>scripts/verify-moon-browser.mjs</code> to validate your contract and token state. Test it from a browser without an account.</li>
+<li>Submit the origin, contract ID, code digest, allowed calls, expiry, fee caps and replay rules for wallet integration. Only offer automatic settlement once the wallet supports that specific release. Never accept a policy or transaction payload from a game scene.</li>
+<li>Record the grant and settlement receipts. Reopen the receipt without wallet access, compare the two scores and owner, then verify a second mint is rejected in an offline test.</li>
+</ol>
+<p>The <a href="./moon-pass/LEGACY.md#deploying-a-separate-legacy-collection">older deployment workflow</a> is for developers maintaining a two-account collection.</p>
 <p>The legacy tooling pins contract 1657. The browser wallet pins a separate direct-owner contract. A separate collection needs its own reviewed release pins, signer and verifier integration. Keep the pins for the original demo intact. Publishing a Community game does not deploy this asset contract, grant permissions, create transferable items or qualify a game for official rewards.</p>
 
   </article>

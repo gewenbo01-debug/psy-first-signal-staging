@@ -40,5 +40,5 @@ const server = createServer((req, res) => {
 });
 const port = Number(process.env.PORT || 4173);
 server.listen(port, '127.0.0.1', () => {
-  console.log('Sky Relay is ready at http://localhost:' + server.address().port + '/');
+  console.log('Psy Arcade is ready at http://127.0.0.1:' + server.address().port + '/');
 });

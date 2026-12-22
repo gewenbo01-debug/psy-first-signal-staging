@@ -83,3 +83,15 @@ The session key allows only a claim of the owner's pending funding, `settle_moon
 Wait for `mint_confirmed`. Verify the included transaction, scores, owner, token and metadata at one checkpoint. The [storage layout](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/moon-pass/README.md) describes the independent checks. For an ambiguous result, preserve the work directory and use only `status` or `confirm`. Never delete an attempt marker to force a retry. If the private page reloads, reopen the original terminal URL. If an unused grant expires after 360 checkpoints, renew with the same wallet. A new nonce requires two new wins. The contract accepts the final checkpoint inclusively. The signer stops one checkpoint earlier to avoid submitting at the boundary.
 
 One mint per owner and per delegate limits duplicate claims. Valid identical replays are allowed. A replay cannot establish human identity, unique people or elapsed time. Keep high-value rewards outside this demo.
+
+## Deploying a separate legacy collection
+
+These commands cover the two-account template only. For browser sessions, follow [Moon Mirror](../BUILD.md#moon-mirror-session). Use the Game Assets SDK instructions there to generate and compile the template in `OUT`.
+
+After the developer approves a new Staging deployment with their own configured signer, use the following command once. Keep `OUT` outside any public directory. Check the transaction's inclusion, deployer, assigned ID, method IDs and deployed bytecode against your own compiled artifact.
+
+```sh
+"$PSY_STAGING_CLI" deploy-contract --rpc-config "$PSY_CONFIG_PATH" --user-id "$OWNER" --contract-path "$OUT/build/compilation_artifact.json" --output-path "$OUT/ready.json" --result-file "$OUT/deploy.json" --is-deploy
+```
+
+Generate the policy with `python3 -B scripts/moon_policy.py --owner "$OWNER" --cid "$CID" --check "$PSY_STAGING_CLI"` using your confirmed ID. The default assumes the template's exact settlement method. For an adapted method supply its numeric `--method` and review all call constraints. Use `assetToken(cid, owner, edition)` and `assetMetadata(sha256Hex)` from `src/game-assets.js` to compare both four-word commitments with the chain. Verify replay points independently, then show the collectible.

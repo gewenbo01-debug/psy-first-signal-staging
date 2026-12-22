@@ -39,13 +39,15 @@ npm run build
 npm run dev
 ```
 
-The server builds at startup. Restart after edits. Open [Moon Mirror](http://localhost:4173/#moon-mirror) directly and via [Games](http://localhost:4173/#games). If the port is busy, use `PORT=4174 npm run dev` and adjust links. Test a keyboard and a phone-sized touch viewport. Play twice, quit mid-round, reopen, then check **Games → Finished** and the best score after reload. Check for clipped controls and console errors.
+The server builds at startup. Restart after edits. Open [Moon Mirror](http://127.0.0.1:4173/#moon-mirror) directly and via [Games](http://127.0.0.1:4173/#games). The browser session policy requires the exact local origin `http://127.0.0.1:4173`. For guest practice on a busy port, use `PORT=4174 npm run dev` and adjust links. Test a keyboard and a phone-sized touch viewport. Play twice, quit mid-round, reopen, then check **Games → Finished** and the best score after reload. Check for clipped controls and console errors.
 
 Return the local URL, run instructions, controls, changed files, `dist/sky-relay.zip`, test results, a screenshot and any unverified steps. Confirm the ZIP contains the module, registration and tests. Edit source only. Builds replace `dist/`. Keep credentials outside the starter. Do not publish, push, connect a wallet, deploy a contract or send a transaction without explicit authorization.
 
 ## Two wins and a collectible
 
-Use the [Moon Pass developer track](./BUILD.md#moon-mirror-session) for contract 1657, a dedicated policy-bound session account and one non-transferable NFT. The owner account and session ID are permanently paired on the first grant. Keep this path separate from the example below, which only records one score on contract 1581.
+Use the full SDK and follow the [browser session guide](./BUILD.md#moon-mirror-session) for contract 1663. The special **Psy · Moon Mirror Staging** extension 0.4.50.1 uses a single owner account. One approval covers the grant and automatic settlement after two wins. Settlement mints a non-transferable **Twin Moons** NFT. A new game or deployment needs its own reviewed wallet policy.
+
+For existing two-account invitations, follow the [legacy Moon Pass guide](./moon-pass/LEGACY.md) for contract 1657. The first grant permanently pairs the owner and session accounts. The native deployment exercise below covers the separate score-only contract used by the 1581 reference.
 
 ## Agent deployment
 
@@ -53,7 +55,7 @@ Use the [Moon Pass developer track](./BUILD.md#moon-mirror-session) for contract
 
 > Use the specified inputs in the Moon Mirror section of GAME_JAM.md. With my authorized Psy Staging test account and configured native signer, deploy one fresh Moon Mirror contract and settle one specified first-round test. Report the contract ID, both hashes, the score, execution and inclusion checkpoints, and verify the state from Staging. Stop on an ambiguous transaction and perform read-only checks. Keep secrets out of the output.
 
-1. Use the [full project](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip), not the blank agent exercise. Open [Moon Mirror on Staging](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#moon-mirror-on-staging) or the same section in `GAME_JAM.md`. Run `npm ci`, `npm test`, `python3 -B tests/moon-cli.py` and `node scripts/verify-moon.mjs --staging`. The last command checks the existing public reference on 1581 without a wallet.
+1. Use the [full project](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip). Open [Moon Mirror on Staging](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/handbook.html#moon-mirror-on-staging) or the same section in `GAME_JAM.md`. Run `npm ci`, `npm test`, `python3 -B tests/moon-cli.py` and `node scripts/verify-moon.mjs --staging`. The last command checks the existing public reference on 1581 without a wallet.
 2. Preview the exact move string with `python3 -B scripts/moon-staging.py plan --moves LRLLRLRRLLRR --expected-round 0`. The example is a perfect synthetic test vector. Use the actual choices when asked to settle a played game. Never substitute the example for a player’s game.
 3. Use the operator-configured `PSY_STAGING_CLI`, `PSY_CONFIG_PATH` and native signer. Only after authorization run the documented `deploy` and `settle` commands with `--send`. Keep the same private work directory outside the game. Use `confirm` to re-read results. Never repeat a write after a timeout or missing receipt.
 4. Match the method digest, owner, contract ID, previous round, packed choices, recomputed catches, points, wins and best. Report what the live chain confirmed. The reference receipt is historical evidence for 1581 only. Do not present it as evidence for your own deployment.

@@ -129,13 +129,15 @@ Use the [developer guide](https://gewenbo01-debug.github.io/psy-first-signal-sta
 
 ## Moon Mirror on Staging
 
-[Play Moon Mirror](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror) · [Contract 1581 deployment](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/2cec48a3186a722c1d4bd3254a0d7d952bf9c0a6002c3981a99e9ce64ee97795) · [Contract source](./moon-contract/main.psy.rs)
+[Play Moon Mirror](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror) for free. Practice needs no wallet. The **Verify Moon Mirror on Staging** button above checks the recorded score on contract 1581.
 
-Start for free. Finish all twelve waves. Select **Settle on Psy Staging** only if you want a public result. A registered Staging account needs test PSY to pay one network fee. Review the wallet prompt. If confirmation takes time, **Recheck settlement** makes a read-only request.
+**Twin Moons NFT · contract 1663.** Follow the [browser session guide](./guide.html#moon-mirror-session). You need the special **Psy · Moon Mirror Staging** extension 0.4.50.1 and one registered Staging account with 2.000128 test PSY for two calls. Connect your wallet and approve one session before playing. Catch at least nine of twelve moons in each of two rounds. The wallet automatically submits both wins together. The contract verifies the replays and mints one non-transferable NFT to your account. Wait for **Twin Moons NFT · Confirmed** and copy the public receipt link to check ownership.
 
-Contract 1581 verifies score and win from the twelve submitted decisions. It does not attest to attention, reaction time, unique identity or human play. This score-only path does not mint a collectible.
+**Legacy Moon Pass · contract 1657.** Use the [two-account guide](./moon-pass/LEGACY.md) for existing invitations and [verify older receipts](./moon-pass/README.md). The first grant permanently pairs an owner with a session account. This collection is separate from the browser edition. Neither collection counts toward the Pilot season.
 
-**Moon Pass** is a separate, optional [two-win session](./guide.html#moon-mirror-session) on [contract 1657](./moon-pass/deployment.json). Grant one restricted account access for 360 checkpoints. The first pairing is permanent. The session account can settle two wins and mint one wallet-bound Twin Moons collectible in the same call. Check the token and owner with [the independent verifier](./moon-pass/README.md). This NFT does not count toward the Pilot season.
+**Single score · contract 1581.** Finish all twelve waves in practice. Select **Settle on Psy Staging** to record a public score for one network fee. Review the wallet prompt. If confirmation takes time, **Recheck settlement** makes a read-only request. This path awards no NFT.
+
+[Contract 1581](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/2cec48a3186a722c1d4bd3254a0d7d952bf9c0a6002c3981a99e9ce64ee97795) verifies the score and win from the twelve submitted decisions. It does not attest to attention, reaction time, unique identity or human play. The [contract source](./moon-contract/main.psy.rs), receipt and deployment steps below cover this score-only example.
 
 ### Check the live example
 
@@ -239,7 +241,7 @@ npm test
 npm run dev
 ```
 
-Open [localhost on port 4173](http://localhost:4173/). The dev server builds at startup. Restart it after source edits. Serve over HTTPS or localhost so Web Crypto and wallet features can work. The examples below use a second terminal in the project directory and a shell such as Bash or Zsh.
+Open [the local server](http://127.0.0.1:4173/). The Moon Mirror browser wallet policy requires this exact local origin. The dev server builds at startup. Restart it after source edits. The examples below use a second terminal in the project directory and a shell such as Bash or Zsh.
 
 ## Add a game
 
@@ -251,7 +253,7 @@ npm test
 npm run dev
 ```
 
-Open [Orbit Tap](http://localhost:4173/#orbit-tap) on your dev server or choose **Games → Orbit Tap**. Watch the number change and tap when it matches the target. Five attempts finish a round. Try again, then return to **Games → Finished**. The library shows your best result on that device.
+Open [Orbit Tap](http://127.0.0.1:4173/#orbit-tap) on your dev server or choose **Games → Orbit Tap**. Watch the number change and tap when it matches the target. Five attempts finish a round. Try again, then return to **Games → Finished**. The library shows your best result on that device.
 
 The [generator](./scripts/new-game.mjs) writes `src/game-orbit-tap.js` and registers its export in [src/extensions.js](./src/extensions.js). Replace the five-tap example with your own mechanic. Try changing the interval from 520 to 700 milliseconds and offering one attempt instead of five. Change the maximum score and instructions at the same time. Restart the dev server to rebuild. To remove an entry, remove its import and array item from `src/extensions.js` before removing the module.
 
@@ -335,7 +337,7 @@ const replay = decode(fragment)
 const result = score(replay.course, replay.moves)
 assert.equal(result.points, 2740)
 assert.equal(result.medal, 'Silver')
-console.log('http://localhost:4173/' + fragment)
+console.log('http://127.0.0.1:4173/' + fragment)
 JS
 ```
 
@@ -448,7 +450,7 @@ Opening replaces this account’s unfinished round on the same contract. Each co
 
 ## Verify the co-signed flight
 
-[Check the recorded flight in your browser](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#verify-the-co-signed-flight) · [Signed replay](./receipts/duo.json) · [Contract and transaction record](./receipts/duo-proof.json)
+[Check the recorded flight in your browser](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/handbook.html#verify-the-co-signed-flight) · [Signed replay](./receipts/duo.json) · [Contract and transaction record](./receipts/duo-proof.json)
 
 Two isolated browser profiles flew Azure Bay on 16 December 2026. They agreed on code **521E3 0C96E** and scored **4/4 + 4/4**. A local test provider passed both calls to the native CLI. Pilot `994800` paid both fees. Contract `1580` confirmed round 1 at checkpoint **414598** and the **8/8** settlement at **414617**.
 
@@ -471,7 +473,7 @@ node scripts/verify-replay.mjs --staging receipts/solo-staging.json
 
 ## Verify a practice replay and live code
 
-[Open the interactive verifier](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#verify-a-practice-replay-and-live-code) · [Practice export](./receipts/replay.json) · [Staging deployment record](./receipts/proof.json)
+[Open the interactive verifier](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/handbook.html#verify-a-practice-replay-and-live-code) · [Practice export](./receipts/replay.json) · [Staging deployment record](./receipts/proof.json)
 
 The browser verifies an **8/8** practice run locally, then compares the SHA-256 hashes of both deployed methods against the deployment record. This read needs no wallet and submits no score.
 

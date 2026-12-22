@@ -12,6 +12,7 @@ const panel = `
     <div class="mpFlow" id="mpNft" aria-live="polite" hidden>
       <strong>Moon Mirror · Twin Moons NFT</strong>
       <div id="mpReceipt"></div>
+      <div id="mpScores"></div>
       <div class="mpRow">
         <input id="mpToken" type="text" aria-label="Token ID" readonly>
         <button type="button" id="mpCopy">Copy token ID</button>
@@ -113,6 +114,7 @@ export function mountBrowserPass({root, start, signal, blocked, onBusy}, heading
     for (const id of ['Connect','Authorize','Check']) get(id).disabled = busy
     if (claimed) {
       get('Receipt').textContent = 'Owner ' + owner + ' · ' + state.total + ' points · Non-transferable'
+      get('Scores').textContent = state.scores.join(' + ') + ' · Verified at checkpoint ' + state.cp
       get('Token').value = state.tokenId
       get('Link').value = location.origin + location.pathname + '#moon-mirror?browser=' + owner
     }
@@ -256,6 +258,12 @@ export function mountBrowserPass({root, start, signal, blocked, onBusy}, heading
       const params = [pilot.address, BROWSER_CID, nonce, ...(runs || [])]
       status(approve ? 'Confirm Moon Pass in Psy Wallet…' : 'Two wins! Your wallet is settling both replays…')
       draw()
+      const hint = setTimeout(() => {
+        if (signal.aborted || pending !== marker) return
+        status(approve
+          ? 'Approve once in Psy Wallet. If you already approved, keep this tab open. Proof generation and confirmation can take a few minutes.'
+          : 'Psy Wallet is processing your two wins. No more approvals needed. Keep this tab open until confirmation.')
+      }, 9000)
       try {
         const result = await requestOnce(provider, method, params)
         if (result?.error || result?.success === false) throw result
@@ -271,6 +279,7 @@ export function mountBrowserPass({root, start, signal, blocked, onBusy}, heading
         }
         throw Error(pendingText)
       } finally {
+        clearTimeout(hint)
         until = Date.now() + 240000
       }
     })

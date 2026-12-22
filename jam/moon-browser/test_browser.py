@@ -225,6 +225,7 @@ class BrowserTest(unittest.TestCase):
                 page.goto(page.evaluate('window.copied'))
                 page.reload()
                 expect(page.locator('#mpNft')).to_be_visible()
+                expect(page.locator('#mpScores')).to_have_text(f'1500 + 1180 · Verified at checkpoint {sim.cp}')
                 self.assertEqual(page.locator('#mpToken').input_value(),token)
                 self.assertEqual(sim.accounts,1)
                 self.assertEqual(sim.calls, [['psy_authorizeMoon','offline-account',CID,0],
