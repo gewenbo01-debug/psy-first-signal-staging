@@ -8,8 +8,8 @@
   <meta name="description" content="Build a track, challenge a ghost or fly a co-signed relay on Psy Staging. Play Sky Relay and the Psy Arcade collection.">
   <title>Sky Relay · Psy Arcade</title>
   <link rel="icon" href="assets/psychonaut.png">
-  <link rel="preload" href="sky-relay.js?v=9f8c5338a258" as="script">
-  <link rel="stylesheet" href="style.css?v=9f8c5338a258">
+  <link rel="preload" href="sky-relay.js?v=17ba120aa028" as="script">
+  <link rel="stylesheet" href="style.css?v=17ba120aa028">
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -103,7 +103,7 @@
       <p id="studioNote" class="notice" role="status"></p>
       <div class="actions"><button id="testTrack" class="primary turbo">Test flight <svg><use href="#arrow"/></svg></button><button id="copyTrack" class="outline">Copy track link</button></div>
       <div id="trackShare" hidden><label for="trackURL">Your 16-ring track</label><input id="trackURL" readonly><span id="trackCopied" role="status"></span></div>
-      <a class="text" href="guide.html" target="_blank" rel="noopener">Build a game from source <svg><use href="#ext"/></svg></a>
+      <a class="text" href="guide.html" target="_blank" rel="noopener">Build and deploy a game <svg><use href="#ext"/></svg></a>
     </section>
     <section id="hangarPanel" class="card arcadeCard" aria-labelledby="hangarTitle" hidden>
       <div class="bar"><small id="paintMeta"></small><button class="icon close" data-home aria-label="Close hangar">×</button></div>
@@ -215,7 +215,7 @@
         <button class="text" id="reviewDuo">My last practice relay</button>
         <button class="text" id="importDuo">Use a relay link</button>
         <button class="text" id="fileDuo">Load replay file</button>
-        <a class="text" id="exampleDuo" href="guide.html#verify-the-co-signed-flight" target="_blank" rel="noopener">Verify a real flight <svg><use href="#ext"/></svg></a>
+        <a class="text" id="exampleDuo" href="handbook.html#verify-the-co-signed-flight" target="_blank" rel="noopener">Verify a real flight <svg><use href="#ext"/></svg></a>
         <input hidden type="file" id="fileField" accept=".json,application/json">
         <button class="text" id="duoDone">Home</button>
       </div>
@@ -243,7 +243,7 @@
       <small>Psy Staging</small><h2>Fly on-chain</h2>
       <p id="details">Register two temporary keys for this flight. Your device signs eight moves and a final route. Confirm the result in your wallet within 90 checkpoints.</p>
       <p id="terms">Two wallet approvals cost test PSY. Opening a session replaces your unfinished run.</p>
-      <p id="networkNote">Use an up-to-date Staging wallet. You can also <a target="_blank" rel="noopener" href="guide.html#verify-a-practice-replay-and-live-code">verify the deployed code</a>.</p>
+      <p id="networkNote">Use an up-to-date Staging wallet. You can also <a target="_blank" rel="noopener" href="handbook.html#verify-a-practice-replay-and-live-code">verify the deployed code</a>.</p>
       <p id="progress" role="status"></p>
       <div class="actions">
         <button id="open" class="primary">Connect wallet</button>
@@ -280,6 +280,6 @@
     <p id="sessionInfo"></p><ol id="records"></ol><p id="chainInfo"></p>
     <a target="_blank" rel="noopener" href="guide.html">Build your own game <svg><use href="#ext"/></svg></a>
   </dialog>
-  <script defer src="sky-relay.js?v=9f8c5338a258"></script>
+  <script defer src="sky-relay.js?v=17ba120aa028"></script>
 </body>
 </html>

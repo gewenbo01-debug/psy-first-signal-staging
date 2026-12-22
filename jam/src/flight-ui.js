@@ -155,10 +155,10 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
           `<h3>${local?'Sync your wins':'Meet your companion'}</h3>
             <p>${local?`${local} / 3 winning replays saved here. Connect to check which stamps you can earn.`:
               'Connect to start your season or restore verified wins from Psy Staging. Practice XP stays in this browser.'}</p>
-            ${!flightConfig.provider?'<p class="flMeta">Discord linking is not live yet. Keep playing to earn your stamps. <a href="guide.html#verified-passport" rel="noopener" target="_blank">How rewards work ↗</a></p>':''}
+            ${!flightConfig.provider?'<p class="flMeta">Discord linking is not live yet. Keep playing to earn your stamps. <a href="handbook.html#verified-passport" rel="noopener" target="_blank">How rewards work ↗</a></p>':''}
             <div class="flActions"><button class="flAction" id="flConnect">Connect Psy Wallet ${icon}</button>
             ${next?`<a href="#community-${next.cid}">Play ${next.title} →</a>`:
-              '<a href="guide.html#verified-passport" rel="noopener" target="_blank">Season guide ↗</a>'}</div>`}
+              '<a href="handbook.html#verified-passport" rel="noopener" target="_blank">Season guide ↗</a>'}</div>`}
         </div>
         ${gallery(selected,0,readOnly)}
       </div>`
@@ -215,7 +215,7 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
         ${minted?'<p id="flToken"></p>':''}
         ${milestones(state,readOnly)}
         ${!minted?'<p class="flRule">One Pilot NFT per Discord account and per Psy wallet. Sharing on X is optional.</p>':''}
-        <a class="flAudit" href="guide.html#verified-passport" target="_blank" rel="noopener">Season rules · Collection #${flightConfig.nft} ↗</a>
+        <a class="flAudit" href="handbook.html#verified-passport" target="_blank" rel="noopener">Season rules · Collection #${flightConfig.nft} ↗</a>
         ${!readOnly?`<div class="flClaim">
           <p>${info}</p>
           ${canClaim?'<button id="flClaim" class="flAction">Claim Pilot NFT</button>':''}

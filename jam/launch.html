@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz https://services-stg.psy-protocol.xyz; base-uri 'none'; form-action 'none'">
 <link rel="preconnect" href="https://services-stg.psy-protocol.xyz" crossorigin>
 <link rel="icon" href="assets/psychonaut.png">
-<link rel="stylesheet" href="launch.css">
-<script defer src="launch.js"></script>
+<link rel="stylesheet" href="launch.css?v=5dc146a5e793">
+<script defer src="launch.js?v=5dc146a5e793"></script>
 <title>Launch your game · Psy Arcade</title>
 </head>
 <body>
@@ -44,12 +44,15 @@
       <div class="copy">
         <small id="genre">Creator tools</small>
         <h2 id="title">Bring your game</h2>
-        <p id="pitch">Open the launcher your agent built or drop game.psy.json here.</p>
-        <div id="summary" hidden><p id="score"></p><p id="moves"></p><p id="attribution" hidden></p><details><summary>Review public data</summary>
+        <p id="pitch">Drop game.psy.json here to compile your game contract.</p>
+        <div id="summary" hidden><p id="score"></p><p id="moves"></p><code id="callPlan"></code><p id="attribution" hidden></p><details><summary>Review public data</summary>
           <span>Release fingerprint</span><code id="binding"></code>
           <span>Contract code · SHA-256</span><code id="code"></code>
-          <a download="game.psy.json" id="source">Download game source ↓</a>
+          <span>Compiled artifact · SHA-256</span><code id="artifactHash"></code>
+          <div class="links"><a download="compilation_artifact.json" id="artifact">Download contract ↓</a>
+          <a download="game.psy.json" id="source">Download game source ↓</a></div>
         </details></div>
+        <p><a href="preview.html" id="testLink" rel="noopener noreferrer" target="_blank">Test a game or import two files ↗</a></p>
         <input id="file" type="file" accept=".json,application/json" hidden>
         <button id="choose">Choose game file ↑</button>
       </div>

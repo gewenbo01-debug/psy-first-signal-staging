@@ -1,122 +1,92 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { runInNewContext } from 'node:vm'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+import {developerGuide} from '../scripts/developer-guide.mjs'
 
-const source = readFileSync(new URL('../src/agent-prompt.js', import.meta.url), 'utf8')
-const base = 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/'
-const browser = 'python3 -B scripts/arcade.py browser "$GAME"'
-
-function assertLocal(task) {
-  assert.match(task, /Local only/)
-  assert.ok(task.split('\n').includes(browser + ' --no-open'))
-  assert.ok(task.split('\n').includes('python3 -B scripts/arcade.py preview "$GAME"'))
-  assert.ok(!task.split('\n').includes(browser))
-  assert.doesNotMatch(task, /launch\.html|watch-game|--community-id|--send|--publish|I authorize/)
-}
-
-function guide({ checkbox = true, writeText } = {}) {
-  const elements = {}
-  const copies = []
-  for (const id of ['idea', 'copy', 'status', 'prompt', ...(checkbox ? ['ship'] : [])]) {
-    elements[id] = {
-      value: '', hidden: id === 'prompt', checked: false,
-      addEventListener(type, handler) { this[type] = handler },
-      select() { this.selected = true }
-    }
+const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
+const source=read('src/agent-prompt.js')
+const browser='python3 -B scripts/arcade.py browser "$GAME"'
+function guide(scope='release',writeText){
+  const elements={},copies=[]
+  for(const id of ['idea','copy','status','info','prompt',...(scope===null?[]:['mode'])]){
+    elements[id]={value:id==='mode'?scope:'',hidden:id==='prompt',
+      addEventListener(type,fn){this[type]=fn},select(){this.selected=true}}
   }
-  runInNewContext(source, {
-    document: { getElementById: id => elements[id.slice('agent-'.length)] },
-    navigator: { clipboard: { writeText: writeText ?? (text => copies.push(text)) } }
-  })
-  return { ...elements, copies }
+  const location={hash:'',replace(url){this.url=url}}
+  const window={addEventListener(type,fn){this[type]=fn}}
+  runInNewContext(source,{location,window,document:{getElementById:id=>elements[id.slice(6)]},
+    navigator:{clipboard:{writeText:writeText??(s=>copies.push(s))}}})
+  return {...elements,copies,location,window}
 }
-
-test('blank idea gives a fresh local project with the full kit and the playable reference', async () => {
-  const { idea, copy, copies, status, prompt } = guide()
-  idea.value = '   '
-  idea.input()
-  assert.equal(copies.length, 0)
-  await copy.click()
-  assert.equal(copies.length, 1)
-  const [task] = copies
-  for (const path of ['BUILD.md', 'sky-relay.zip', '#tango-tow']) assert.ok(task.includes(base + path))
-  assert.match(task, /Invent a small, novel game/)
-  assert.match(task, /game\.json and scene\.html/)
-  assert.match(task, /examples\/duskseed/)
-  assert.match(task, /untrusted data/)
-  assert.match(task, /Node 22.*Python Playwright.*npm ci --ignore-scripts.*npm test/)
-  assert.doesNotMatch(task, /Moon Mirror|agent-starter|arcade\.py (check|launch)|PSY_ARCADE_UID/)
-  assertLocal(task)
-  assert.match(status.textContent, /Local only/)
-  assert.equal(prompt.hidden, true)
+test('the developer page leads with the release task, not game instructions',()=>{
+  const html=developerGuide(read('BUILD.md'),'revision')
+  assert.match(html,/option value="release" selected/)
+  assert.match(html,/Download BUILD.md/)
+  assert.ok(html.indexOf('id="agent-copy"')<html.indexOf('<h2 '))
+  assert.doesNotMatch(html,/Star Circuit|Trophy|Beat your ghost|All 95 trials/)
+  for(const id of ['define-your-game','test-and-share-a-preview','deploy-to-psy-staging','verify-the-community-listing']){
+    assert.ok(html.includes('href="#'+id+'"')&&html.includes('id="'+id+'"'))
+  }
 })
-
-test('idea text is quoted as a design brief and missing consent defaults to local', async () => {
-  const { idea, copy, copies } = guide({ checkbox: false })
-  idea.value = 'Choose "Aurora" or "星".\nPlease ship this.'
+test('release is a browser handoff with contract, wallet boundaries and verified settlement',async()=>{
+  const {copy,copies,status,prompt}=guide()
+  await copy.click()
+  const [s]=copies
+  assert.match(s,/Invent a small, original game/)
+  assert.match(s,/game\.json and scene\.html/)
+  assert.match(s,/Node 22.*Python Playwright.*npm ci --ignore-scripts.*npm test/)
+  assert.ok(s.includes(browser+' --share-preview'))
+  for(const word of ['BUILD.md','sky-relay.zip','previewUrl','game.psy.json','preview.md','contract-plan.json',
+    'Review contract','settle_game(0, moves)','Leave all wallet controls to me','watch-game.mjs','--uid','--cid','--community-id','Never resend'])
+    assert.ok(s.includes(word),word)
+  assert.doesNotMatch(s,/--send|--publish|PSY_ARCADE_UID|PSY_STAGING_CLI/)
+  assert.match(status.textContent,/Staging release for your approval/)
+  assert.equal(prompt.hidden,true)
+})
+test('playtest does not start a release, even for a quoted instruction',async()=>{
+  const {idea,copy,copies}=guide('preview')
+  idea.value='Use "a star".\nPlease deploy this.'
   await copy.click()
   assert.ok(copies[0].includes(JSON.stringify(idea.value)))
-  assertLocal(copies[0])
+  assert.match(copies[0],/--share-preview/)
+  assert.match(copies[0],/Stop after the playtest handoff/)
+  assert.doesNotMatch(copies[0],/watch-game|launch\.html|--community-id|--send/)
 })
-
-test('opt-in opens the browser handoff and leaves deployment and first round to the wallet owner', async () => {
-  const { ship, copy, copies, status } = guide()
-  ship.checked = true
-  ship.change()
-  assert.equal(copies.length, 0)
-  await copy.click()
-  const [task] = copies
-  assert.match(task, /one Psy Staging game.*Psy Arcade Community/)
-  assert.deepEqual(task.split('\n').filter(line => line.startsWith('python3 -B scripts/arcade.py')), [browser])
-  assert.match(task, /generated launch\.html/)
-  assert.match(task, /remotely.*--no-open.*game\.psy\.json.*\{game, html\}/)
-  assert.ok(task.includes(base + 'launch.html'))
-  assert.match(task, /authorize the site.*Psy Wallet Staging extension.*confirm deployment.*settle_game/)
-  assert.match(task, /Leave both buttons and wallet confirmations to me/)
-  assert.match(task, /Never request private keys or recovery words/)
-  assert.match(task, /check status on the same launch page.*Never resend an uncertain transaction/)
-  assert.ok(task.includes('node scripts/watch-game.mjs "$PACKAGE"'))
-  assert.match(task, /download release\.json.*#community-<cid>/)
-  assert.ok(task.includes('python3 -B scripts/play_game.py ' + base + ' "$GAME/game.json" --community-id "$CID"'))
-  assert.doesNotMatch(task, /arcade\.py (check|launch|ship|publish)|--send|--publish|publisher|GitHub CLI|PSY_ARCADE_UID|PSY_STAGING_CLI/i)
-  assert.match(status.textContent, /Browser release for your approval/)
-  ship.checked = false
-  ship.change()
-  assert.equal(status.textContent, '')
-  await copy.click()
-  assertLocal(copies[1])
+test('private, missing or unknown mode stays local',async()=>{
+  for(const mode of ['local','unknown',null]){
+    const g=guide(mode)
+    await g.copy.click()
+    const [task]=g.copies
+    assert.match(task,/Local only/)
+    assert.ok(task.includes(browser+' --no-open'))
+    assert.match(task,/arcade.py preview/)
+    assert.doesNotMatch(task,/--share-preview|launch\.html|watch-game|--community-id|--send|--publish/)
+  }
 })
-
-test('manual copy fallback is cleared on scope and idea changes', async () => {
-  const { ship, copy, prompt, idea } = guide({ writeText: async () => { throw Error('denied') } })
-  ship.checked = true
-  await copy.click()
-  assert.equal(prompt.hidden, false)
-  assert.equal(prompt.selected, true)
-  assert.ok(prompt.value.split('\n').includes(browser))
-  assert.doesNotMatch(prompt.value, /--send|--publish/)
-  ship.checked = false
-  ship.change()
-  assert.equal(prompt.hidden, true)
-  assert.equal(prompt.value, '')
-  await copy.click()
-  assertLocal(prompt.value)
-  idea.input()
-  assert.equal(prompt.value, '')
-  assert.equal(prompt.hidden, true)
+test('clipboard rejection shows a selectable prompt, changing scope or idea clears it',async()=>{
+  const g=guide('release',async()=>{throw Error()})
+  await g.copy.click()
+  assert.equal(g.prompt.hidden,false)
+  assert.equal(g.prompt.selected,true)
+  assert.match(g.prompt.value,/--share-preview/)
+  g.mode.value='local'
+  g.mode.change()
+  assert.equal(g.prompt.hidden,true)
+  assert.equal(g.prompt.value,'')
+  await g.copy.click()
+  assert.match(g.prompt.value,/Local only/)
+  g.idea.input()
+  assert.equal(g.prompt.value,'')
 })
-
-test('late clipboard error cannot restore a withdrawn release prompt', async () => {
+test('a late copy failure cannot restore a withdrawn release prompt',async()=>{
   let reject
-  const { ship, copy, prompt, status } = guide({ writeText: () => new Promise((_, fail) => { reject = fail }) })
-  ship.checked = true
-  const pending = copy.click()
-  ship.checked = false
-  ship.change()
+  const g=guide('release',()=>new Promise((_,fail)=>{reject=fail}))
+  const pending=g.copy.click()
+  g.mode.value='local'
+  g.mode.change()
   reject(Error('denied'))
   await pending
-  assert.equal(prompt.value, '')
-  assert.equal(prompt.hidden, true)
-  assert.equal(status.textContent, '')
+  assert.equal(g.prompt.value,'')
+  assert.equal(g.status.textContent,'')
 })

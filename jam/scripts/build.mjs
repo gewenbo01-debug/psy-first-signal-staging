@@ -1,3 +1,4 @@
+import {developerGuide} from './developer-guide.mjs';
 import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import { marked, Renderer } from 'marked';
@@ -13,9 +14,9 @@ export const dist = join(root, 'dist');
 // trees, ad hoc receipts and previous builds must stay outside the download.
 function sources() {
   const names = [
-    'index.html', 'style.css', 'passport.css', 'flight.css', 'season.css', 'weekly.css', 'share-card.css', 'rank-rewards.css', 'circuit.css', 'assets/qr.LICENSE.txt', 'launch.html', 'launch.css', 'playtest.html', 'playtest.css', 'GAME_JAM.md', 'AGENTS.md', 'BUILD.md', 'package.json', 'package-lock.json',
+    'index.html', 'style.css', 'passport.css', 'flight.css', 'season.css', 'weekly.css', 'share-card.css', 'rank-rewards.css', 'circuit.css', 'assets/qr.LICENSE.txt', 'launch.html', 'launch.css', 'creator.css', 'preview.html', 'playtest.html', 'playtest.css', 'GAME_JAM.md', 'MOON_MIRROR.md', 'AGENTS.md', 'BUILD.md', 'package.json', 'package-lock.json',
     'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/66.png', 'assets/ghost.png', 'assets/sky-flight.jpg', 'assets/rush-flight.jpg', 'src/poseidon.LICENSE.txt',
-    ...['tango-tow','duskseed','starweave'].flatMap(id=>['game.json','scene.html'].map(name=>'examples/'+id+'/'+name)),
+    ...['tango-tow','duskseed','starweave','lantern-reef'].flatMap(id=>['game.json','scene.html'].map(name=>'examples/'+id+'/'+name)),
     'flight-contract/main.psy.rs', 'flight-contract/test_contract.py', 'flight-contract/collection.json', 'flight-contract/deployment.json',
     ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'flight-contract/build/' + name),
     'pilot-companion/main.psy', 'pilot-companion/test_contract.py', 'pilot-companion/verify_native.rs',
@@ -29,7 +30,7 @@ function sources() {
     ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']
       .map(name => 'contract/build/' + name),
   ];
-  for (const name of ['tests/social.py','tests/season.py','tests/browser_compiler.py','tests/browser-launch.py','scripts/arcade.py','scripts/arcade_metadata.py','tests/arcade_metadata.py','tests/arcade_circuit.py','tests/launch.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
+  for (const name of ['tests/preview.py','tests/social.py','tests/season.py','tests/browser_compiler.py','tests/browser-launch.py','scripts/arcade.py','scripts/arcade_metadata.py','tests/arcade_metadata.py','tests/arcade_circuit.py','tests/launch.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
     'tests/arcade.py','tests/rules_contract.py','tests/stage_game.py','tests/publish_game.py','moon-contract/test_contract.py', 'scripts/moon-staging.py', 'tests/moon-cli.py', 'receipts/moon-proof.json', 'contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json', 'receipts/duo.json', 'receipts/duo-proof.json', 'receipts/solo-staging.json', 'receipts/solo-proof.json']) {
     if (existsSync(join(root, name))) names.push(name);
   }
@@ -89,7 +90,7 @@ function zip(files) {
   return Buffer.concat([...entries, records, end]);
 }
 
-function guide(markdown) {
+function handbook(markdown) {
   const renderer = new Renderer();
   const sections = [], ids = new Set(['top']);
   renderer.heading = function ({ depth, tokens, text }) {
@@ -105,16 +106,6 @@ function guide(markdown) {
     return `<h${depth} id="${id}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
   };
   const article = marked.parse(markdown, { renderer, gfm:true }).replace(
-    '<h2 id="build-with-an-agent">Build with an agent</h2>',
-    heading => heading + `<div class="agentKit">
-      <label for="agent-idea">Your game idea <span>· optional</span></label>
-      <textarea id="agent-idea" rows="2" maxlength="1000" placeholder="Describe your game in one sentence."></textarea>
-      <label class="ship"><input type="checkbox" id="agent-ship"> Prepare my Community launch. I’ll confirm deployment and the first win in the Psy Wallet browser extension. Test PSY fees apply.</label>
-      <div class="audit"><button type="button" class="zip" id="agent-copy">Copy agent prompt</button><a href="BUILD.md" download>Download BUILD.md</a><a href="launch.html">Open launcher ↗</a></div>
-      <p id="agent-status" role="status"></p>
-      <textarea id="agent-prompt" aria-label="Agent task" readonly hidden rows="7"></textarea>
-    </div>`
-  ).replace(
     '<h2 id="moon-mirror-on-staging">Moon Mirror on Staging</h2>',
     heading => heading + '<div class="audit"><button class="zip" id="verify-moon">Verify Moon Mirror on Staging</button><p id="moon-check" role="status">Read the deployed code and both checkpoints. No wallet needed.</p></div>'
   ).replace(
@@ -132,9 +123,9 @@ function guide(markdown) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz; img-src 'self'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Build a game · Psy Arcade</title>
+<title>Player handbook · Psy Arcade</title>
 <script defer src="verify-sample.js"></script>
-<script defer src="src/agent-prompt.js"></script>
+
 <link rel="icon" href="assets/psychonaut.png">
 <style>
 @font-face{font-family:Archivo;src:url(assets/archivo.woff2);font-style:italic;font-weight:100 900;font-display:swap}
@@ -157,11 +148,6 @@ a:hover{text-decoration-thickness:2px}
 .audit{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:24px 0}
 .audit button{font:600 16px Space,sans-serif;cursor:pointer;border:0}
 .audit p{margin:0;flex:1 1 220px;font-size:14px}
-.agentKit{padding:20px;background:#edf4ff;border-radius:15px;border:1px solid #d4e3ff}
-.agentKit label{font-weight:700}.agentKit .ship{display:flex;align-items:flex-start;gap:9px;margin:16px 0;font-size:15px;font-weight:500;line-height:1.4}.ship input{flex:none;width:18px;height:18px;margin:2px 0}.agentKit span{font-weight:400}
-.agentKit textarea{border:1px solid #b7cff5;display:block;width:100%;resize:vertical;padding:12px;border-radius:9px;margin-top:10px;font:500 16px/1.5 Space,sans-serif;color:#133678}
-.agentKit textarea[hidden]{display:none}.agentKit .audit{margin:14px 0 0}
-.agentKit p:empty{display:none}.agentKit p{margin-bottom:0;color:#21488d}
 .audit button:disabled{opacity:.75;cursor:progress}
 main{display:grid;grid-template-columns:minmax(180px,23%) minmax(0,1fr);gap:clamp(28px,6vw,92px);padding:48px 0 70px}
 aside{align-self:start;position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto;padding-right:14px}
@@ -209,13 +195,13 @@ article img{max-width:100%;height:auto}
 <body id="top">
 <header>
   <a href="index.html"><img src="assets/psy-wordmark.svg" alt="Psy"></a>
-  <nav aria-label="Game"><a href="index.html">Play Sky Relay</a><a class="zip" href="sky-relay.zip" download>Download source</a></nav>
+  <nav aria-label="Game"><a href="./#games">Games</a><a class="zip" href="guide.html">Developer guide</a></nav>
 </header>
 <main>
   <aside><strong>On this page</strong><nav aria-label="Sections">${links}</nav></aside>
   <article>
     ${links ? '<details><summary>On this page</summary><nav aria-label="Sections">' + links + '</nav></details>' : ''}
-    <div class="tag">Psy Arcade / Developer guide</div>
+    <div class="tag">Psy Arcade / Player handbook</div>
     ${article}
   </article>
 </main>
@@ -276,7 +262,20 @@ const launch = await build({
   platform:'browser', target:'es2022', minify:true, legalComments:'eof',
 });
 site.set('launch.js', launch.outputFiles[0].contents);
-site.set('guide.html', guide(project.get('GAME_JAM.md').toString()));
+const preview=await build({
+  absWorkingDir:root, entryPoints:['src/preview.js'], loader:{'.html':'text'}, bundle:true,
+  write:false, format:'iife', platform:'browser', target:'es2022', minify:true, legalComments:'eof'
+});
+site.set('preview.js',preview.outputFiles[0].contents);
+const revision=createHash('sha256');
+for(const asset of ['src/agent-prompt.js','preview.js','creator.css','launch.js','launch.css'])revision.update(site.get(asset));
+const version=revision.digest('hex').slice(0,12);
+for(const name of ['launch.html','preview.html']){
+  const page=project.get(name).toString().replace(/(launch\.js|launch\.css|preview\.js|creator\.css)"/g,'$1?v='+version+'"');
+  site.set(name,Buffer.from(page));
+}
+site.set('guide.html',developerGuide(project.get('BUILD.md').toString(),version));
+site.set('handbook.html',handbook(project.get('GAME_JAM.md').toString()));
 site.set('sky-relay.zip', zip(project));
 // Distribute the same SDK without the worked solution for an independent agent build.
 const kit = new Map(project);

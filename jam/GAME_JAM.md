@@ -1,6 +1,6 @@
-# Build a game on Psy
+# Psy Arcade player handbook
 
-Give [BUILD.md](./BUILD.md) and one game idea to a coding agent. Try the result locally, then release it to **Psy Arcade Community** with the Psy Wallet Staging browser extension. The [full source kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) includes Starweave, Duskseed and Tango Tow.
+Find game rules, Passport rewards, challenge formats and technical examples here. To create and publish an original game, open the [developer guide](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html) or [download BUILD.md](./BUILD.md).
 
 [Challenge and Remix](#challenge-and-remix) · [Star Circuit and Passport](#star-circuit-and-passport) · [Verified Passport](#verified-passport) · [Build with an agent](#build-with-an-agent) · [Play Sky Relay](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/) · [Run the starter](#run-the-starter) · [Add a built-in game](#add-a-game) · [Moon Mirror settlement](#moon-mirror-on-staging) · [Verify a settled flight](#verify-the-co-signed-flight)
 
@@ -125,71 +125,7 @@ The season is controlled by the platform. A Community release or remix does not 
 
 ## Build with an agent
 
-Describe one choice and what makes it hard, or leave the idea blank for a surprise. Select the Staging checkbox to have the agent prepare your release. Copy the prompt into a coding agent with terminal and browser access. You can also attach [BUILD.md](./BUILD.md) and send a short request.
-
-> Make a two-button puzzle where a sunflower stores heat and blooms to release fireflies. Prepare a Psy Staging release and Community listing for me to confirm in Psy Wallet.
-
-For **local play**, leave the checkbox clear or omit the last sentence above. No wallet is needed. Your agent returns the source, playable preview, screenshots and test results.
-
-### Release in your browser
-
-You need the **Psy Wallet Staging extension** with a registered account funded with test PSY. The browser release was tested with Staging build **0.4.49**. The agent handles development tools. Keep private keys and recovery words inside your wallet.
-
-1. Review your game on the [Arcade launch page](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html). If the agent runs remotely or opens another browser, drop its `game.psy.json` there. The export contains only `{game, html}`. The rules, winning solution and scene will be public.
-2. Authorize the site in the wallet on first use. Check that the account and network are correct. Review the test PSY fees. Each transaction requires its own confirmation.
-3. Choose **Deploy in Psy Wallet**. The browser's JavaScript compiler builds the contract. Review the deployment in the extension and confirm it. Keep the tab open while the page registers the public game with Psy Services and checks the indexed deployment.
-4. After deployment verification, choose **Settle in Psy Wallet**. The first `settle_game` call records the example solution included in the game package. Review its moves, contract ID and fee, then confirm with the same wallet. Your personal preview score stays separate.
-5. After verification, download `release.json` and save the `#community-<cid>` link. **Copy challenge** shares the example solution as the rival replay. The agent can discover your verified Community release and test desktop and mobile play automatically.
-
-If interrupted, return to the same launch page with the original game, browser profile and wallet. Use the status check and review wallet activity. Never repeat an uncertain transaction. A delayed listing alone is no reason to deploy again.
-
-### What the coding agent runs
-
-The agent uses Node 22, Python 3.10+, Python Playwright and Chrome or Chromium. From the [full kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip), run `npm ci --ignore-scripts` and `npm test`. Set `GAME` to the absolute folder containing the new `game.json` and `scene.html`. Keep untrusted scenes in the sandbox.
-
-```sh
-python3 -B scripts/arcade.py browser "$GAME"
-```
-
-This tests wins, losses, replay and exit on desktop and touch screens. It opens a generated local `launch.html` that redirects to the Arcade launch page with the game in the URL fragment. The command cannot approve a transaction. Add `--no-open` for local testing or remote delivery. Use `python3 -B scripts/arcade.py preview "$GAME"` for a playable local link.
-
-For a requested release, set `PACKAGE` to the `package` path from the browser command. Let the read-only watcher look for the exact game while the developer reviews the wallet prompts.
-
-```sh
-node scripts/watch-game.mjs "$PACKAGE"
-```
-
-The watcher compares the public game, deployed code and first confirmed score. Set `CID` to the returned `contractId` for the browser tests below. Check the reported owner before attributing a release to a particular account. If the developer supplied their public user ID, add `--uid` and that number to filter by owner. Other people can deploy identical source. If discovery times out or several matches exist, use the developer's verified Community link. Never redeploy to resolve a lookup.
-
-```sh
-python3 -B scripts/play_game.py https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/ "$GAME/game.json" --community-id "$CID"
-```
-
-### Verify a browser launch
-
-[Play Starweave](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1584) · [Deployment](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/dcfed3ec5766c8803969c8cc80b0f540eb7996ac983f35fca6cff66adbcc9a73) · [Settlement](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/aa30ea811a14ab60ba9a873fd57627210b62fd76614efe292fae8f374414303e)
-
-In Chrome, pilot 994800 used the Staging extension for both approvals. Contract **1584** was included at checkpoint **416587**. After a reload, the launcher recovered the contract and requested `settle_game(0, 2393)`. The replay scored **13** points. Its execution checkpoint was 416623 and its inclusion checkpoint was **416642**. The balance fell by 1.000003 test PSY over this run. Fees can change.
-
-The wallet took about 10 minutes to return the deployment hash and 3 minutes for the settlement hash on our test machine. Allow additional time for confirmation. To check the result without a wallet, play any round and press **Verify first round**.
-
-### Verify a Community launch
-
-[Play Duskseed](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community-1583) · [Browse Community](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#community) · [Read the public package](https://services-stg.psy-protocol.xyz/api/v1/get/contract/info?contract_id=1583)
-
-Duskseed is an earlier release made with the optional native tooling. [Contract 1583](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/3b6e7a10a915e93f015c14ae633540a070933914018890f9d5136a428a4ba9eb) deployed at checkpoint 415931. The same pilot settled the first round for 19 points at checkpoint 415950. To check it yourself, play one round and press **Verify first round**. No wallet is required for this check.
-
-Community reads the Psy Services contract index when opened. Your browser hashes the registered game and scene, regenerates the exact runtime code from the rules, compares it with the deployed method, and finds the author's first successful state transition. It rejects missing or mismatched releases. The public index stores the game files. The deployed contract binds their digest and calculates scores. The platform repository stores no per-game Community listing. Availability depends on Staging history and the metadata service.
-
-### Check an earlier curated game
-
-[Play Tango Tow](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#tango-tow) or find it in [All games](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#games). Bring two crates to the glowing docks in nine pushes. After a round, choose **Verify first round** to read the launch result without a wallet. Use **Settle on Psy Staging** only to record your own choices and score for a test fee.
-
-The launch agent played the same winning route in desktop and touch Chrome. [Contract 1582](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/5f7e086f58317c10935f62c86f61350dc5cc2f2eefa1c994e8a611dd9e445c27) deployed at checkpoint 415384. The first settlement for test user 994800 changed eight empty slots to round 1, packed moves 190363, final state 19, 200 points, best 200, one win, execution checkpoint 415387 and a win flag of 1. Inclusion was at 415399.
-
-[Download the released rules, scene and receipt](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/games/tango-tow.json). Save as `release.json` outside the SDK. Run `python3 -B scripts/arcade.py verify /path/to/release.json` from the full kit to rebuild and compare the code, deployment and historical state. The native client reported the settlement hash. The public index returned 404 for that user call. The verifier checks the actual state change at checkpoints 415398 and 415399.
-
-For a hand-written timing game, [Moon Mirror](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror) has its own [integration exercise](./AGENTS.md) and fixed score contract. Its separate deployment walkthrough follows.
+Use the [developer guide](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html) to create your own project, test a playable link, review the compiled contract, deploy to Staging and settle the first round. The [SDK](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) contains the source and automated tests.
 
 ## Moon Mirror on Staging
 
@@ -226,7 +162,7 @@ python3 -B scripts/moon-staging.py plan --moves LRLLRLRRLLRR --expected-round 0
 
 ### Let an agent deploy and settle
 
-Use the [agent instructions](./AGENTS.md) and [native runner](./scripts/moon-staging.py) with an **explicitly authorized Staging test account**. The game page runs in the browser. The deployed contract stores and checks scores. To play against the existing contract, use the game button and skip deployment.
+Use the [Moon Mirror instructions](./MOON_MIRROR.md) and [native runner](./scripts/moon-staging.py) with an **explicitly authorized Staging test account**. The game page runs in the browser. The deployed contract stores and checks scores. To play against the existing contract, use the game button and skip deployment.
 
 1. Extract the **full** ZIP. Review [the contract](./moon-contract/main.psy.rs), its [ABI](./moon-contract/build/abi.json) and the requested moves. Run `npm test` and `python3 -B tests/moon-cli.py`. With the Psy 0.1.2 compiler on PATH, run `python3 -B moon-contract/test_contract.py` for circuit tests.
 2. Set `PSY_STAGING_CLI` to a compatible native client and `PSY_CONFIG_PATH` to a reviewed Staging config. Configure its signer outside the game directory. Never paste signing material into the prompt or web page. The Staging prover used here is described under [Use a matching native prover](#use-a-matching-native-prover). A native client must support structured result files. Confirm that the chosen test user is registered and funded.

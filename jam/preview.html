@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<link rel="icon" href="assets/psychonaut.png">
+<link rel="stylesheet" href="creator.css?v=5dc146a5e793">
+<script defer src="preview.js?v=5dc146a5e793"></script>
+<title>Playtest · Psy Arcade</title>
+</head>
+<body>
+<header class="mast"><div class="bound">
+  <a href="./#games" class="brand"><img src="assets/psy-wordmark.svg" alt="Psy">Arcade</a>
+  <nav aria-label="Resources"><a class="wide" href="./#games">Games</a><a href="guide.html">Developer guide</a></nav>
+</div></header>
+<main class="bound stage">
+  <div class="eyebrow"><span class="orb"></span> Playtest · No wallet required</div>
+  <h1 id="prompt">Play your game</h1>
+  <section id="empty" class="drop">
+    <img src="assets/psychonaut.png" alt="" width="122" height="122">
+    <h2>Drop your game files here</h2>
+    <p>Choose <strong>game.psy.json</strong> from your agent or select <strong>game.json</strong> and <strong>scene.html</strong> together.</p>
+    <div class="actions"><button class="primary" id="choose">Choose files</button><a href="#sample" id="sample">Try Lantern Reef →</a></div>
+    <p>Files open in your browser. Nothing is uploaded.</p>
+  </section>
+  <div id="active" hidden>
+    <div id="game"></div>
+    <section class="review">
+      <span class="eyebrow">Unpublished draft</span>
+      <h2>Share a playtest</h2>
+      <p>Anyone with the link can play and view the source, including the solution. Scores stay in this tab.</p>
+      <div class="actions"><button class="primary" id="share">Copy playtest link</button><a id="source" download="game.psy.json">Download game.psy.json ↓</a></div>
+      <input id="manual" aria-label="Playtest link" readonly hidden>
+      <p id="shareStatus" role="status"></p>
+      <hr>
+      <h2>Deploy to Psy Staging</h2>
+      <p>Review the compiled contract in the launcher. You confirm deployment and the first score separately in Psy Wallet.</p>
+      <a id="launch" class="reviewLink" target="_blank" rel="noopener noreferrer">Review contract ↗</a>
+      <button id="change">Change game</button>
+    </section>
+  </div>
+  <p id="status" role="status"></p>
+  <input type="file" accept=".json,.html,application/json,text/html" id="file" multiple hidden>
+</main>
+<footer class="bound foot"><a href="./#games" class="brand"><img src="assets/psy-wordmark.svg" alt="Psy">Arcade</a><a href="guide.html">Build a game →</a></footer>
+</body>
+</html>

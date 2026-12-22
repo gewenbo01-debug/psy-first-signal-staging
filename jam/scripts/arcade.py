@@ -2,6 +2,7 @@
 """Test a game and open it in Psy Arcade with browser. Native launch --send uses the author wallet."""
 import argparse
 import base64
+import gzip
 import hashlib
 from html import escape
 import json
@@ -23,7 +24,9 @@ import stage_game as staging
 
 ROOT = Path(__file__).resolve().parents[1]
 META = ('id', 'title', 'pitch', 'genre', 'crew')
-BROWSER_URL = 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html'
+PUBLIC = 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/'
+BROWSER_URL = PUBLIC + 'launch.html'
+PREVIEW_URL = PUBLIC + 'preview.html'
 
 
 def require(ok, reason):
@@ -191,18 +194,52 @@ def launch(args, work, entry, played, result):
     validate(entry, False)
     ready = room/'release.json'
     ready.write_bytes(canonical(entry))
-    url = 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/'
-    link = url+'#community-'+str(proof['cid'])
+    link = PUBLIC+'#community-'+str(proof['cid'])
     info('Staging confirmed. Receipt '+str(ready)+' · Checking '+link)
     result.update(release=str(ready),url=link,proof=proof)
-    play(url, entry, room/'live', played, True, community=True)
+    play(PUBLIC, entry, room/'live', played, True, community=True)
 
 
-def browser(work, entry, no_open):
+def contract_plan(data, entry, tested):
+    """Compile the exact package that the launcher will receive, with no wallet or RPC."""
+    code = """
+import fs from 'node:fs'
+import {compileGame} from './src/browser-compiler.js'
+import {evaluate} from './src/creator-rules.js'
+const {game,html}=JSON.parse(fs.readFileSync(0,'utf8'))
+const {artifact,binding,codeHash,artifactHash}=await compileGame(game,html)
+const methods=artifact.abi.contract.methods
+const method=methods[0], circuits=artifact.circuit_definitions
+if(methods.length!==1 || circuits.length!==1 || method.name!=='settle_game' ||
+   method.method_id!==397247112 || circuits[0].method_id!==method.method_id ||
+   circuits[0].name!==method.name || method.inputs.map(i=>i.name).join(',')!=='expected_round,moves')
+  throw Error('Unexpected Arcade settlement method.')
+console.log(JSON.stringify({binding,codeHash,artifactHash,method:method.name,methodId:method.method_id,
+  ...evaluate(game.rules,game.solution)}))
+"""
+    compiled = json.loads(isolated(['node','--input-type=module','-e',code], data),
+                          object_pairs_hook=unique)
+    digests = ('binding', 'codeHash', 'artifactHash')
+    score = ('moves', 'points', 'state', 'win')
+    require(isinstance(compiled, dict) and set(compiled) == {*digests, *score, 'method', 'methodId'} and
+            all(isinstance(compiled[k], str) and re.fullmatch(r'[0-9a-f]{64}', compiled[k]) for k in digests) and
+            compiled['binding'] == compiler.binding_hash(entry['game'], entry['html']) and
+            compiled['method'] == 'settle_game' and compiled['methodId'] == 397247112 and
+            compiled['win'] is True and
+            all(type(compiled[k]) is type(tested[k]) and compiled[k] == tested[k] for k in score),
+            'Compiled contract does not match the tested game and winning replay.')
+    return dict(status='prepared', network='Psy Staging', gameId=entry['game']['id'], **compiled,
+                expected_round=0)
+
+
+def browser(work, entry, no_open, share_preview=False, *, tested):
     """Hand off only the tested public source. The launcher never signs or submits."""
     package = work/'game.psy.json'
     launcher = work/'launch.html'
+    plan_path = work/'contract-plan.json'
     data = canonical({'game': entry['game'], 'html': entry['html']})
+    require(len(data) <= 160*1024, 'Game package too large for the browser. Shorten the scene.')
+    plan = contract_plan(data, entry, tested)
     token = base64.urlsafe_b64encode(data).rstrip(b'=').decode('ascii')
     href = escape(BROWSER_URL + '#game=' + token, quote=True)
     title = escape(entry['game']['title'])
@@ -217,24 +254,47 @@ def browser(work, entry, no_open):
 <script>location.replace(document.getElementById('launch').href)</script>
 </html>
 """
+    files = [(package, data), (launcher, page.encode('utf-8')), (plan_path, canonical(plan))]
+    result = dict(package=str(package), launcher=str(launcher), url=BROWSER_URL, opened=False,
+                  contractPlan=str(plan_path), binding=plan['binding'], codeHash=plan['codeHash'],
+                  artifactHash=plan['artifactHash'])
+    if share_preview:
+        # Only the opt-in handoff may put source bytes in the CLI output.
+        packed = gzip.compress(data, compresslevel=9, mtime=0)
+        link = PREVIEW_URL + '#v1.' + base64.urlsafe_b64encode(packed).rstrip(b'=').decode('ascii')
+        require(len(link) <= 220*1024, 'Preview link too long. Shorten the scene.')
+        preview = work/'preview.md'
+        result.update(previewUrl=link, previewFile=str(preview), previewImportUrl=PREVIEW_URL)
+        if len(link) > 2000:
+            result['previewWarning'] = 'Some apps shorten long links. Include game.psy.json as a backup.'
+            info(result['previewWarning'])
+        handoff = (f'[Play the game on Psy Arcade]({link})\n\n'
+                   'This preview needs no wallet. Anyone with the link can read the game source '
+                   'and solution. Generating this link does not submit a transaction or list the game.\n\n'
+                   f'If the link is cut off, [open the preview page]({PREVIEW_URL}) '
+                   'and choose `game.psy.json`.\n')
+        files.append((preview, handoff.encode('utf-8')))
     # Replace complete files, even when preparing another version of the game.
     with tempfile.TemporaryDirectory(dir=work) as tmp:
-        for path, content in ((package, data), (launcher, page.encode('utf-8'))):
+        for path, content in files:
             pending = Path(tmp)/path.name
             pending.write_bytes(content)
             pending.replace(path)
     info('Game package ' + str(package))
+    info('Offline contract plan ' + str(plan_path) + ' · Deployment and settlement still require wallet approval.')
     info('Local launcher ' + str(launcher))
-    info('To import manually, open ' + BROWSER_URL + ' and drop game.psy.json.')
-    opened = False
-    if not no_open:
+    if share_preview:
+        info('Share previewUrl or ' + str(preview) + '. Anyone with the link can read the source and solution.')
+    else:
+        info('To import manually, open ' + BROWSER_URL + ' and drop game.psy.json.')
+    if not (no_open or share_preview):
         try:
-            opened = webbrowser.open(launcher.as_uri(), new=2)
+            result['opened'] = webbrowser.open(launcher.as_uri(), new=2)
         except (OSError, webbrowser.Error):
             pass
-        if not opened:
+        if not result['opened']:
             info('Could not open the default browser. Open the local launcher to continue.')
-    return dict(package=str(package), launcher=str(launcher), url=BROWSER_URL, opened=opened)
+    return result
 
 
 def run(args):
@@ -277,7 +337,7 @@ def run(args):
     played = test(entry, work/'browser', moves)
     result = dict(id=game['id'], work=str(work), moves=played, **compiler.score(game['rules'], played))
     if args.command == 'browser':
-        result.update(browser(work, entry, args.no_open))
+        result.update(browser(work, entry, args.no_open, getattr(args, 'share_preview', False), tested=result))
     if args.command == 'launch':
         launch(args, work, entry, played, result)
     if args.command == 'ship':
@@ -299,7 +359,6 @@ def run(args):
         info('Publishing the verified package and checking the live game')
         publisher.publish(entry)
         result['url'] = publisher.wait_published(entry)
-        from play_game import PUBLIC
         play(PUBLIC, entry, work/'live', moves, True)
     print(json.dumps(result, sort_keys=True), flush=True)
 
@@ -315,6 +374,9 @@ def main():
         if name == 'browser':
             p.add_argument('--no-open', action='store_true',
                            help='Test and export the game without opening the system browser')
+            p.add_argument('--share-preview', action='store_true',
+                           help='Return a playable link containing the game source and solution. '
+                                'Implies --no-open. No upload or publication.')
         if name in ('ship','launch'):
             p.add_argument('--uid', type=int, default=os.getenv('PSY_ARCADE_UID'))
             p.add_argument('--send', action='store_true', help='Authorize one test deployment and first round')

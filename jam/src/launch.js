@@ -1,3 +1,4 @@
+import {previewHash} from './preview-link.js'
 import {makeChallenge} from './challenge.js'
 import {remixParent,remixOptIn} from './remix.js'
 import {connectPilot,txHash} from './chain.js'
@@ -110,7 +111,10 @@ function clearSelection(){
   $('summary').hidden=true
   $('genre').textContent='Creator tools'
   $('title').textContent='Bring your game'
-  $('pitch').textContent='Open the launcher your agent built or drop game.psy.json here.'
+  $('pitch').textContent='Drop game.psy.json here to compile your game contract.'
+  $('testLink').href='preview.html'
+  $('testLink').textContent='Test a game or import two files ↗'
+  $('callPlan').textContent=''
   $('hash').value=''
   $('resume').open=false
   $('history').open=false
@@ -118,6 +122,7 @@ function clearSelection(){
   $('play').removeAttribute('href')
   delete $('copyChallenge').dataset.link
   clearDownload('source')
+  clearDownload('artifact')
   clearDownload('download')
   render()
 }
@@ -132,12 +137,21 @@ function showSource(data){
   $('attribution').textContent=parent?
     'Source credit · #'+parent.cid+' · Pilot '+parent.uid+' · '+parent.preset:
     'This game allows other players to remix it.'
+  $('callPlan').textContent='settle_game(0, '+result.moves+')'
+  const version=revision
+  previewHash(data).then(hash=>{
+    if(version!==revision)return
+    $('testLink').href='preview.html'+hash
+    $('testLink').textContent='Playtest this game ↗'
+  }).catch(()=>{}) // File import still works without browser compression.
   $('score').textContent='Example win · '+result.points+' points in '+game.rules.turns+' turns'
   $('moves').textContent=game.solution.map(choice=>game.buttons[choice-1]).join(' → ')+' ('+result.moves+')'
   $('binding').textContent=release.entry.binding
   $('code').textContent=release.entry.codeHash
   $('summary').hidden=false
+  $('artifactHash').textContent=release.entry.artifactHash
   download('source',data)
+  download('artifact',release.artifact)
   note(resumeOwner?'Saved launch found. Reconnect to check Staging without sending another transaction.':
     'Game compiled locally. Check the example moves before signing. Test PSY fees apply.')
 }

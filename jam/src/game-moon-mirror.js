@@ -297,7 +297,7 @@ export const game = {
         <div id="moonStatus" role="status" aria-live="polite" aria-atomic="true"></div>
         <div class="mmStageActions">
           <button type="button" id="moonSettle" aria-describedby="moonNotice moonStatus"></button>
-          <a id="moonProof" href="guide.html#moon-mirror-on-staging" target="_blank" rel="noopener noreferrer">Contract &amp; receipt ↗</a>
+          <a id="moonProof" href="handbook.html#moon-mirror-on-staging" target="_blank" rel="noopener noreferrer">Contract &amp; receipt ↗</a>
         </div>
         <div class="mmHash" hidden>
           <input type="text" id="moonTx" readonly aria-label="Transaction hash">
