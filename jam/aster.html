@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#111c4f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Hs7G9joOKbBKJ9d95YF5Lu60by4K4YvFxDOOLe6toh0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="icon" href="assets/ghost.png">
+<link rel="stylesheet" href="aster.css?v=64f4b4a19283">
+<script defer src="aster.js?v=64f4b4a19283"></script>
+<title>Aster’s Return · Psy Arcade</title>
+</head>
+<body>
+<header>
+  <a class="brand" href="./#games"><img src="assets/psy-wordmark.svg" alt="Psy"><span>Arcade</span></a>
+  <nav aria-label="Explore"><a href="./#games">All games</a><a href="guide.html">Developer guide ↗</a></nav>
+</header>
+<main>
+<div class="stage">
+  <section class="play" aria-labelledby="title">
+    <div class="overline"><span id="network">Psy Staging</span><span id="mode">Free practice</span></div>
+    <h1 id="title">Aster’s Return</h1>
+    <p class="pitch">Guide a lost comet home. Drift for fuel and ignite on a tailwind.</p>
+    <div class="stats"><span>Turn <b id="turn">0</b> / 8</span><span>Score <b id="score">0</b></span><span>Goal <b>30</b></span></div>
+    <iframe title="Aster’s flight path" id="scene" sandbox="allow-scripts" referrerpolicy="no-referrer" tabindex="-1"></iframe>
+    <div class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p id="round" aria-live="polite">Eight turns. Watch for double wind on turns 3 and 8.</p>
+    <div id="controls" hidden>
+      <button id="move1" aria-keyshortcuts="1 ArrowLeft"><kbd>1</kbd> Drift</button>
+      <button id="move2" aria-keyshortcuts="2 ArrowRight"><kbd>2</kbd> Ignite</button>
+    </div>
+    <button id="start" disabled>Free practice</button>
+  </section>
+  <section class="rewards" aria-labelledby="reward">
+    <h1 class="paper">Aster’s Return</h1>
+    <div class="badge">
+      <img src="assets/ghost.png" width="90" height="90" alt="">
+      <div><div class="overline">Twin Orbits NFT</div><h2 id="reward">Win twice to collect</h2></div>
+    </div>
+    <div class="wins" aria-label="Session wins">
+      <div id="first">Win 1 <strong>—</strong></div>
+      <div id="second">Win 2 <strong>—</strong></div>
+    </div>
+    <p id="help">Approve one SD Key session in Psy Wallet. Score at least 30 in each of two rounds to mint automatically. Practice scores don’t count.</p>
+    <p id="grant" hidden></p>
+    <div id="receipt" hidden>
+      <label for="token">Token ID</label>
+      <textarea id="token" readonly rows="3" spellcheck="false"></textarea>
+      <span class="paper" id="printToken"></span>
+      <p id="verified"></p>
+      <button id="copy">Copy public receipt link</button>
+      <input id="receiptURL" aria-label="Public receipt link" readonly hidden>
+    </div>
+    <button id="connect" hidden>Connect Psy Wallet</button>
+    <button id="authorize" hidden aria-describedby="help">Authorize in Psy Wallet</button>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div class="links">
+      <button id="end" hidden>End browser session</button>
+      <button id="check" hidden>Check on-chain status</button>
+      <a id="play" href="aster.html" hidden>Play for your NFT →</a>
+      <button id="print" hidden>Print receipt</button>
+    </div>
+    <details id="terms">
+      <summary>Session terms and fees</summary>
+      <p>The first approval permanently pairs this account with a dedicated SD Key account for this collection. Keep the same wallet and tab open. The session ends after 15 minutes or 360 checkpoints, whichever comes first.</p>
+      <p>Allow up to 1.000064 test PSY in fees plus 1.000064 test PSY for the SD Key to settle. Ending the browser session stops automatic submission. The on-chain grant remains until it expires or is revoked. Approval costs apply even if you stop. See Psy Wallet for exact amounts.</p>
+      <p>Both winning replays are public. One non-transferable NFT per owner. No payout or Passport rewards.</p>
+    </details>
+  </section>
+</div>
+<noscript>Enable JavaScript to play Aster’s Return.</noscript>
+</main>
+</body>
+</html>
