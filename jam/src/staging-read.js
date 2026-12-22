@@ -2,7 +2,8 @@
 // deadline. Never retry a JSON-RPC error, an invalid payload or any write.
 const hosts=new Set(['coordinator','realm0','realm1'].map(n=>'https://'+n+'-stg.psy-protocol.xyz'))
 const methods=new Set(['psy_get_latest_checkpoint_id','psy_check_user_id_in_realm',
-  'psy_get_checkpoint_leaf_data','psy_get_user_contract_state_tree_leaf_hash','psy_get_contract_code_definition'])
+  'psy_get_public_key_for_user_id','psy_get_checkpoint_global_state_roots','psy_get_user_registration_tree_merkle_proof',
+  'psy_get_user_leaf_data','psy_get_checkpoint_leaf_data','psy_get_user_contract_state_tree_leaf_hash','psy_get_contract_code_definition'])
 const services='https://services-stg.psy-protocol.xyz'
 function allowed(url,options){
   if(options.method==='POST'&&hosts.has(url)&&typeof options.body==='string'){

@@ -1,0 +1,61 @@
+{
+  "defaultNetwork": "staging",
+  "networks": {
+    "staging": {
+      "magic": "0x1337CF514544CF69",
+      "users_per_realm": 1048576,
+      "global_user_tree_height": 32,
+      "realm_user_tree_height": 20,
+      "group_realm_height": 1,
+      "coordinator_configs": [
+        {
+          "id": 0,
+          "rpc_url": [
+            "https://coordinator-stg.psy-protocol.xyz"
+          ]
+        }
+      ],
+      "realm_configs": [
+        {
+          "id": 0,
+          "rpc_url": [
+            "https://realm0-stg.psy-protocol.xyz"
+          ]
+        },
+        {
+          "id": 1,
+          "rpc_url": [
+            "https://realm1-stg.psy-protocol.xyz"
+          ]
+        }
+      ],
+      "api_services_url": [
+        "https://services-stg.psy-protocol.xyz"
+      ],
+      "prove_proxy_url": [
+        "https://prove-stg.psy-protocol.xyz"
+      ],
+      "faucet_rpc_url": [
+        "https://faucet-stg.psy-protocol.xyz"
+      ],
+      "fees": {
+        "register_user_fee": 0,
+        "deploy_contract_fee": 0,
+        "guta_fee": 1000000000,
+        "da_fee": 1000
+      },
+      "p2p": {
+        "checkpoints_per_epoch": 100,
+        "epoch_length": 100
+      },
+      "native_currency": "0",
+      "native_currency_decimal": 9,
+      "native_currency_name": "Psy",
+      "whitelist": {
+        "enabled": false,
+        "secp256k1": []
+      },
+      "nostr_relay_url": "ws://127.0.0.1:8081"
+    }
+  }
+}

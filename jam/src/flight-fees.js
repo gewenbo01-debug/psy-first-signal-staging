@@ -4,7 +4,7 @@ import {stagingRead} from './staging-read.js'
 const coordinator = 'https://coordinator-stg.psy-protocol.xyz'
 const realms = ['https://realm0-stg.psy-protocol.xyz','https://realm1-stg.psy-protocol.xyz']
 const unit = 1_000_000_000n
-export const faucetUrl = 'https://app-stg.psy-protocol.xyz/faucet'
+export const faucetUrl = 'https://app-stg.psy-protocol.xyz/wallet/start'
 // Base guta_fee only. The final fee also depends on modified state slots.
 export const flightFeeFloor = 1_000_000_000n
 

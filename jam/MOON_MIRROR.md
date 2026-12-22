@@ -43,6 +43,10 @@ The server builds at startup. Restart after edits. Open [Moon Mirror](http://loc
 
 Return the local URL, run instructions, controls, changed files, `dist/sky-relay.zip`, test results, a screenshot and any unverified steps. Confirm the ZIP contains the module, registration and tests. Edit source only. Builds replace `dist/`. Keep credentials outside the starter. Do not publish, push, connect a wallet, deploy a contract or send a transaction without explicit authorization.
 
+## Two wins and a collectible
+
+Use the [Moon Pass developer track](./BUILD.md#moon-mirror-session) for contract 1657, a dedicated policy-bound session account and one non-transferable NFT. The owner account and session ID are permanently paired on the first grant. Keep this path separate from the example below, which only records one score on contract 1581.
+
 ## Agent deployment
 
 **Scope.** The `scripts/moon-staging.py` runner uses the fixed Moon Mirror rules. New games use [BUILD.md](./BUILD.md). An ordinary game prompt does not authorize a transaction. A Staging task must explicitly authorize deployment or settlement, with the selected test user and intended round. If the user already authorized the task, proceed within that scope. Never use Mainnet, a different account, a token transfer or an NFT claim.

@@ -102,6 +102,20 @@ async function rpc(host, method, params) {
   }
 }
 
+export async function registeredKey(uid, cp, {allowUntouched=false}={}) {
+  if (!validUid(uid) || uid >= 2**21 || !Number.isSafeInteger(cp) || cp <= 0)
+    throw Error('Unknown Staging account.')
+  const leaf = await rpc(realms[Math.floor(uid/2**20)], 'get_user_leaf_data', [cp, uid])
+  // A newly registered wallet has no realm key until its first write.
+  // Only callers that also verify the registration proof may accept this case.
+  if (allowUntouched && leaf.user_id===uid && leaf.nonce===0 &&
+      leaf.last_checkpoint_id===0 && leaf.public_key==='0'.repeat(64)) return null
+  if (leaf.user_id !== uid || typeof leaf.public_key !== 'string' ||
+      !/^[0-9a-f]{64}$/i.test(leaf.public_key) || /^0+$/.test(leaf.public_key))
+    throw Error('Register both wallets on Psy Staging first.')
+  return leaf.public_key
+}
+
 export function contractAt(cp, cid) {
   return rpc(coordinator, 'get_contract_code_definition', [cp, cid]);
 }
@@ -270,7 +284,8 @@ export function transact(cid, { uid, address }, method, id, plan, report = () =>
     // submitted while this tab was checking the wallet.
     checkAttempt(cid, uid, method, id);
     const call = { contract_id: BigInt(cid), method_name: method, inputs: inputs.map(BigInt) };
-    report((method==='sync_pilot'?'Confirm your Passport sync':
+    report((method==='revoke_moon'?'Revoke Moon Pass access':
+      method==='sync_pilot'?'Confirm your Passport sync':
       method==='claim_pilot'?'Confirm your Pilot NFT claim':
       method.startsWith('settle') ? 'Confirm your score' : 'Approve the session') +
       ' in Psy Wallet. Proof generation can take several minutes.');

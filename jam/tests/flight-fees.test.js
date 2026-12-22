@@ -31,7 +31,7 @@ function network(t) {
 }
 
 test('Staging faucet contains no player data and the base fee excludes variable slot charges',()=>{
-  assert.equal(faucetUrl,'https://app-stg.psy-protocol.xyz/faucet')
+  assert.equal(faucetUrl,'https://app-stg.psy-protocol.xyz/wallet/start')
   assert.equal(flightFeeFloor,1000000000n)
   for(const [units,want] of [[0n,'0'],[1n,'0.000000001'],[1000000n,'0.001'],
     [1000000000n,'1'],[1000004000n,'1.000004'],[1999944000n,'1.999944'],

@@ -8,8 +8,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Game developer guide · Psy Arcade</title>
 <link rel="icon" href="assets/psychonaut.png">
-<link rel="stylesheet" href="creator.css?v=9aa7c7dad4a5">
-<script defer src="src/agent-prompt.js?v=9aa7c7dad4a5"></script>
+<link rel="stylesheet" href="creator.css?v=565499668146">
+<script defer src="src/agent-prompt.js?v=565499668146"></script>
 </head>
 <body id="top">
 <header class="mast"><div class="bound">
@@ -17,10 +17,10 @@
   <nav aria-label="Resources"><a href="handbook.html" class="wide">Player handbook</a><a href="preview.html">Playtest</a><a href="launch.html" class="navAction">Launcher ↗</a></nav>
 </div></header>
 <main class="bound docs" id="build-with-an-agent">
-  <aside><nav aria-label="On this page"><strong>Developer guide</strong><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#choose-the-right-release-path"><span>02</span>Choose the right release path</a><a href="#prepare-the-workspace"><span>03</span>Prepare the workspace</a><a href="#define-your-game"><span>04</span>Define your game</a><a href="#paint-the-scene"><span>05</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>06</span>Test and share a preview</a><a href="#review-the-contract"><span>07</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>08</span>Deploy to Psy Staging</a><a href="#verify-the-community-listing"><span>09</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>10</span>Recover an interrupted launch</a></nav>
+  <aside><nav aria-label="On this page"><strong>Developer guide</strong><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#choose-the-right-release-path"><span>02</span>Choose the right release path</a><a href="#prepare-the-workspace"><span>03</span>Prepare the workspace</a><a href="#define-your-game"><span>04</span>Define your game</a><a href="#paint-the-scene"><span>05</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>06</span>Test and share a preview</a><a href="#review-the-contract"><span>07</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>08</span>Deploy to Psy Staging</a><a href="#verify-the-community-listing"><span>09</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>10</span>Recover an interrupted launch</a><a href="#moon-mirror-session"><span>11</span>Moon Mirror session</a><a href="#game-assets-sdk"><span>12</span>Game Assets SDK</a></nav>
   <div class="kits"><a href="sky-relay.zip" download>Download SDK ↓</a><a href="preview.html#sample">Try Lantern Reef ↗</a></div></aside>
   <article>
-    <details class="toc"><summary>Developer guide</summary><nav aria-label="Sections"><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#choose-the-right-release-path"><span>02</span>Choose the right release path</a><a href="#prepare-the-workspace"><span>03</span>Prepare the workspace</a><a href="#define-your-game"><span>04</span>Define your game</a><a href="#paint-the-scene"><span>05</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>06</span>Test and share a preview</a><a href="#review-the-contract"><span>07</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>08</span>Deploy to Psy Staging</a><a href="#verify-the-community-listing"><span>09</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>10</span>Recover an interrupted launch</a></nav></details>
+    <details class="toc"><summary>Developer guide</summary><nav aria-label="Sections"><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#choose-the-right-release-path"><span>02</span>Choose the right release path</a><a href="#prepare-the-workspace"><span>03</span>Prepare the workspace</a><a href="#define-your-game"><span>04</span>Define your game</a><a href="#paint-the-scene"><span>05</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>06</span>Test and share a preview</a><a href="#review-the-contract"><span>07</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>08</span>Deploy to Psy Staging</a><a href="#verify-the-community-listing"><span>09</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>10</span>Recover an interrupted launch</a><a href="#moon-mirror-session"><span>11</span>Moon Mirror session</a><a href="#game-assets-sdk"><span>12</span>Game Assets SDK</a></nav></details>
     <div class="eyebrow"><span class="orb"></span> Psy Staging</div>
     <h1 id="build-and-deploy-a-game-on-psy">Build and deploy a game on Psy</h1><p>Give your coding agent <strong>BUILD.md</strong> and one game idea. It builds and tests your game, then compiles your contract. Approve deployment and the first score in Psy Wallet to list it in <strong>Arcade Community</strong>.</p>
 
@@ -63,13 +63,18 @@
 <td>The creator approves two transactions. Guests need no wallet.</td>
 </tr>
 <tr>
-<td>Add prizes, NFT claims, asset transfers or delegated signing</td>
-<td>These features require a separate integration. Keep them out of the Arcade scene and score contract.</td>
-<td>No asset or session-key permissions are granted by publishing.</td>
+<td>Add a wallet-bound collectible and session signing</td>
+<td>Start with the <a href="#moon-mirror-session">Moon Mirror session</a> and <a href="#game-assets-sdk">Game Assets SDK</a>. Keep signing outside the scene.</td>
+<td>A separate, restricted Staging account settles both wins.</td>
+</tr>
+<tr>
+<td>Add transferable items or token payouts</td>
+<td>Design and audit separate asset permissions.</td>
+<td>Community games have no spending authority.</td>
 </tr>
 </tbody></table>
 <p>If a request needs assets, agree on the supported gameplay first. A local score, a shared solution or a Community listing gives no entitlement to Passport rewards.</p>
-<h2 id="prepare-the-workspace">Prepare the workspace</h2><p><strong>For the developer</strong> — A preview works without a wallet. For a release, install the <a href="https://wallet-stg.psy-protocol.xyz/">Psy Wallet Staging extension</a> in your own desktop browser. Select a registered Staging account and fund it with <a href="https://app-stg.psy-protocol.xyz/faucet">test PSY</a> for two network fees. Review the actual fees in the extension. Keep keys and recovery words inside your wallet.</p>
+<h2 id="prepare-the-workspace">Prepare the workspace</h2><p><strong>For the developer</strong> — A preview works without a wallet. For a release, install the <a href="https://wallet-stg.psy-protocol.xyz/">Psy Wallet Staging extension</a> in your own desktop browser. Select a registered Staging account and use <strong>Faucet</strong> inside Psy Wallet to get native test PSY for network fees. <a href="https://app-stg.psy-protocol.xyz/wallet/start">Wallet setup</a> covers this step. The bridge faucet issues test pUSDT. Review the actual fees in the extension. Keep keys and recovery words inside your wallet.</p>
 <p><strong>For the agent</strong> — Download the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip">SDK ZIP</a> and extract it to a fresh directory. Run the commands from that directory using Node 22, Python 3.10 or newer, Python Playwright and Chrome or Chromium. Use a fresh Python environment if needed.</p>
 <pre><code class="language-sh">npm ci --ignore-scripts
 npm test
@@ -151,6 +156,67 @@ node scripts/watch-game.mjs &quot;$CHECK/game.psy.json&quot; --cid 1584 --uid 99
 <li><strong>Watcher times out</strong> — Restart only the watcher or use the developer&#39;s confirmed Community URL. Check the receipt and owner. Never deploy again just because a listing is delayed.</li>
 </ul>
 <p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html">Open an existing package</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html">Review a release</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/handbook.html">Player handbook</a></p>
+<h2 id="moon-mirror-session">Moon Mirror session</h2><p>Use this track for a wallet-bound game collectible. The standard Community score contract stays separate. A game scene never receives a wallet, a secret or permission to transfer assets.</p>
+<p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror">Play Moon Mirror</a> · <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/moon-pass/main.psy">Read contract 1657</a> · <a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/66e0d98549ecd7e8f2d0f3771617717d261b56a28ec3e625d6bf8518073381c5">Deployment receipt</a></p>
+<p><strong>What to ask your agent</strong></p>
+<blockquote>
+<p>Build my game and its own non-transferable collectible using the Game Assets SDK. Keep my normal Community release playable for guests. Prepare a dedicated session policy, tests and a deployment plan for Psy Staging. Show me the account IDs, permanent pairing, fee limit, expiry, public replay data and recovery steps before any write. Verify the final owner, both scores, token ID and metadata from chain state.</p>
+</blockquote>
+<p><strong>Check the live example without a wallet.</strong> Contract 1657 was included at checkpoint 473476. The demo owner is 994800 and its dedicated SD wallet is 1317800. An account registration, a grant and an NFT are three different records. <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#moon-mirror?pass=994800.1317800">Open the public pair</a> and choose <strong>Check on-chain status</strong>, or run the command below. Do not fund or pair with these example IDs.</p>
+<pre><code class="language-sh">node scripts/verify-moon-pass.mjs --staging
+</code></pre>
+<h3 id="set-up-your-own-session">Set up your own session</h3><p>Use the full SDK ZIP and the Staging build of <code>psy_user_cli</code> from mcp-16. Check that <code>wallet sd-key-policy-fingerprint</code> and <code>--sign-type sd-key-dpn</code> are available. The ordinary browser release needs neither. The browser extension alone cannot hold this programmable signer. The session wallet is a separate account controlled by the developer. It never receives the owner&#39;s private key.</p>
+<ol>
+<li>Set <code>OWNER</code> to your public numeric ID. Set <code>WORK</code> to a new absolute directory outside the SDK. Configure <code>PSY_STAGING_CLI</code> and <code>PSY_CONFIG_PATH</code> with absolute paths to the executable and the reviewed Staging network file. Review the supplied <code>moon-pass/staging.json</code>. The signer checks the network magic, endpoints and fees.</li>
+<li>Set <code>MOON_SESSION_PASSWORD</code> privately with a password manager or a hidden terminal prompt. Use a new password of 12–128 printable ASCII characters. Never put secrets in chat, the game, shell history or public output. Keep the password separate from the encrypted keystore. Back up both. Use a private terminal and the same work directory throughout.</li>
+<li>Run the following in order. Omitting <code>--send</code> from a write command prints its plan. Here <code>create --send</code> only creates an encrypted local keystore. <code>register --send</code> registers the policy-bound account on Psy Staging. If registration is pending, repeat only <code>status</code>.</li>
+</ol>
+<pre><code class="language-sh">npm run build
+export PSY_CONFIG_PATH=&quot;$PWD/moon-pass/staging.json&quot;
+python3 -B scripts/moon_session.py create --owner &quot;$OWNER&quot; --work &quot;$WORK&quot; --send
+python3 -B scripts/moon_session.py register --owner &quot;$OWNER&quot; --work &quot;$WORK&quot; --send
+python3 -B scripts/moon_session.py status --owner &quot;$OWNER&quot; --work &quot;$WORK&quot;
+</code></pre>
+<h3 id="authorize-once">Authorize once</h3><p><strong>The first grant permanently pairs your owner with this session wallet for this collection.</strong> Revoke stops settlement. It cannot change that pairing or recover unused funds. Verify the delegate ID and <code>policyFingerprint</code> against your own terminal. A link cannot prove who controls a wallet.</p>
+<ul>
+<li><strong>One owner transaction.</strong> Use your separately configured native owner keystore for this step only. Inspect the plan below. It batches <code>authorize_moon(0, delegate)</code> with exactly 1.000064 test PSY of funding to your own dedicated session wallet. The owner also pays a network fee. The preflight requires at least 2.000128 test PSY in total. After review, repeat this command with <code>--send</code> once. Remove the owner signing configuration before playing.</li>
+<li><strong>Browser approval.</strong> As an alternative, open the URL printed by <code>status</code> or load only <code>invitation.json</code> into Moon Pass. Check the account IDs. Enter the session ID and the locally generated fingerprint if prompted. Select <strong>Authorize in Psy Wallet</strong>. Send 1.000064 test PSY separately from the owner to the verified session ID once. Leave it pending for the settlement batch. This path requires a separate funding approval. Never combine both setup paths.</li>
+</ul>
+<pre><code class="language-sh">python3 -B scripts/moon_grant.py --owner &quot;$OWNER&quot; --work &quot;$WORK&quot;
+</code></pre>
+<p>For native test PSY, use <strong>Faucet</strong> in the Staging extension and complete the verification. If a single confirmed faucet payment is still pending, include <code>--claim-from OPERATOR_ID</code> on the owner plan and submission. The CLI requires the exact published amount from an active faucet operator. Check the grant and <code>inward</code> amount with <code>status</code> before playing. Unspent funding can remain locked. Never send extra funds.</p>
+<h3 id="play-settle-and-verify">Play, settle and verify</h3><p>Use a trusted SDK build on a private machine. Start the local signer after confirming the grant. It listens on loopback for up to 15 minutes. Open its private terminal URL and wait for the automatic status check. Keep that URL private. It authorizes one settlement. Catch at least nine of twelve moons twice. A loss keeps your first win. Play does not prompt the owner wallet. Choose <strong>Settle &amp; mint on Psy Staging</strong> once to sign with the dedicated account. The terminal must stay open.</p>
+<pre><code class="language-sh">python3 -B scripts/moon_play.py --owner &quot;$OWNER&quot; --work &quot;$WORK&quot; --send
+</code></pre>
+<p>Only play when the button shows <strong>Play for win 1 of 2</strong>. Practice rounds do not count. The public site has no signing service. There, use <strong>Save settlement request</strong> after both wins. Set <code>REQUEST</code> to the downloaded JSON path. Inspect the two calls using the first command. Add <code>--send</code> only if you have not already submitted from the local game. Use the second command to verify either path.</p>
+<pre><code class="language-sh">python3 -B scripts/moon_session.py settle --owner &quot;$OWNER&quot; --work &quot;$WORK&quot; --file &quot;$REQUEST&quot;
+python3 -B scripts/moon_session.py confirm --owner &quot;$OWNER&quot; --work &quot;$WORK&quot;
+</code></pre>
+<p>The session key allows only a claim of the owner&#39;s pending funding, <code>settle_moon_pass</code> for this contract and owner, and the automatic fee burn capped at 1.000064 test PSY. It cannot transfer funds out. The contract replays both wins and writes the <strong>Twin Moons</strong> token in the same transaction. No further claim or operator approval is needed. The NFT is a non-transferable game record, independent of Passport, with no guaranteed wallet-gallery support.</p>
+<p>Wait for <code>mint_confirmed</code>. Verify the included transaction, scores, owner, token and metadata at one checkpoint. The <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/moon-pass/README.md">storage layout</a> describes the independent checks. For an ambiguous result, preserve the work directory and use only <code>status</code> or <code>confirm</code>. Never delete an attempt marker to force a retry. If the private page reloads, reopen the original terminal URL. If an unused grant expires after 360 checkpoints, renew with the same wallet. A new nonce requires two new wins. The contract accepts the final checkpoint inclusively. The signer stops one checkpoint earlier to avoid submitting at the boundary.</p>
+<p>One mint per owner and per delegate limits duplicate claims. Valid identical replays are allowed. A replay cannot establish human identity, unique people or elapsed time. Keep high-value rewards outside this demo.</p>
+<h2 id="game-assets-sdk">Game Assets SDK</h2><p>For your own collection, create <code>asset.json</code> outside the SDK. Use a stable public image you control. This example makes a badge for two ten-catch rounds.</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;Reef Light&quot;,
+  &quot;description&quot;: &quot;Two winning dives.&quot;,
+  &quot;image&quot;: &quot;https://example.org/reef.png&quot;,
+  &quot;game&quot;: &quot;lantern-reef&quot;,
+  &quot;edition&quot;: 1,
+  &quot;catchesPerWin&quot;: 10
+}
+</code></pre>
+<p>Set <code>SPEC</code> to that file and <code>OUT</code> to a new directory. Generate and verify the exact collection metadata, contract source and asset plan. Use the same twelve targets on both commands. The first target occupies the lowest two bits. A timeout is 0, left is 1 and right is 2.</p>
+<pre><code class="language-sh">python3 -B scripts/game_assets.py &quot;$SPEC&quot; --out &quot;$OUT&quot; --pattern RLRLRLRLRLRL
+python3 -B scripts/game_assets.py &quot;$SPEC&quot; --check &quot;$OUT&quot; --pattern RLRLRLRLRLRL
+&quot;$PSY_STAGING_CLI&quot; compile --source &quot;$OUT/main.psy&quot; --output-dir &quot;$OUT/build&quot;
+python3 -B tests/game_assets.py -v
+</code></pre>
+<p>Enable native tests using <code>PILOT_PSY_CLI</code>, <code>DARGO_STD_PATH</code> and <code>PILOT_COMPANION_VM</code> as described in the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/moon-pass/README.md">contract test instructions</a>. For different mechanics, replace <code>score_run</code> in a trusted SDK fork and update the client decoder, rule description and test vectors. Generate into a fresh directory. Reject a losing run, invalid moves, a mismatched owner, a stale or revoked grant and a duplicate mint. The example suite tests the template. Test your release artifact separately before deployment.</p>
+<p>After the developer approves a new Staging deployment with their own configured signer, use the following command once. Keep <code>OUT</code> outside any public directory. Check the transaction&#39;s inclusion, deployer, assigned ID, method IDs and deployed bytecode against your own compiled artifact.</p>
+<pre><code class="language-sh">&quot;$PSY_STAGING_CLI&quot; deploy-contract --rpc-config &quot;$PSY_CONFIG_PATH&quot; --user-id &quot;$OWNER&quot; --contract-path &quot;$OUT/build/compilation_artifact.json&quot; --output-path &quot;$OUT/ready.json&quot; --result-file &quot;$OUT/deploy.json&quot; --is-deploy
+</code></pre>
+<p>Generate the policy with <code>python3 -B scripts/moon_policy.py --owner &quot;$OWNER&quot; --cid &quot;$CID&quot; --check &quot;$PSY_STAGING_CLI&quot;</code> using your confirmed ID. The default assumes the template&#39;s exact settlement method. For an adapted method supply its numeric <code>--method</code> and review all call constraints. Use <code>assetToken(cid, owner, edition)</code> and <code>assetMetadata(sha256Hex)</code> from <code>src/game-assets.js</code> to compare both four-word commitments with the chain. Verify replay points independently, then show the collectible.</p>
+<p>The bundled Moon Pass signer, verifier and UI pin contract 1657 and its rules. A separate collection needs its own reviewed release pins, signer and verifier integration. Keep the pins for the original demo intact. Publishing a Community game does not deploy this asset contract, grant permissions, create transferable items or qualify a game for official rewards.</p>
 
   </article>
 </main>

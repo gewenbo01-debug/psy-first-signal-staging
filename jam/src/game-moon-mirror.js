@@ -1,5 +1,6 @@
 import { mountDuel } from './duel.js'
 import { MOON_CONTRACT_ID, moonScore, packMoon, checkMoon, hasPendingMoon, settleMoon } from './moon-chain.js'
+import { mountMoonPass } from './moon-pass-ui.js'
 
 // Fixed intervals are half-open. An answer on a boundary belongs to the new wave.
 const waves = [...'LRrLlrRlLrlR'].map((cue, index) => {
@@ -291,6 +292,7 @@ export const game = {
         <div class="mmStorage"></div>
       </div>
       <button class="mmStart" type="button">Start</button>
+      <details id="moonPass"></details>
       <div data-duel></div>
       <div class="mmStaging" hidden>
         <div id="moonNotice">Optional · All 12 choices go public. Fee in test PSY.</div>
@@ -314,7 +316,7 @@ export const game = {
     const listeners = new AbortController()
     const options = {signal: listeners.signal}
     const challenge = mountDuel(get('[data-duel]'), {
-      id: game.id, hash: duelHash, max: game.max, signal: listeners.signal,
+      id: game.id, hash: duelHash?.startsWith('#duel/') ? duelHash : null, max: game.max, signal: listeners.signal,
       score: sides => moonScore(packMoon(sides)).points,
     })
     if (challenge.hasRival) {
@@ -327,6 +329,10 @@ export const game = {
     const notice = get('#moonNotice'), tx = get('#moonTx'), copy = get('#moonCopy')
     get('#moonProof').textContent = 'Contract ' + MOON_CONTRACT_ID + ' & receipt ↗'
     let ticket, busy = false
+    const pass = mountMoonPass({
+      root:get('#moonPass'), start, signal:listeners.signal, blocked:() => busy,
+      onBusy: pending => { settle.disabled = busy || pending },
+    })
 
     function transaction(hash) {
       const clean = typeof hash === 'string' ? hash.replace(/^0x/i, '') : ''
@@ -364,14 +370,14 @@ export const game = {
 
     function showAction() {
       const {checking, submitted, choices} = ticket
-      settle.disabled = busy
+      settle.disabled = busy || pass.busy
       settle.hidden = !checking && (!choices || submitted)
       notice.hidden = checking || settle.hidden || busy
       settle.textContent = checking ? 'Recheck settlement' : 'Settle on Psy Staging'
     }
 
     async function submit(event) {
-      if (busy || active || staging.hidden || settle.hidden || event.detail > 1) return
+      if (busy || active || pass.busy || staging.hidden || settle.hidden || event.detail > 1) return
       const request = ticket
       // A recheck stays read-only even if another tab already cleared the marker.
       const checking = request.checking || hasPendingMoon()
@@ -451,7 +457,9 @@ export const game = {
           get('.mmStorage').textContent = result.saved ? '' : 'This result lasts only in this tab.'
           start.textContent = 'Play again'
           start.setAttribute('aria-describedby', 'mmSummary')
-          offerSettlement(sides)
+          // A pass run goes into the two-win request, never a second wallet call.
+          // A previous, pending single-round settlement can still be checked.
+          offerSettlement(pass.finish(sides, state) || pass.paired ? null : sides)
           start.focus({preventScroll:true})
           return
         }
@@ -483,7 +491,8 @@ export const game = {
       if (active) frame = requestAnimationFrame(animate)
     }
     function begin() {
-      if (active || document.hidden) return
+      if (active || document.hidden || !pass.begin()) return
+      root.scrollTop = 0
       lastIndex = lastCount = -1
       active = true
       challenge.reset()

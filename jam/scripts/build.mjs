@@ -22,6 +22,11 @@ function sources() {
     'pilot-companion/main.psy', 'pilot-companion/test_contract.py', 'pilot-companion/verify_native.rs',
     'pilot-companion/build_vm.sh', 'pilot-companion/deployment.json',
     ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'pilot-companion/build/' + name),
+    'moon-pass/main.psy', 'moon-pass/README.md', 'moon-pass/collection.json', 'moon-pass/deployment.json',
+    'moon-pass/staging.json', 'scripts/moon_policy.py', 'scripts/moon_session.py', 'scripts/moon_grant.py',
+    'scripts/moon_play.py', 'scripts/game_assets.py', 'tests/game_assets.py',
+    ...['contract','play','grant','session'].map(name => 'moon-pass/test_' + name + '.py'),
+    ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'moon-pass/build/' + name),
     'moon-contract/main.psy.rs',
     ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'moon-contract/build/' + name),
     'duo-contract/main.psy.rs', 'duo-contract/test_contract.py', 'duo-contract/vectors.json',
@@ -31,7 +36,7 @@ function sources() {
     ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']
       .map(name => 'contract/build/' + name),
   ];
-  for (const name of ['tests/preview.py','tests/social.py','tests/season.py','tests/browser_compiler.py','tests/browser-launch.py','scripts/arcade.py','scripts/arcade_metadata.py','tests/arcade_metadata.py','tests/arcade_circuit.py','tests/launch.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
+  for (const name of ['moon-pass/test_browser.py','tests/preview.py','tests/social.py','tests/season.py','tests/browser_compiler.py','tests/browser-launch.py','scripts/arcade.py','scripts/arcade_metadata.py','tests/arcade_metadata.py','tests/arcade_circuit.py','tests/launch.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
     'tests/arcade.py','tests/rules_contract.py','tests/stage_game.py','tests/publish_game.py','moon-contract/test_contract.py', 'scripts/moon-staging.py', 'tests/moon-cli.py', 'receipts/moon-proof.json', 'contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json', 'receipts/duo.json', 'receipts/duo-proof.json', 'receipts/solo-staging.json', 'receipts/solo-proof.json']) {
     if (existsSync(join(root, name))) names.push(name);
   }
@@ -287,6 +292,7 @@ if (registry.includes(solution) && registry.includes('  entrymoon_mirror,\n')) {
   kit.delete('src/game-moon-mirror.js');
   kit.set('src/season.js',Buffer.from(kit.get('src/season.js').toString().replace('const hasMoonMirror=true','const hasMoonMirror=false')));
   kit.delete('tests/moon-mirror.test.js');
+  kit.delete('moon-pass/test_browser.py');
   kit.delete('moon-contract/test_contract.py');
 }
 site.set('agent-starter.zip', zip(kit));

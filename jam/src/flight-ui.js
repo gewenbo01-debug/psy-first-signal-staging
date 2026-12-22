@@ -110,7 +110,7 @@ export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
       hint.classList.toggle('low',low)
       hint.innerHTML='<span><strong>'+formatTestPsy(amount)+' test PSY</strong> in account'+
         (low?' · Top up before signing. The base fee is 1 test PSY plus network charges.':' · Review the final fee in Psy Wallet.')+'</span>'+
-        (low?'<div class="flActions"><a target="_blank" rel="noopener noreferrer" href="'+faucetUrl+'">Get test PSY ↗</a>'+
+        (low?'<div class="flActions"><a target="_blank" rel="noopener noreferrer" href="'+faucetUrl+'">Wallet faucet instructions ↗</a>'+
           '<button class="flLink" type="button" id="flFunds">Check balance</button></div>':'')
     }).catch(()=>{
       if(state===snapshot&&hint.isConnected)hint.textContent='Balance unavailable. Check the fee in Psy Wallet.'

@@ -11,3 +11,7 @@ For explicitly private local work, use `--no-open` and a loopback preview. For p
 ## Scope boundaries
 
 Community publication does not grant verified XP or Passport eligibility. Keep wallet actions outside game scenes. For a requested remix, preserve the original project credit and opt-in marker. [Player and technical reference](./GAME_JAM.md) covers existing games and their distinct rules. For explicit requests about the built-in Moon Mirror exercise only, see [its separate instructions](./MOON_MIRROR.md).
+
+## Assets and programmable sessions
+
+For a requested game collectible, follow [Game Assets SDK](./BUILD.md#game-assets-sdk) and [Moon Mirror session](./BUILD.md#moon-mirror-session). Treat sessions as a separate integration. Show the owner the permanent pairing, policy, cost, expiry and exact funding recipient. Preserve all attempt markers. Keep browser previews, grants, submitted transactions and verified mints distinct in your report. A request for a game never implies an asset transfer.

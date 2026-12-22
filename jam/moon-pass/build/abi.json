@@ -1,0 +1,286 @@
+{
+  "schema_version": "2.0.0",
+  "contract": {
+    "name": "MoonPass",
+    "state_tree_height": 4,
+    "state": [
+      {
+        "name": "records",
+        "type": {
+          "kind": "array",
+          "item": {
+            "kind": "primitive",
+            "name": "Hash"
+          },
+          "length": 5,
+          "item_felt_size": 4
+        },
+        "offset": 0,
+        "felt_size": 20
+      }
+    ],
+    "state_layout": {
+      "layout_version": 1,
+      "encoding_version": 1,
+      "field_count": 1,
+      "slot_count": 20,
+      "fields": [
+        {
+          "field_id": 1,
+          "name": "records",
+          "type": {
+            "kind": "array",
+            "item": {
+              "kind": "primitive",
+              "name": "Hash"
+            },
+            "length": 5,
+            "item_felt_size": 4
+          },
+          "start_slot": 0,
+          "payload_offset": 0,
+          "slot_count": 20
+        }
+      ],
+      "type_proof_plan": {
+        "protocol_version": 1,
+        "nodes": [
+          {
+            "node_id": 0,
+            "type_key": "primitive:Hash",
+            "circuit_kind": "primitive",
+            "dependencies": [],
+            "cache_key_material": "state-layout:v1:Primitive:primitive:Hash"
+          },
+          {
+            "node_id": 1,
+            "type_key": "array:5:primitive:Hash",
+            "circuit_kind": "fixed_array",
+            "dependencies": [
+              0
+            ],
+            "cache_key_material": "state-layout:v1:FixedArray:array:5:primitive:Hash"
+          }
+        ],
+        "field_nodes": [
+          1
+        ]
+      }
+    },
+    "methods": [
+      {
+        "name": "authorize_moon",
+        "method_id": 3901050046,
+        "state_mutability": "external",
+        "inputs": [
+          {
+            "name": "expected_nonce",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "delegate",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          }
+        ],
+        "outputs": [],
+        "input_felt_count": 2,
+        "output_felt_count": 0
+      },
+      {
+        "name": "revoke_moon",
+        "method_id": 2984929841,
+        "state_mutability": "external",
+        "inputs": [
+          {
+            "name": "nonce",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          }
+        ],
+        "outputs": [],
+        "input_felt_count": 1,
+        "output_felt_count": 0
+      },
+      {
+        "name": "settle_moon_pass",
+        "method_id": 3969826962,
+        "state_mutability": "external",
+        "inputs": [
+          {
+            "name": "owner",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "nonce",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "left_run",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          },
+          {
+            "name": "right_run",
+            "type": {
+              "kind": "primitive",
+              "name": "Felt"
+            },
+            "felt_size": 1
+          }
+        ],
+        "outputs": [],
+        "input_felt_count": 4,
+        "output_felt_count": 0
+      }
+    ]
+  },
+  "types": [
+    {
+      "kind": "struct",
+      "name": "Map",
+      "felt_size": 0,
+      "fields": []
+    },
+    {
+      "kind": "struct",
+      "name": "MoonGrant",
+      "felt_size": 5,
+      "fields": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "offset_within_parent": 0,
+          "felt_size": 1
+        },
+        {
+          "name": "owner",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "offset_within_parent": 1,
+          "felt_size": 1
+        },
+        {
+          "name": "delegate",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "offset_within_parent": 2,
+          "felt_size": 1
+        },
+        {
+          "name": "nonce",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "offset_within_parent": 3,
+          "felt_size": 1
+        },
+        {
+          "name": "deadline",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "offset_within_parent": 4,
+          "felt_size": 1
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "MoonMinted",
+      "felt_size": 12,
+      "fields": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "offset_within_parent": 0,
+          "felt_size": 1
+        },
+        {
+          "name": "owner",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "offset_within_parent": 1,
+          "felt_size": 1
+        },
+        {
+          "name": "delegate",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "offset_within_parent": 2,
+          "felt_size": 1
+        },
+        {
+          "name": "nonce",
+          "type": {
+            "kind": "primitive",
+            "name": "Felt"
+          },
+          "offset_within_parent": 3,
+          "felt_size": 1
+        },
+        {
+          "name": "token",
+          "type": {
+            "kind": "primitive",
+            "name": "Hash"
+          },
+          "offset_within_parent": 4,
+          "felt_size": 4
+        },
+        {
+          "name": "metadata",
+          "type": {
+            "kind": "primitive",
+            "name": "Hash"
+          },
+          "offset_within_parent": 8,
+          "felt_size": 4
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NamespacedMap",
+      "felt_size": 0,
+      "fields": []
+    }
+  ]
+}

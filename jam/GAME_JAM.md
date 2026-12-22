@@ -133,7 +133,9 @@ Use the [developer guide](https://gewenbo01-debug.github.io/psy-first-signal-sta
 
 Start for free. Finish all twelve waves. Select **Settle on Psy Staging** only if you want a public result. A registered Staging account needs test PSY to pay one network fee. Review the wallet prompt. If confirmation takes time, **Recheck settlement** makes a read-only request.
 
-Contract 1581 verifies score and win from the twelve submitted decisions. It does not attest to attention, reaction time, unique identity or human play. This demo does not mint or transfer prizes.
+Contract 1581 verifies score and win from the twelve submitted decisions. It does not attest to attention, reaction time, unique identity or human play. This score-only path does not mint a collectible.
+
+**Moon Pass** is a separate, optional [two-win session](./guide.html#moon-mirror-session) on [contract 1657](./moon-pass/deployment.json). Grant one restricted account access for 360 checkpoints. The first pairing is permanent. The session account can settle two wins and mint one wallet-bound Twin Moons collectible in the same call. Check the token and owner with [the independent verifier](./moon-pass/README.md). This NFT does not count toward the Pilot season.
 
 ### Check the live example
 

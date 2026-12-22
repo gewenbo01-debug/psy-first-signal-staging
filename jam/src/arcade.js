@@ -237,6 +237,11 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     else if(/^#pilot\/[1-9][0-9]{0,6}$/.test(hash)&&Number(hash.slice(7))<2**21)passport(Number(hash.slice(7)))
     else if(hash==='#star-circuit'||hash==='#daily'||/^#(match|tiebreaker)(?:$|\/)/.test(hash))
       circuitView(hash==='#star-circuit'?'#daily':hash)
+    else if(hash.startsWith('#moon-mirror?pass=')){
+      const game=builtinGames.find(g=>g.id==='moon-mirror')
+      if(game)launchGame(game,library,hash)
+      else library()
+    }
     else if(hash.startsWith('#duel/')){
       const game=builtinGames.find(g=>['pulse','moon-mirror'].includes(g.id)&&hash.startsWith('#duel/'+g.id+'/'))
       if(game)launchGame(game,library,hash)

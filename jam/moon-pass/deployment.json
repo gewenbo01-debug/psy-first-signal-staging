@@ -1,0 +1,18 @@
+{
+  "network": "Psy Staging",
+  "cid": 1657,
+  "checkpoint": 473476,
+  "tx": "66e0d98549ecd7e8f2d0f3771617717d261b56a28ec3e625d6bf8518073381c5",
+  "owner": 994800,
+  "artifactSha256": "761b1a31664b2dbdff1b26770aec3c526680574cba7af8d5931b589878b74327",
+  "methods": {
+    "authorize_moon": 3901050046,
+    "revoke_moon": 2984929841,
+    "settle_moon_pass": 3969826962
+  },
+  "codeSha256": {
+    "authorize_moon": "db42b8d9cf03fd27e8ca2ff4904c3d918af25a3f7b63c0bd7991135f9a8dfae8",
+    "revoke_moon": "a1b553d5d9e94c5cc5437de5b6eadfe84e3a6b191e9884266c45729df3391f6e",
+    "settle_moon_pass": "673b99a921ba1d690c1df1bff51a568f70e4428cd4b9d1ae7f708f820f77ec42"
+  }
+}
