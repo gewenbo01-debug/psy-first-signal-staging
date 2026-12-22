@@ -1,7 +1,7 @@
 // Challenge v1 carries at most two public replays, newest first. The checksum
 // catches broken links and changed releases. Anyone can create a replay. It
 // establishes neither a player's identity nor eligibility for a reward.
-import {evaluate, validId, validateEntry} from './creator-rules.js'
+import {evaluate, validId, validateSocialEntry} from './creator-rules.js'
 import {bindingHash} from './browser-compiler.js'
 import {sha256} from './creator-chain.js'
 
@@ -79,7 +79,7 @@ async function encode(sourceId, {game, html, proof}, moves, previousMoves) {
 }
 
 export async function makeChallenge(sourceId, entry, choices, against = null) {
-  const snapshot = validateEntry(structuredClone(entry))
+  const snapshot = validateSocialEntry(structuredClone(entry))
   const {moves} = round(snapshot.game.rules, choices)
   let previousMoves = null
   if (against !== null) {
@@ -93,7 +93,7 @@ export async function verifyChallenge(hash, entry) {
   const parsed = parseChallenge(hash)
   check(parsed)
   const {sourceId, moves, previousMoves} = parsed
-  const snapshot = validateEntry(structuredClone(entry))
+  const snapshot = validateSocialEntry(structuredClone(entry))
   const {rules} = snapshot.game
   const current = round(rules, unpack(moves))
   const previous = previousMoves === null ? null : round(rules, unpack(previousMoves))

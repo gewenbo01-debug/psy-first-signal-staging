@@ -1,10 +1,12 @@
 // The index is a discovery mechanism. Treat every package as untrusted until
-// its entire independently generated contract and author's first round match.
+// its generated contract and the author's first round (V2) or mint (V3) match.
 import {bindingHash} from './browser-compiler.js'
 import {authorHistory} from './chain.js'
 import {codeAt,sha256} from './creator-chain.js'
-import {evaluate,validateGame,validateEntry} from './creator-rules.js'
+import {evaluate,validateGame,validateEntry,validateSocialEntry,pairMethodId} from './creator-rules.js'
 import {releaseCode} from './arcade-circuit.js'
+import {compilePair} from './pair-compiler.js'
+import {readPair} from './pair-chain.js'
 import {remixParent,canRemix} from './remix.js'
 import {mountRelease} from './social.js'
 import {savedIds,readSnapshot,checkpointHint,rememberCheckpoint,releaseKey} from './fast-releases.js'
@@ -41,6 +43,7 @@ async function query(path,limit){
 export async function candidate(row){
   const {contract_id:cid,deployer:uid,checkpoint_id:deployCp}=row
   require(positive(cid)&&positive(uid)&&uid<2**21&&positive(deployCp))
+  require(!Object.hasOwn(row.metadata,'psy_arcade_v3'))
   const {game,html,binding,codeHash}=row.metadata.psy_arcade_v2
   validateGame(game)
   require(typeof html==='string'&&html.trim()&&new TextEncoder().encode(html).length<=49152)
@@ -49,6 +52,34 @@ export async function candidate(row){
   require(codeHash===computed)
   const proof={cid,uid,deployCp,binding,codeHash:computed,methodId:397247112,...evaluate(game.rules,game.solution)}
   return {game,html,proof}
+}
+
+// A new deployment may be opened by its author before the first mint.
+// This validates its package only. Discovery additionally requires pairRelease.
+export async function pairCandidate(row){
+  const {contract_id:cid,deployer:uid,checkpoint_id:deployCp,metadata}=row
+  require(positive(cid)&&positive(uid)&&uid<2**21&&positive(deployCp))
+  require(!Object.hasOwn(metadata,'psy_arcade_v2'))
+  const fields=metadata.psy_arcade_v3
+  require(fields&&Object.keys(fields).length===5&&
+    ['game','html','binding','codeHash','artifactHash'].every(k=>Object.hasOwn(fields,k)))
+  const {game,html,binding,codeHash,artifactHash}=structuredClone(fields)
+  const compiled=await compilePair(game,html)
+  const settle=compiled.methods[2]
+  require(compiled.binding===binding&&compiled.metadataHash===binding&&
+    compiled.artifactHash===artifactHash&&compiled.codeHash===codeHash&&
+    settle?.name==='settle_game'&&settle.id===pairMethodId&&settle.inputs===3)
+  return {game,html,cid,uid,deployCp,binding,codeHash,artifactHash}
+}
+
+export async function pairRelease({game,html,cid,uid,deployCp,binding,codeHash,artifactHash},read=readPair){
+  // readPair checks registration, all methods, both winning replays, and
+  // the immutable collectible at a single confirmed checkpoint.
+  const state=await read({game,html,cid},uid)
+  require(state.claimed===true&&state.cid===cid&&state.owner===uid&&state.binding===binding&&state.execution>=deployCp)
+  const {cp,execution,tokenId}=state
+  const proof={cid,uid,deployCp,binding,codeHash,artifactHash,methodId:pairMethodId,cp,execution,tokenId}
+  return validateSocialEntry({game,html,proof})
 }
 
 export async function firstRound(entry,history,verifyCode=codeAt){
@@ -97,6 +128,7 @@ export async function firstRound(entry,history,verifyCode=codeAt){
 function playable(release,snapshot){
   const {proof:{cid,uid,binding},game:{title,genre,crew,pitch,rules}}=release
   return Object.freeze({id:'community-'+cid,title,genre,crew,pitch,author:uid,cid,max:rules.turns*999,
+    ...(release.proof.methodId===pairMethodId?{pairHref:'#pair-'+cid}:{}),
     binding,parent:remixParent(release.html),remixable:canRemix(release),snapshot,
     mount:opts=>mountRelease(release,{...opts,snapshot})})
 }
@@ -120,13 +152,14 @@ function current(cid){
 async function accept(row,headers,force=false){
   // Validate the exact incoming metadata before matching it to a verified or
   // in-flight proof. Never let a self-reported digest bypass this step.
-  const entry=await candidate(row)
-  const {cid,uid}=entry.proof
-  const key=releaseKey(entry.proof)
+  const pair=Object.hasOwn(row.metadata,'psy_arcade_v3')
+  const entry=pair?await pairCandidate(row):await candidate(row)
+  const {cid,uid}=pair?entry:entry.proof
+  const key=pair?'v3:'+releaseKey(entry)+':'+entry.artifactHash:releaseKey(entry.proof)
   const previous=current(cid)
   if(!force&&previous?.key===key)return previous.game
   return share(verifying,key,async()=>{
-    const release=await firstRound(entry,await authorHistory(cid,uid,headers))
+    const release=pair?await pairRelease(entry):await firstRound(entry,await authorHistory(cid,uid,headers))
     const game=playable(release,false)
     if(cache.size>=60)cache.delete(cache.keys().next().value)
     cache.set(cid,{key,game,expires:Date.now()+60000})
@@ -162,7 +195,7 @@ export async function communityPage(page,onGame){
   require(Number.isSafeInteger(page)&&page>=0&&page<10000)
   const rows=await query('get/search/contracts?function_name=settle_game&limit='+size+'&offset='+page*size,3145728)
   require(Array.isArray(rows)&&rows.length<=size)
-  const pending=rows.filter(row=>row?.metadata?.psy_arcade_v2)
+  const pending=rows.filter(row=>row?.metadata?.psy_arcade_v2||row?.metadata?.psy_arcade_v3)
   const headers=new Map()
   let rejected=0
   const run=async()=>{

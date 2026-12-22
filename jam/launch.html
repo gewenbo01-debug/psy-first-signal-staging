@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz https://services-stg.psy-protocol.xyz; base-uri 'none'; form-action 'none'">
 <link rel="preconnect" href="https://services-stg.psy-protocol.xyz" crossorigin>
 <link rel="icon" href="assets/psychonaut.png">
-<link rel="stylesheet" href="launch.css?v=64e3680974aa">
-<script defer src="launch.js?v=64e3680974aa"></script>
+<link rel="stylesheet" href="launch.css?v=a7481a2ea14a">
+<script defer src="launch.js?v=a7481a2ea14a"></script>
 <title>Launch your game · Psy Arcade</title>
 </head>
 <body>
@@ -71,15 +71,24 @@
         <p id="switchMessage"></p>
         <a id="separate" target="_blank" rel="noopener noreferrer">Open in a new tab ↗</a>
       </div>
+      <div id="releaseMode" hidden>
+        <label for="mode">Release type</label>
+        <select id="mode">
+          <option value="score">Score only</option>
+          <option value="pair">Two wins + NFT</option>
+        </select>
+        <p id="modeInfo"></p>
+      </div>
       <ol>
         <li><h3>Connect Psy Wallet</h3><p id="account">Use the Staging browser extension with test PSY.</p></li>
         <li><h3>Deploy the game</h3><p id="contract">Publish your rules, scene and solution with the contract.</p></li>
-        <li><h3>Settle the example win</h3><p id="round">Confirm the game's example replay to unlock Community listing.</p></li>
+        <li><h3 id="lastStep">Settle the example win</h3><p id="round">Confirm the game's example replay to unlock Community listing.</p></li>
       </ol>
       <div id="finish" hidden>
         <a class="primary" id="play">Play in Community ↗</a>
         <div class="links"><button id="copy">Copy link</button><button id="copyChallenge" hidden>Copy challenge</button><a id="download" download="release.json">Download receipt ↓</a></div>
       </div>
+      <a id="pairLink" class="primary" hidden>Play for your NFT ↗</a>
       <button class="primary" id="go" disabled>Connect Psy Wallet</button>
       <p id="status" role="status" aria-live="polite">Choose a game to start. You approve each transaction. Test PSY fees apply.</p>
       <details id="resume" hidden><summary>Recover a deployment</summary>

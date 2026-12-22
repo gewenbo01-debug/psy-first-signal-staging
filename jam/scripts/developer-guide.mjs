@@ -42,11 +42,12 @@ export function developerGuide(markdown,version){
       <textarea id="agent-idea" rows="2" maxlength="1000" placeholder="Run a lighthouse. Charge the lamp or guide ships home."></textarea>
       <label for="agent-mode" class="scope">What should the agent deliver?</label>
       <select id="agent-mode" aria-describedby="agent-info">
-        <option value="release" selected>Playtest + Staging release</option>
+        <option value="release" selected>Playtest + score release</option>
+        <option value="pair">Two wins + NFT</option>
         <option value="preview">Playable link only</option>
         <option value="local">Private local build</option>
       </select>
-      <p id="agent-info">You approve deployment and the first settlement in Psy Wallet. Test PSY fees apply.</p>
+      <p id="agent-info">Approve deployment and the first score in Psy Wallet. Test PSY fees apply.</p>
       <div class="actions"><button id="agent-copy" class="primary">Copy agent prompt</button><a href="BUILD.md" download>Download BUILD.md ↓</a></div>
       <p id="agent-status" role="status"></p>
       <textarea id="agent-prompt" aria-label="Agent task" readonly hidden rows="7"></textarea>

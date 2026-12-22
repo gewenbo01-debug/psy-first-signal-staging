@@ -1,6 +1,6 @@
 // Remix only verified releases. The host must verify the parent's public
 // package and round before passing it here. No scene code runs in this module.
-import {validateEntry} from './creator-rules.js'
+import {validateEntry,validateSocialEntry} from './creator-rules.js'
 
 export const remixPresets=Object.freeze([
   {id:'sprint',label:'Sprint',prompt:'Make it shorter with a bright coral sky.'},
@@ -39,7 +39,7 @@ function original({game,proof}){
 }
 export function canRemix(entry){
   try{
-    validateEntry(entry)
+    validateSocialEntry(entry)
     return original(entry)||!!(entry.proof.binding&&entry.html.startsWith(remixOptIn)&&
       entry.html.slice(remixOptIn.length).trim())
   }catch{return false}

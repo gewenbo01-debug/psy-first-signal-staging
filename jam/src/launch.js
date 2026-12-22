@@ -13,6 +13,7 @@ const messages=['Use the Staging browser extension with test PSY.',
   'Publish your rules, scene and solution with the contract.',
   "Confirm the game's example replay to unlock Community listing."]
 const cache='psy-arcade:launch-source'
+const modeKey='psy-arcade:launch-mode'
 const ownerKey='psy-arcade:launch-owner'
 let release,pilot,verified,finished,busy=false,stored={}
 let loading=false,restoring=false,revision=0,resumeOwner
@@ -57,12 +58,22 @@ function download(id,object){
 function action(){
   if(!pilot)return 0
   if(!stored.deployment)return 1
-  if(verified&&!stored.settlement)return 2
+  if(verified&&!stored.settlement&&!release?.pair)return 2
   return 3
 }
 function render(){
   const owner=pilot??resumeOwner
   stored=owner?progress(release,owner):{}
+  const pair=!!release?.pair
+  $('mode').disabled=busy||loading||!!stored.deployment
+  $('releaseMode').hidden=!release
+  $('modeInfo').textContent=pair?
+    'Requires Psy Arcade Staging 0.4.50.2. One session approval covers two wins and a non-transferable NFT per wallet. Fees apply for deployment, the grant and automatic settlement.':
+    'Use the standard Staging wallet to deploy and record an example score.'
+  $('lastStep').textContent=pair?'Win twice to go live':'Settle the example win'
+  $('pairLink').hidden=!(pair&&verified&&!finished)
+  if(!$('pairLink').hidden)$('pairLink').href='./#pair-'+verified.cid
+  else $('pairLink').removeAttribute('href')
   const current=finished?3:verified?2:pilot?1:0
   steps.forEach((step,i)=>{step.className=i<current?'done':i===current&&release?'active':''})
   $('account').textContent=pilot?'Connected to Psy Staging · User '+pilot.uid:
@@ -70,6 +81,7 @@ function render(){
   $('contract').textContent=verified?'Contract #'+verified.cid+' · Checkpoint '+verified.deployCp:
     stored.deployment?'Deployment requested. Waiting for verification.':messages[1]
   $('round').textContent=finished?verified.points+' points · Checkpoint '+verified.cp:
+    pair?'Play two winning rounds as the creator. Your wallet settles them together. Your game appears in Community after verification.':
     stored.settlement?'Settlement requested. Waiting for first-round inclusion.':messages[2]
   $('heading').textContent=finished?'Your game is live':'Launch your game'
   $('go').hidden=!!finished
@@ -142,7 +154,8 @@ function showSource(data){
   $('attribution').textContent=parent?
     'Source credit · #'+parent.cid+' · Pilot '+parent.uid+' · '+parent.preset:
     'This game allows other players to remix it.'
-  $('callPlan').textContent='settle_game(0, '+result.moves+')'
+  $('mode').value=release.pair?'pair':'score'
+  $('callPlan').textContent=release.pair?'authorize_moon(nonce) → settle_game(nonce + 1, first, second)':'settle_game(0, '+result.moves+')'
   const version=revision
   previewHash(data).then(hash=>{
     if(version!==revision)return
@@ -165,7 +178,7 @@ function showSource(data){
   note(resumeOwner?'Saved launch found. Reconnect to check Staging without sending another transaction.':
     'Game compiled locally. Check the example moves before signing. Test PSY fees apply.')
 }
-async function importSource(read,restore=false){
+async function importSource(read,restore=false,pair=false){
   const current=++revision
   loading=true
   clearSelection()
@@ -177,7 +190,7 @@ async function importSource(read,restore=false){
     const text=await read()
     if(current!==revision)return
     const data=readPackage(text)
-    const prepared=await prepareRelease(data)
+    const prepared=await prepareRelease(data,{pair})
     if(current!==revision)return
     if(restore){
       const uid=Number(sessionStorage.getItem(ownerKey))
@@ -185,14 +198,20 @@ async function importSource(read,restore=false){
     }
     release=prepared
     showSource(data)
-    try{sessionStorage.setItem(cache,text)}catch{}
+    try{sessionStorage.setItem(cache,text);sessionStorage.setItem(modeKey,pair?'pair':'score');if(!restore)sessionStorage.removeItem(ownerKey)}catch{}
   }catch(error){
     if(current===revision)note(error instanceof SyntaxError?'Invalid game data. Choose game.psy.json.':error.message,true)
   }finally{
     if(current===revision){loading=false;render()}
   }
 }
+$('mode').onchange=()=>{
+  if(!release||busy||loading||stored.deployment)return
+  const {game,html}=release.entry
+  importSource(()=>JSON.stringify({game,html}),false,$('mode').value==='pair')
+}
 function decodeLink(hash){
+  hash=hash.replace(/^#pair=/,'#game=')
   try{
     if(hash.length<=maxBytes*1.4&&/^#game=[A-Za-z0-9_-]+$/.test(hash)){
       const binary=atob(hash.slice(6).replace(/-/g,'+').replace(/_/g,'/'))
@@ -226,7 +245,7 @@ function takeHash(){
 function receiveLink(hash){
   if(!hash)return
   if(busy||pending())return keepCurrent(hash)
-  return importSource(()=>decodeLink(hash))
+  return importSource(()=>decodeLink(hash),false,hash.startsWith('#pair='))
 }
 function select(files){
   if(!files.length||self!==top||!window.isSecureContext)return
@@ -270,7 +289,7 @@ $('copy').onclick=()=>copyLink($('play').href,'Community link copied.')
 async function check(wait=false,recoveryHash){
   const limit=Date.now()+150000
   render()
-  note('Reading the contract and first round on Psy Staging…')
+  note(release.pair?'Verifying your game contract and NFT on Psy Staging…':'Reading the contract and first round on Psy Staging…')
   do{
     try{
       const {entry,receipt}=await inspect(release,pilot,recoveryHash)
@@ -282,7 +301,7 @@ async function check(wait=false,recoveryHash){
         try{recordRelease({cid:verified.cid,uid:verified.uid,title:receipt.game.title})}catch{}
         try{sessionStorage.removeItem(ownerKey)}catch{}
         $('copyChallenge').hidden=true
-        try{
+        if(!release.pair)try{
           const hash=await makeChallenge('community-'+verified.cid,receipt,receipt.game.solution)
           $('copyChallenge').dataset.link=new URL('./'+hash,location.href).href
           $('copyChallenge').hidden=false
@@ -291,7 +310,11 @@ async function check(wait=false,recoveryHash){
         if(!$('switchNotice').hidden)$('switchMessage').textContent='Launch complete. You can open another game.'
         $('play').href='./#community-'+verified.cid
         download('download',receipt)
-        note('Contract and example win verified on Psy Staging. Share your game with players.')
+        note(release.pair?'NFT and creator settlement verified on Psy Staging. Your game is live in Community.':'Contract and example win verified on Psy Staging. Share your game with players.')
+        return
+      }
+      if(release.pair){
+        note('Contract #'+verified.cid+' verified. Open the game with this account, approve one session and win twice. Community listing is automatic.')
         return
       }
       if(!stored.settlement){
@@ -325,6 +348,10 @@ $('go').onclick=()=>{
       note('Select your Staging account in Psy Wallet.')
       const connected=await connectPilot()
       if(resumeOwner&&connected.uid!==resumeOwner.uid)throw Error('Select Staging user '+resumeOwner.uid+' to resume this launch.')
+      if(release.pair){
+        const info=await window.psy.request({method:'psy_getWalletBuildInfo'})
+        if(info?.mode!=='staging'||info.version!=='0.4.50.2')throw Error('Use Psy Arcade Staging 0.4.50.2 for NFT sessions. Score only supports the standard wallet.')
+      }
       pilot=connected
       try{sessionStorage.setItem(ownerKey,String(pilot.uid))}catch{}
       render()
@@ -349,11 +376,11 @@ if(self!==top||!window.isSecureContext){
     if(restoring)incoming=hash
     else receiveLink(hash)
   })
-  let saved,owner
-  try{saved=sessionStorage.getItem(cache);owner=sessionStorage.getItem(ownerKey)}catch{}
+  let saved,owner,pair
+  try{pair=sessionStorage.getItem(modeKey)==='pair';saved=sessionStorage.getItem(cache);owner=sessionStorage.getItem(ownerKey)}catch{}
   if(saved&&(!incoming||owner)){
     restoring=true
-    importSource(()=>saved,true).then(()=>{
+    importSource(()=>saved,true,pair).then(()=>{
       restoring=false
       if(incoming)receiveLink(incoming)
     })

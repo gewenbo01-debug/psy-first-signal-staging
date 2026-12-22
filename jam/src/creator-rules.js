@@ -48,6 +48,22 @@ export function validateGame(g) {
   return g
 }
 const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s)
+export const pairMethodId=1123957345
+
+// A V3 author mint permits guest play and social links only. Keep it out
+// of validateEntry(), which is also used by the single-round wallet flow.
+export function validateSocialEntry(entry) {
+  const p=entry?.proof
+  if(p?.methodId!==pairMethodId)return validateEntry(entry)
+  check(keys(entry,'game html proof'),'Invalid package.')
+  validateEntry({...entry,proof:null},true)
+  check(entry.html.trim()&&keys(p,'cid uid deployCp cp execution binding codeHash artifactHash methodId tokenId')&&
+    [p.binding,p.codeHash,p.artifactHash].every(hex)&&typeof p.tokenId==='string'&&/^0x[0-9a-f]{64}$/.test(p.tokenId)&&
+    uint(p.cid,1,4294967295)&&uint(p.uid,1,2097151)&&uint(p.cp,1,4294967295)&&
+    uint(p.deployCp,1,p.cp-1)&&uint(p.execution,p.deployCp,p.cp),'Invalid Staging game mint.')
+  return entry
+}
+
 export function validateEntry(entry,preview=false) {
   check(keys(entry,'game html proof'),'Invalid package.')
   const g=validateGame(entry.game)

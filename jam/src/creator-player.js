@@ -3,7 +3,7 @@ import {makeChallenge, compareScore, tierLinks, maxScore} from './challenge.js'
 import {nextDuel} from './duel.js'
 import {recordChallenge} from './passport.js'
 import {saveCandidate} from './flight.js'
-import { evaluate } from './creator-rules.js'
+import { evaluate, pairMethodId } from './creator-rules.js'
 import { verifyGame, checkGame, hasPendingGame, settleGame } from './creator-chain.js'
 
 // This policy has to precede every byte of the scene, including a full document's head.
@@ -92,6 +92,9 @@ const styles = `
     min-height:44px; font-size:15px; font-weight:700}
   #creatorPlayer #creatorSettle:disabled {opacity:.55;cursor:wait}
   #creatorSettle:hover:enabled {background:#87f4eb20}
+  #creatorPlayer #creatorPair {display:flex; align-items:center; justify-content:center; width:100%; min-height:46px;
+    background:var(--aqua); color:var(--night); border-radius:12px; font-size:16px; font-weight:700}
+  #creatorPlayer #creatorPair:hover {background:#bdfff6; text-decoration:none}
   #creatorPlayer #creatorVerify {min-height:32px; font:inherit; font-size:13px; color:var(--quiet); text-decoration:underline; text-underline-offset:3px}
   #creatorPlayer #creatorVerified {font-size:13px; color:var(--aqua)}
   #creatorPlayer #creatorVerified:empty {display:none}
@@ -129,8 +132,9 @@ const styles = `
 `
 
 export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games',
-  invite,sourceId,remix,parent,resolveParent,snapshot }) {
+  invite,sourceId,remix,parent,resolveParent,snapshot, beforeStart, onRound }) {
   const {game, proof} = entry
+  const pair = proof?.methodId === pairMethodId
   const {buttons, rules} = game
   const {turns, target} = rules
   const events = new AbortController()
@@ -212,6 +216,19 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
     link.setAttribute('aria-label','Public contract record')
     get('#creatorNotice').textContent = 'Optional · Contract '+proof.cid+' · Public choices · Test PSY fee'
   } else if (proof) get('#creatorProof').href = './games/' + encodeURIComponent(game.id) + '.json'
+  if (pair) {
+    // Guest rounds stay local. Only the dedicated pair route can start a
+    // wallet session, and it reads the contract again before authorization.
+    start.textContent = 'Practice'
+    get('#creatorNotice').textContent = 'Win twice in a Psy Wallet session · Test PSY fees'
+    const link = document.createElement('a')
+    link.id = 'creatorPair'
+    link.href = '#pair-' + proof.cid
+    link.textContent = 'Play for NFT'
+    link.setAttribute('aria-describedby','creatorNotice')
+    settle.hidden = get('#creatorVerify').hidden = true
+    settle.after(link)
+  }
 
   const challenge=get('#creatorChallenge'),share=get('#cpShare'),url=get('#creatorChallengeLink')
   const next = get('#creatorNext')
@@ -331,6 +348,10 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
       stage.hidden = true
       return
     }
+    if (pair) {
+      stage.hidden = false
+      return
+    }
     checking = hasPendingGame(entry)
     stage.hidden = phase === 'intro' && !checking && !status.textContent
     settle.hidden = !checking && (phase !== 'done' || submitted)
@@ -341,7 +362,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
   }
 
   async function submit() {
-    if (!proof || signal.aborted || busy || stage.hidden || settle.hidden || settle.disabled) return
+    if (!proof || pair || signal.aborted || busy || stage.hidden || settle.hidden || settle.disabled) return
     // Once offered, a recheck stays read-only even if another tab clears the marker.
     const readOnly = checking || hasPendingGame(entry)
     if (!readOnly && (phase !== 'done' || submitted)) return
@@ -389,7 +410,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
   }
 
   function begin() {
-    if (signal.aborted || phase === 'playing') return
+    if (signal.aborted || phase === 'playing' || beforeStart?.() === false) return
     phase = 'playing'
     generation++
     compare.open=false
@@ -436,7 +457,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
       get('#creatorBest').textContent = best
       get('#creatorStorage').textContent = record?.saved ? '' : ' · This tab only'
       if (proof && sourceId) {
-        if (score.win && sourceId === 'community-'+proof.cid && saveCandidate(entry,choices))
+        if (!pair && score.win && sourceId === 'community-'+proof.cid && saveCandidate(entry,choices))
           get('#creatorPassport').hidden=false
         const step = nextCreatorStep(invite, score.points)
         next.textContent = step.label
@@ -444,13 +465,17 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
         next.toggleAttribute('data-secondary', step.href === '#match' && (!invite || score.points <= invite.points))
         if (invite) recordChallenge({gameId:sourceId, hash:invite.hash, points:score.points, rival:invite.points})
       }
-      start.textContent = 'Play again'
+      start.textContent = pair && !invite ? 'Practice again' : 'Play again'
       prepareLink()
-      if (proof) guardTap()
+      if (proof && !pair) guardTap()
       offer()
     }
     draw()
-    if (phase === 'done') start.focus({preventScroll:true})
+    if (phase === 'done') {
+      // Only the host's completed replay is eligible for optional session play.
+      onRound?.({...score})
+      if (!signal.aborted) start.focus({preventScroll:true})
+    }
   }
 
   buttons.forEach((label, index) => {
@@ -493,7 +518,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
   scene.addEventListener('load', notify, {signal})
   const verify=get('#creatorVerify'), verified=get('#creatorVerified')
   verify.addEventListener('click',async()=>{
-    if (!proof||verify.disabled) return
+    if (!proof||pair||verify.disabled) return
     verify.disabled=true
     verified.textContent='Reading the deployed code and both checkpoints…'
     try {

@@ -216,8 +216,8 @@ export function mountBrowserPass({root, start, signal, blocked, onBusy}, heading
       // Check the executing build before setting any durable signing marker.
       let build
       try { build = await wallet.request({method:'psy_getWalletBuildInfo'}) } catch {}
-      if (build?.mode !== 'staging' || build.version !== '0.4.50.1')
-        throw Error('Open the Psy Moon Mirror Staging extension (0.4.50.1). Reload the extension and this tab after updating.')
+      if (build?.mode !== 'staging' || !['0.4.50.1','0.4.50.2'].includes(build.version))
+        throw Error('Open the Psy Moon Mirror Staging extension (0.4.50.1 or 0.4.50.2). Reload the extension and this tab after updating.')
       if (signal.aborted || wallet !== window.psy) throw Error('Wallet changed. Reconnect.')
       provider = wallet
       pilot = connected

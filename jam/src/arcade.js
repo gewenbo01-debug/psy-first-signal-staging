@@ -1,3 +1,7 @@
+import {mountPair} from './pair-ui.js'
+import {pairCandidate,indexedContract} from './community.js'
+import {verifyPairCode} from './pair-chain.js'
+import {recordRelease} from './passport.js'
 import { icon } from './game-art.js'
 import { communityGame,communityPage,communitySnapshots } from './community.js'
 import {savedIds} from './fast-releases.js'
@@ -227,7 +231,42 @@ export function createArcade({show,home,launch,tone,canBoost}) {
   on('[data-rush]',()=>rush.lobby())
   on('#studio',()=>rush.studio())
   on('#trainBoost',()=>launchGame(games.find(g=>g.id==='pulse'),rush.returnToRace))
+  function openPair(hash,match){
+    const cid=Number(match[1]),owner=match[2]?Number(match[2]):undefined
+    screen('miniGame',hash)
+    const root=$('miniGame'),ab=new AbortController()
+    const leave=()=>library('#community')
+    const current=()=>!ab.signal.aborted&&location.hash===hash
+    const back=text('button','Back to Community')
+    back.className='primary'
+    back.onclick=leave
+    root.replaceChildren(text('p','Verifying the deployed game…'),back)
+    cleanup=()=>ab.abort()
+    async function load(){
+      if(cid>0xffffffff||owner>=2**21)throw Error()
+      const entry=await pairCandidate(await indexedContract(cid))
+      if(!current())return
+      await verifyPairCode(entry,entry.deployCp)
+      if(!current())return
+      root.replaceChildren()
+      const dispose=mountPair({...entry,root,owner,exit:leave,signal:ab.signal,onMint:state=>{
+        if(!current()||!state.claimed||state.owner!==entry.uid)return
+        try{recordRelease({cid,uid:entry.uid,title:entry.game.title})}catch{}
+        communityGame(cid,{live:true}).then(item=>{register(item);updateShelf()}).catch(()=>{})
+      }})
+      cleanup=()=>{ab.abort();dispose?.()}
+    }
+    load().catch(()=>{
+      if(!current())return
+      const retry=text('button','Check again')
+      retry.className='primary'
+      retry.onclick=()=>openPair(hash,match)
+      root.replaceChildren(text('p','Unable to verify this game on Psy Staging. No transaction was requested.'),retry,back)
+    })
+  }
   function route(hash) {
+    const pair=/^#pair-([1-9]\d{0,9})(?:\?owner=([1-9]\d{0,6}))?$/.exec(hash)
+    if(pair){openPair(hash,pair);return true}
     const challenge=hash.startsWith('#challenge/')
     const remix=hash.startsWith('#remix/')
     const source=challenge?parseChallenge(hash)?.sourceId:remix?hash.slice(7):hash.slice(1)

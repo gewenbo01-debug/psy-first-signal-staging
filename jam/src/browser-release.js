@@ -1,7 +1,9 @@
+import {compilePair} from './pair-compiler.js'
+import {readPair,verifyPairCode} from './pair-chain.js'
 // Only the public game enters this module. Never accept an artifact, endpoint,
 // owner, contract ID, settlement inputs or a signing directive from a package.
 import {activeUid,authorHistory,exclusive,txHash} from './chain.js'
-import {candidate,firstRound,deploymentByHash,indexedContract} from './community.js'
+import {candidate,firstRound,deploymentByHash,indexedContract,pairCandidate} from './community.js'
 import {validateEntry} from './creator-rules.js'
 import {codeAt} from './creator-chain.js'
 import {compileGame} from './browser-compiler.js'
@@ -25,14 +27,18 @@ function freeze(value){
   }
   return value
 }
-export async function prepareRelease({game,html}){
+export async function prepareRelease({game,html},{pair=false}={}){
   game=structuredClone(game)
+  if(pair){
+    const {artifact,binding,codeHash,artifactHash}=await compilePair(game,html)
+    return freeze({pair:true,artifact,entry:{game,html,binding,codeHash,artifactHash}})
+  }
   const {artifact,...digests}=await compileGame(game,html)
   return freeze({artifact,entry:{game,html,...digests}})
 }
-function key({entry},{uid}){
+function key({entry,pair},{uid}){
   require(Number.isSafeInteger(uid)&&uid>0&&uid<2**21,'Unsupported Staging user.')
-  return 'psy-arcade:stg:v2:'+uid+':'+entry.binding
+  return 'psy-arcade:stg:'+(pair?'v3:':'v2:')+uid+':'+entry.binding
 }
 export function progress(r,p){
   const value=window.localStorage.getItem(key(r,p))
@@ -78,7 +84,7 @@ async function request(r,p,kind,providerCall,report){
   }
   if(kind==='deployment'&&hash){
     // Start the pending-ABI upload before the deployment is indexed.
-    const uploaded=registerMetadata(hash,r.artifact,r.entry).catch(()=>null)
+    const uploaded=registerMetadata(hash,r.artifact,r.entry,r.pair).catch(()=>null)
     save(r,p,{deployment:hash})
     report('Registering the public game and checking deployment…')
     if(!await uploaded)report('Checking whether Staging received the game metadata…')
@@ -90,6 +96,11 @@ export function deploy(r,p,report=()=>{}){
   return exclusive(key(r,p),async()=>{
     require(!progress(r,p).deployment,'Deployment already requested. Check Staging instead.')
     const wallet=await correctWallet(p)
+    if(r.pair){
+      const build=await wallet.request({method:'psy_getWalletBuildInfo'})
+      require(build?.mode==='staging'&&build.version==='0.4.50.2','NFT sessions need the Psy Arcade Staging extension 0.4.50.2. Choose Score only to use the standard wallet.')
+      await correctWallet(p)
+    }
     const {circuit_definitions,abi}=r.artifact
     const phases={approved:'Approved. Preparing your proof…',proving:'Generating a proof in Psy Wallet. This can take several minutes. Keep this tab open.',submitting:'Submitting the deployment to Staging…'}
     report('Confirm deployment in Psy Wallet. Keep this tab open during proving.')
@@ -109,6 +120,13 @@ async function verifiedContract(r,p,hash){
   const cid=tx.result?.contract_id
   require(Number.isSafeInteger(cid)&&cid>0&&cid<=0xffffffff,'Invalid deployment receipt.')
   const row=await indexedContract(cid).catch(()=>null)
+  if(r.pair){
+    if(!row?.metadata?.psy_arcade_v3)throw waiting('Contract '+cid+' included. Waiting for public game metadata…')
+    const pair=await pairCandidate(row)
+    require(pair.uid===p.uid&&pair.cid===cid&&pair.deployCp===tx.included_checkpoint_id&&
+      ['binding','codeHash','artifactHash'].every(k=>pair[k]===r.entry[k]),'The Staging release does not match this game.')
+    return pair
+  }
   if(!row?.metadata?.psy_arcade_v2)throw waiting('Contract '+cid+' included. Waiting for public game metadata…')
   const entry=await candidate(row),proof=entry.proof
   require(proof.deployCp===tx.included_checkpoint_id&&proof.uid===p.uid&&proof.cid===cid&&
@@ -122,6 +140,18 @@ export async function inspect(r,p,recoveryHash){
   const hash=txHash(record.deployment)||txHash(recoveryHash)
   require(hash,'Paste your deployment transaction hash from Psy Wallet.')
   const entry=await verifiedContract(r,p,hash)
+  if(r.pair){
+    const {cid,deployCp}=entry
+    const [,state]=await Promise.all([verifyPairCode(entry,deployCp),readPair(entry,p.uid)])
+    require(state.cp>=deployCp&&(!state.claimed||state.execution>=deployCp),'Unexpected on-chain game state.')
+    if(!txHash(record.deployment))await exclusive(key(r,p),async()=>{
+      const current=progress(r,p)
+      require(!txHash(current.deployment)||current.deployment===hash,'Another deployment is active.')
+      save(r,p,{...current,deployment:hash})
+    })
+    const proof={...r.entry,cid,uid:p.uid,deployCp,deployHash:hash,cp:state.cp,points:state.total}
+    return {entry:{...entry,proof},receipt:state.claimed?{game:entry.game,html:entry.html,proof,state}:null}
+  }
   const {cid,deployCp}=entry.proof
   const history=await authorHistory(cid,p.uid)
   if(history.head<deployCp)throw waiting('Waiting for the Staging checkpoint…')
@@ -145,6 +175,7 @@ export async function inspect(r,p,recoveryHash){
   return {entry,receipt}
 }
 export function settle(r,p,report=()=>{}){
+  require(!r.pair,'Finish two games under your browser session.')
   return exclusive(key(r,p),async()=>{
     const record=progress(r,p)
     require(txHash(record.deployment)&&!record.settlement,'Check deployment and wallet activity first.')
