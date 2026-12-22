@@ -31,9 +31,12 @@ const grantWindow=360
 
 // Callers must pin the contract code and read all five leaves from one
 // confirmed checkpoint. This synchronous decoder does not authenticate RPCs.
-export function verifyMoonPass({cid,owner,delegate,cp,grant,records}){
+export function verifyMoonPass({cid,owner,delegate,cp,grant,records},{ownerOnly=false}={}){
   check(word(cid)&&cid>0&&word(cp)&&cp>0,'Invalid collection or checkpoint.')
-  check(uid(owner)&&uid(delegate)&&owner!==delegate,'Use two distinct Psy Staging accounts.')
+  // The release reader selects the contract mode after checking its bytecode.
+  // Never infer the mode from a shared link or from the stored grant itself.
+  check(typeof ownerOnly==='boolean'&&uid(owner)&&uid(delegate)&&(ownerOnly?owner===delegate:owner!==delegate),
+    ownerOnly?'Use the registered Moon Pass owner.':'Use two distinct Psy Staging accounts.')
   check(quad(grant,word)&&quad(records,Array.isArray))
   const [mint,replays,token,metadata]=records
   const field=n=>typeof n==='bigint'&&n>=0n&&n<0xffffffff00000001n
@@ -48,7 +51,7 @@ export function verifyMoonPass({cid,owner,delegate,cp,grant,records}){
   }
   const [recipient,settled,mintedAt,total]=mint
   const claimed=recipient!==0
-  const active=deadline>=cp
+  const active=deadline>=cp&&!(ownerOnly&&claimed)
   let tokenId=''
   if(!claimed){
     check(mint.every(n=>n===0)&&replays.every(n=>n===0)&&
@@ -56,6 +59,8 @@ export function verifyMoonPass({cid,owner,delegate,cp,grant,records}){
   }else{
     check(recipient===owner,'This session wallet has already minted a Moon Pass for another owner.')
     check(settled>0&&settled<=nonce&&mintedAt>0&&mintedAt<=cp)
+    // The owner-only contract freezes the grant at settlement.
+    if(ownerOnly)check(settled===nonce&&deadline>0)
     // A revoked grant retains its start. A later renewal replaces the whole
     // grant, but the immutable mint must precede or coincide with that renewal.
     check(settled===nonce ? mintedAt>=start&&mintedAt<=start+grantWindow : mintedAt<=start)

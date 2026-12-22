@@ -1,5 +1,6 @@
 import { moonScore, packMoon } from './moon-chain.js'
 import { readInvitation, refreshPass, authorizePass, revokePass, exportPass, passLink } from './moon-pass.js'
+import { mountBrowserPass } from './moon-browser-ui.js'
 
 // A local signing capability never appears in an HTTP request, page markup,
 // storage, analytics, or a shared game URL. Consume it before Arcade routes.
@@ -33,7 +34,7 @@ function savedRuns(key) {
   return []
 }
 
-const panel = `
+const heading = `
   <summary>
     <img src="assets/ghost.png" alt="" width="42" height="42">
     <span><strong>Moon Pass</strong><span id="mpProgress"></span></span>
@@ -79,7 +80,9 @@ const panel = `
       #moonPass .mpBody {padding-inline:9px}
       #mpWins i {width:11px; height:11px}
     }
-  </style>
+  </style>`
+
+const panel = heading + `
   <div class="mpBody">
     <div class="mpFlow" id="mpSetup">
       <div>Win twice for the Twin Moons NFT on Psy Staging. Use your session signer's public invitation. Never import a private key.</div>
@@ -132,7 +135,11 @@ const panel = `
     <a id="mpGuide" href="guide.html#moon-mirror-session" target="_blank" rel="noopener noreferrer">Set up a session signer ↗</a>
   </div>`
 
-export function mountMoonPass({root, start, signal, blocked, onBusy}) {
+export function mountMoonPass(controls) {
+  const {root, start, signal, blocked, onBusy} = controls
+  if (!local && !globalThis.location?.hash?.startsWith('#moon-mirror?pass=')) {
+    return mountBrowserPass(controls, heading)
+  }
   root.innerHTML = panel
   const get = id => root.querySelector('#mp' + id)
   const options = {signal}

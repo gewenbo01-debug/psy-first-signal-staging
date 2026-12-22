@@ -1,0 +1,116 @@
+// Moon Mirror on Psy Staging. One owner signs for their own session and collectible.
+use std::prelude::*;
+
+fn wallet_id() -> Felt {
+    let uid = get_user_id();
+    assert(get_caller_contract_id() == 4294967296, "direct wallet call required");
+    assert(uid > 0 && uid < 2097152, "registered account required");
+    uid
+}
+
+// Same twelve waves as Moon Mirror v1. The least significant pair comes first.
+// 0 means timeout, 1 means left and 2 means right. The fourth code is invalid.
+fn score_run(moves: Felt) -> Felt {
+    let fits = moves < 16777216;
+    assert(fits, "extra wave data");
+    let bits = split_bits(moves * (fits as Felt), 24);
+    let targets: [Felt; 12] = [1, 2, 1, 1, 2, 1, 2, 2, 1, 1, 2, 2];
+    let mut hits: Felt = 0;
+    let mut points: Felt = 0;
+    let mut streak: Felt = 0;
+    for i in 0..12 {
+        let offset = (i as Felt) * 2;
+        let side = (bits[offset] as Felt) + 2 * (bits[offset + 1] as Felt);
+        assert(side < 3, "invalid choice");
+        let hit = (side == targets[i as Felt]) as Felt;
+        hits += hit;
+        points += hit * (100 + 10 * streak);
+        streak = hit * (streak + ((streak < 3) as Felt));
+    }
+    assert(hits >= 9, "winning replay required");
+    points
+}
+
+#[derive(Event)]
+pub struct MoonGrant {
+    pub kind: Felt,
+    pub owner: Felt,
+    pub actor: Felt,
+    pub nonce: Felt,
+    pub deadline: Felt,
+}
+
+#[derive(Event)]
+pub struct MoonMinted {
+    pub kind: Felt,
+    pub owner: Felt,
+    pub actor: Felt,
+    pub nonce: Felt,
+    pub token: Hash,
+    pub metadata: Hash,
+}
+
+#[contract]
+#[derive(Storage)]
+pub struct MoonBrowser {
+    pub records: [Hash; 5],
+}
+
+impl MoonBrowserRef {
+    #[contract_method]
+    pub fn authorize_moon(expected_nonce: Felt) {
+        let owner = wallet_id();
+        let cp = get_checkpoint_id();
+        assert(cp > 0 && cp <= 4294966935, "invalid checkpoint");
+        let wallet = MoonBrowserRef::new(ContractMetadata::current());
+        let existing = wallet.records[1].get();
+        assert(existing[0] == 0, "already minted");
+        let grant = wallet.records[0].get();
+        assert(grant[0] == expected_nonce && expected_nonce < 4294967295, "stale nonce");
+        let nonce = expected_nonce + 1;
+        let deadline = cp + 360;
+        wallet.records[0] = [nonce, owner, deadline, cp];
+        let event = MoonGrant {kind: 1, owner, actor: owner, nonce, deadline};
+        event.emit();
+    }
+
+    #[contract_method]
+    pub fn revoke_moon(nonce: Felt) {
+        let owner = wallet_id();
+        let wallet = MoonBrowserRef::new(ContractMetadata::current());
+        let existing = wallet.records[1].get();
+        assert(existing[0] == 0, "already minted");
+        let grant = wallet.records[0].get();
+        assert(grant[0] == nonce && nonce > 0, "stale nonce");
+        assert(grant[1] == owner, "wrong owner");
+        assert(grant[2] > 0, "already revoked");
+        wallet.records[0] = [nonce, owner, 0, grant[3]];
+        let event = MoonGrant {kind: 2, owner, actor: owner, nonce, deadline: 0};
+        event.emit();
+    }
+
+    #[contract_method]
+    pub fn settle_moon_pass(nonce: Felt, left_run: Felt, right_run: Felt) {
+        let owner = wallet_id();
+        let cp = get_checkpoint_id();
+        let cid = get_contract_id();
+        let wallet = MoonBrowserRef::new(ContractMetadata::current());
+        let existing = wallet.records[1].get();
+        assert(existing[0] == 0, "already minted");
+        let grant = wallet.records[0].get();
+        assert(grant[0] == nonce && nonce > 0, "stale nonce");
+        assert(grant[1] == owner, "wrong owner");
+        assert(grant[2] > 0, "revoked");
+        assert(grant[3] <= cp && cp <= grant[2], "outside grant window");
+        let left_points = score_run(left_run);
+        let right_points = score_run(right_run);
+        let token = hash_two_to_one([cid, 1, 0, 0], [owner, 0, 0, 0]);
+        let metadata = hash_two_to_one([3342776646, 2669206868, 1396419004, 2561225409], [2607579844, 684415112, 3165023174, 3081880178]);
+        wallet.records[1] = [owner, nonce, cp, left_points + right_points];
+        wallet.records[2] = [left_run, right_run, left_points, right_points];
+        wallet.records[3] = token;
+        wallet.records[4] = metadata;
+        let event = MoonMinted {kind: 3, owner, actor: owner, nonce, token, metadata};
+        event.emit();
+    }
+}

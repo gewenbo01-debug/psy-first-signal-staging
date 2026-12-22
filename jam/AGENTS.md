@@ -14,4 +14,4 @@ Community publication does not grant verified XP or Passport eligibility. Keep w
 
 ## Assets and programmable sessions
 
-For a requested game collectible, follow [Game Assets SDK](./BUILD.md#game-assets-sdk) and [Moon Mirror session](./BUILD.md#moon-mirror-session). Treat sessions as a separate integration. Show the owner the permanent pairing, policy, cost, expiry and exact funding recipient. Preserve all attempt markers. Keep browser previews, grants, submitted transactions and verified mints distinct in your report. A request for a game never implies an asset transfer.
+For a requested game collectible, follow [Game Assets SDK](./BUILD.md#game-assets-sdk) and [Moon Mirror session](./BUILD.md#moon-mirror-session). Treat sessions as a separate integration. For the browser edition, use the reviewed Psy Wallet session methods with a single owner. Show the pinned contract, scope, cost and expiry. Preserve legacy #1657 invitations separately. Preserve all attempt markers. Keep browser previews, grants, submitted transactions and verified mints distinct in your report. A request for a game never implies an asset transfer.

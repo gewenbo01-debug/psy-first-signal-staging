@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Deploy MoonBrowser · Psy Arcade</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f3f8ff;color:#10275a;font:16px/1.5 system-ui,sans-serif}
+  main{max-width:720px;margin:auto;padding:clamp(16px,5vw,44px) 18px}
+  header{display:flex;align-items:center;justify-content:space-between;color:#1456c8;font-weight:650}
+  header img{width:80px}
+  h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.04em;margin:20px 0 4px}
+  p{margin:8px 0 16px}
+  section{background:white;border:1px solid #d3e2fb;border-radius:16px;padding:18px;margin:16px 0}
+  code,output{display:block;overflow-wrap:anywhere;user-select:all;color:#174baf;font:14px/1.65 ui-monospace,monospace}
+  #methods{white-space:pre-wrap;margin:8px 0 12px}
+  label{display:block;margin-top:12px}
+  button,input{border:1px solid #9dbcfa;background:white;color:inherit;min-height:44px;border-radius:9px;
+    padding:9px 14px;font:inherit;max-width:100%}
+  button{cursor:pointer;font-weight:650;margin:6px 0}
+  #deploy{background:#1456c8;color:white}
+  button:disabled,#deploy:disabled{cursor:default;color:#5a6c8d;background:#e6edf9;border-color:#dde7f8}
+  #status{font-weight:650}
+  small{display:block;color:#4a628a}
+</style>
+<main>
+  <header><img src="../assets/psy-wordmark.svg" alt="Psy"><span>Psy Staging · One deployment</span></header>
+  <h1>Deploy MoonBrowser</h1>
+  <p>Players authorize their own session and settle two winning Moon Mirror runs for one nontransferable Twin Moons NFT per wallet.</p>
+  <section>
+    <strong id="build">Checking the compiled artifact…</strong>
+    <code id="methods"></code>
+    <small>Artifact SHA-256</small><code id="digest"></code>
+  </section>
+  <section>
+    <button id="connect" disabled>Connect Psy Wallet</button>
+    <p>Deployer UID · <strong id="owner">Disconnected</strong></p>
+    <label for="confirmOwner">Enter the same public UID to confirm</label>
+    <input id="confirmOwner" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" disabled>
+    <button id="deploy" disabled>Deploy in Psy Wallet</button>
+    <small>Review the test PSY fee in the extension. Keep this tab open during proving. After submission, only the transaction hash and public ABI go to Psy Services. This action does not mint or list a game.</small>
+  </section>
+  <p id="status" role="status">Waiting for the build check.</p>
+  <output id="hash" aria-label="Deployment transaction hash"></output>
+  <p id="abi"></p>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id)
+const show=text=>{$('status').textContent=text}
+const pin='5bcb4ac7532d88f05696596ee2d91567eae321297a548cd81a0d82ab81a79101'
+const services='https://services-stg.psy-protocol.xyz/api/v1/contract/abi/pending'
+const hex=/^[a-f0-9]{64}$/
+let build, pilot, busy=false, blocked=false
+const key=uid=>'psy:stg:moon-browser:deploy:'+pin+':'+uid
+function controls(){
+  $('connect').disabled=!build||busy
+  $('confirmOwner').disabled=!pilot||busy||blocked
+  $('deploy').disabled=!pilot||busy||blocked||$('confirmOwner').value!==String(pilot.uid)
+}
+function inspectSaved(){
+  const saved=localStorage.getItem(key(pilot.uid))
+  blocked=saved!==null
+  if(blocked){
+    $('hash').textContent=hex.test(saved)?saved:''
+    show('Already requested. Check Psy Wallet activity and the Staging receipt. Do not deploy again.')
+  }
+  return blocked
+}
+async function load(){
+  if(self!==top||!isSecureContext||!['127.0.0.1','localhost','[::1]'].includes(location.hostname)||
+    !navigator.locks)throw Error()
+  const r=await fetch('./build/compilation_artifact.json',{mode:'same-origin',credentials:'omit',
+    redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)})
+  if(!r.ok)throw Error()
+  const bytes=await r.arrayBuffer()
+  const raw=await crypto.subtle.digest('SHA-256',bytes)
+  const digest=Array.from(new Uint8Array(raw),n=>n.toString(16).padStart(2,'0')).join('')
+  if(digest!==pin)throw Error()
+  const a=JSON.parse(new TextDecoder().decode(bytes))
+  const c=a.abi.contract
+  $('build').textContent=c.name+' · Tree height '+a.state_tree_height+' · '+bytes.byteLength+' bytes · Verified'
+  $('methods').textContent=c.methods.map(m=>m.name+'('+m.inputs.map(i=>i.name).join(', ')+') · '+m.method_id).join('\n')
+  $('digest').textContent=digest
+  build=a
+  show('Verified the pinned build. Connect your registered Staging account.')
+  controls()
+}
+function rpcHost(value){
+  const u=new URL(value)
+  if(u.username||u.password||u.protocol!=='https:')throw Error()
+  return u.origin
+}
+// Watch the provider throughout each network, UID and active-account check.
+async function identify(wallet,address){
+  if(!address||typeof address!=='string'||wallet!==window.psy)throw Error()
+  let changed=false
+  const mark=()=>{changed=true}
+  const events=['accountsChanged','chainChanged','disconnect']
+  const watch=wallet.on&&wallet.removeListener
+  if(watch)for(const e of events)wallet.on(e,mark)
+  try{
+    const cfg=await wallet.request({method:'psy_getNetworkConfig'})
+    const urls=cfg.coordinator_configs.flatMap(c=>c.rpc_url)
+    if(!urls.length||!urls.every(u=>rpcHost(u)==='https://coordinator-stg.psy-protocol.xyz')||
+      !(cfg.realm_configs??[]).every(c=>[c.rpc_url].flat().every(u=>
+        ['https://realm0-stg.psy-protocol.xyz','https://realm1-stg.psy-protocol.xyz'].includes(rpcHost(u)))))throw Error()
+    const raw=await wallet.request({method:'psy_getUserId',params:[address]})
+    if(!['string','number','bigint'].includes(typeof raw)||!/^\d+$/.test(String(raw))||
+      Number(raw)<1||Number(raw)>=2**21)throw Error()
+    const accounts=wallet.accounts?await wallet.accounts():await wallet.request({method:'psy_accounts',params:[]})
+    if(changed||wallet!==window.psy||!Array.isArray(accounts)||accounts[0]!==address)throw Error()
+    return Number(raw)
+  }finally{
+    if(watch)for(const e of events)wallet.removeListener(e,mark)
+  }
+}
+$('connect').onclick=async()=>{
+  if(!build||busy)return
+  pilot=null
+  busy=true
+  blocked=true
+  controls()
+  $('owner').textContent='Disconnected'
+  $('hash').textContent=$('abi').textContent=$('confirmOwner').value=''
+  show('Allow this site to connect in Psy Wallet.')
+  try{
+    const wallet=window.psy
+    const accounts=await wallet.requestAccounts()
+    if(!Array.isArray(accounts))throw Error()
+    const address=accounts[0],uid=await identify(wallet,address)
+    pilot={uid,address,wallet}
+    $('owner').textContent=String(uid)
+    if(!inspectSaved())show('Check the UID and confirm it above. No transaction has been requested.')
+  }catch{
+    pilot=null
+    show('Connection unavailable. Check Psy Wallet, the registered Staging account and browser storage.')
+  }finally{busy=false;controls()}
+}
+function txHash(v){
+  for(let i=0;i<6&&v!=null;i++){
+    if(typeof v==='string'){
+      const h=v.trim().toLowerCase().replace(/^0x/,'')
+      if(hex.test(h)&&!/^0+$/.test(h))return h
+      try{v=JSON.parse(v)}catch{return ''}
+    }else v=v.content_hash??v.tx_hash??v.txHash??v.sendTxHash??v.transaction_hash??v.hash??v.result
+  }
+  return ''
+}
+async function register(hash){
+  $('abi').textContent='Registering the public ABI…'
+  try{
+    const res=await fetch(services,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({content_hash:hash,abi:build.abi}),credentials:'omit',redirect:'error',
+      cache:'no-store',keepalive:true,signal:AbortSignal.timeout(15000)})
+    if(!res.ok)throw Error()
+    const reply=await res.json()
+    if(reply.success!==true||reply.data?.status!=='stored'||reply.data.content_hash!==hash)throw Error()
+    $('abi').textContent='Pending ABI stored by Psy Services. Indexing is still unconfirmed.'
+  }catch{$('abi').textContent='ABI registration unconfirmed. Check this deployment without resubmitting.'}
+}
+async function submit(lock){
+  if(!lock){show('Another tab is handling this deployment. Check Psy Wallet.');return}
+  const {uid,address,wallet}=pilot
+  if(await identify(wallet,address)!==uid||wallet!==window.psy||$('confirmOwner').value!==String(uid))throw Error()
+  if(inspectSaved())return
+  const id=key(uid)
+  blocked=true
+  localStorage.setItem(id,'pending')
+  if(localStorage.getItem(id)!=='pending')throw Error()
+  show('Review one deployment in Psy Wallet. Keep this tab open.')
+  const phases=new Map([['approved','Approved. Preparing the proof…'],['proving','Proving in Psy Wallet. This can take several minutes.'],['submitting','Submitting to Psy Staging…']])
+  let hash,finished=false,started=false
+  try{
+    hash=txHash(await wallet.request({method:'psy_deployContract',
+      params:[address,structuredClone(build.circuit_definitions),structuredClone(build.abi)],
+      onProgress:phase=>{
+        if(!finished&&phases.has(phase)){started=true;show(phases.get(phase))}
+      }}))
+  }catch(error){
+    hash=txHash(error)
+    if(!hash&&!started&&Number(error?.code)===4001){
+      localStorage.removeItem(id)
+      blocked=false
+      show('Declined in Psy Wallet. No deployment was submitted.')
+      return
+    }
+  }finally{finished=true}
+  if(!hash){show('Outcome unknown. Check Psy Wallet activity. Do not deploy again.');return}
+  const registration=register(hash)
+  $('hash').textContent=hash
+  show('Deployment hash received. Confirm inclusion and the contract ID on Staging. Do not redeploy.')
+  localStorage.setItem(id,hash)
+  await registration
+}
+$('confirmOwner').oninput=controls
+$('deploy').onclick=async()=>{
+  if(!pilot||busy||blocked||$('confirmOwner').value!==String(pilot.uid))return
+  busy=true
+  controls()
+  show('Rechecking the deployment account and network…')
+  try{await navigator.locks.request(key(pilot.uid),{ifAvailable:true},submit)}
+  catch{
+    pilot=null
+    show('Wallet or storage check failed. Review Psy Wallet activity before reconnecting.')
+  }finally{busy=false;controls()}
+}
+window.addEventListener('storage',event=>{
+  if(!busy&&pilot&&event.key===key(pilot.uid)&&event.newValue!==null){
+    blocked=true
+    controls()
+    show('A deployment request exists in another tab. Check Psy Wallet activity.')
+  }
+})
+load().catch(()=>{
+  $('build').textContent='Artifact unavailable or incorrect.'
+  show('Use a standalone localhost tab with Web Locks and the original compiled artifact.')
+})
+</script>
+</html>

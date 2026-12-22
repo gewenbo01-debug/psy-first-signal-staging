@@ -1,0 +1,13 @@
+{
+  "name": "Moon Mirror · Twin Moons",
+  "description": "A wallet-bound Psy Staging collectible earned by settling two winning Moon Mirror replays. It grants no Passport credit, token payout or transfer rights.",
+  "image": "https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/assets/ghost.png",
+  "network": "Psy Staging",
+  "game": "moon-mirror",
+  "edition": 1,
+  "transferable": false,
+  "maxPerOwner": 1,
+  "wins": 2,
+  "catchesPerWin": 9,
+  "waves": 12
+}
