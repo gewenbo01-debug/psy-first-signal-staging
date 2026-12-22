@@ -864,7 +864,18 @@ digest = poseidon_two_to_one(prefix, route_key)
 <li>Fly and settle one round. Verify its exported JSON with <code>--staging</code>. Change one move in a copy and ensure verification fails.</li>
 </ol>
 <h3 id="rebuild-the-source">Rebuild the source</h3>
-<p>These examples use the Rust-style <code>.psy.rs</code> dialect and the Psy 0.1.2 compiler.</p>
+<p>The <a href="./guide.html">browser workflow</a> needs no native CLI. The following commands are for the legacy <code>.psy.rs</code> examples. Select the <code>psy-0.1.2</code> toolchain by path. Its executable can report <code>psy_user_cli 0.1.0</code>. The banner alone cannot identify the toolchain.</p>
+<pre><code class="language-sh">export PATH=&quot;$HOME/.psy/toolchains/psy-0.1.2/bin:$PATH&quot;
+python3 -B scripts/check_toolchain.py
+</code></pre>
+<p>The <a href="./scripts/check_toolchain.py">offline probe</a> prints the resolved executable, SHA-256, version banner, <code>let mut</code> support and actual results for inputs 0 and 1. Exit 0 means these branch tests passed. Exit 1 means incorrect results. Exit 2 means the check could not run or read a valid result.</p>
+<p><strong>Known issue in the tested legacy compiler.</strong> With <code>x</code> equal to 0 or 1, adding 10 for <code>x == 0</code> and 20 for <code>x == 1</code> to a local variable produced 30 for both inputs. A local <code>if/else</code> assignment produced 20 for both. A successful compile can still produce an incorrect result. Stop if your game depends on those assignments. Use plain <code>let</code> in this dialect. <code>let mut</code> is rejected.</p>
+<p>For this example, compute both contributions using boolean flags. Test all valid inputs and any default path.</p>
+<pre><code class="language-rust">let score = (x == 0).to_felt() * 10 + (x == 1).to_felt() * 20;
+let first = (x == 0).to_felt();
+let choice = first * 10 + (1 - first) * 20;
+</code></pre>
+<p>The Arcade rules generator already uses flags for local transitions. Its conditional high-score update writes storage, which passed a separate check including a lower second score. The SDK simulator tests accept the legacy CLI&#39;s leading INFO records and still reject malformed results. To reproduce the fixed example builds and run the offline tests, use the following commands.</p>
 <pre><code class="language-sh">psy_user_cli compile --source contract/main.psy.rs --output-dir contract/build
 psy_user_cli compile --source duo-contract/main.psy.rs --output-dir duo-contract/build
 python3 -B tests/contract.py
@@ -872,7 +883,7 @@ python3 -B duo-contract/test_contract.py
 </code></pre>
 <p>A compiler expecting the newer <code>.psy</code> grammar may reject <code>&amp;mut self</code>. Use the bundled build in that case. If the coordinator reports a verifier fingerprint mismatch, check the deployment prover version separately.</p>
 <h2 id="explore-programmable-keys">Explore programmable keys</h2>
-<p>Sky Relay uses <strong>application-level session keys</strong>. The browser holds secrets in memory and clears their buffers on completion or exit. These keys sign game data only. The wallet still approves each Staging transaction.</p>
+<p>Sky Relay uses <strong>application-level session keys</strong>. The browser holds secrets in memory and clears their buffers on completion or exit. These keys sign game data only. The wallet still approves each Staging transaction. The solo contract sets its deadline to <code>checkpoint_id + 90</code>. Duo uses <code>checkpoint_id + 180</code>. These are checkpoint counts. The Arcade does not register an account-level programmable key or authorize the browser to spend funds.</p>
 <p>A CLI with the SD key policy checker can test a <a href="./tools/settle-policy.json">single-call policy</a> offline. It limits one batch to one call of the solo settle method, round 1 and a 16-bit route. The second command should fail because it names round 2.</p>
 <pre><code class="language-sh">psy_user_cli wallet sd-key-policy-check --definition tools/settle-policy.json --call 1579:142181694:1,18065
 psy_user_cli wallet sd-key-policy-check --definition tools/settle-policy.json --call 1579:142181694:2,18065

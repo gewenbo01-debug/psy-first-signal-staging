@@ -8,8 +8,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Game developer guide · Psy Arcade</title>
 <link rel="icon" href="assets/psychonaut.png">
-<link rel="stylesheet" href="creator.css?v=5dc146a5e793">
-<script defer src="src/agent-prompt.js?v=5dc146a5e793"></script>
+<link rel="stylesheet" href="creator.css?v=9aa7c7dad4a5">
+<script defer src="src/agent-prompt.js?v=9aa7c7dad4a5"></script>
 </head>
 <body id="top">
 <header class="mast"><div class="bound">
@@ -17,10 +17,10 @@
   <nav aria-label="Resources"><a href="handbook.html" class="wide">Player handbook</a><a href="preview.html">Playtest</a><a href="launch.html" class="navAction">Launcher ↗</a></nav>
 </div></header>
 <main class="bound docs" id="build-with-an-agent">
-  <aside><nav aria-label="On this page"><strong>Developer guide</strong><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#prepare-the-workspace"><span>02</span>Prepare the workspace</a><a href="#define-your-game"><span>03</span>Define your game</a><a href="#paint-the-scene"><span>04</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>05</span>Test and share a preview</a><a href="#review-the-contract"><span>06</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>07</span>Deploy to Psy Staging</a><a href="#verify-the-community-listing"><span>08</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>09</span>Recover an interrupted launch</a></nav>
+  <aside><nav aria-label="On this page"><strong>Developer guide</strong><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#choose-the-right-release-path"><span>02</span>Choose the right release path</a><a href="#prepare-the-workspace"><span>03</span>Prepare the workspace</a><a href="#define-your-game"><span>04</span>Define your game</a><a href="#paint-the-scene"><span>05</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>06</span>Test and share a preview</a><a href="#review-the-contract"><span>07</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>08</span>Deploy to Psy Staging</a><a href="#verify-the-community-listing"><span>09</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>10</span>Recover an interrupted launch</a></nav>
   <div class="kits"><a href="sky-relay.zip" download>Download SDK ↓</a><a href="preview.html#sample">Try Lantern Reef ↗</a></div></aside>
   <article>
-    <details class="toc"><summary>Developer guide</summary><nav aria-label="Sections"><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#prepare-the-workspace"><span>02</span>Prepare the workspace</a><a href="#define-your-game"><span>03</span>Define your game</a><a href="#paint-the-scene"><span>04</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>05</span>Test and share a preview</a><a href="#review-the-contract"><span>06</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>07</span>Deploy to Psy Staging</a><a href="#verify-the-community-listing"><span>08</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>09</span>Recover an interrupted launch</a></nav></details>
+    <details class="toc"><summary>Developer guide</summary><nav aria-label="Sections"><a href="#start-with-one-prompt"><span>01</span>Start with one prompt</a><a href="#choose-the-right-release-path"><span>02</span>Choose the right release path</a><a href="#prepare-the-workspace"><span>03</span>Prepare the workspace</a><a href="#define-your-game"><span>04</span>Define your game</a><a href="#paint-the-scene"><span>05</span>Paint the scene</a><a href="#test-and-share-a-preview"><span>06</span>Test and share a preview</a><a href="#review-the-contract"><span>07</span>Review the contract</a><a href="#deploy-to-psy-staging"><span>08</span>Deploy to Psy Staging</a><a href="#verify-the-community-listing"><span>09</span>Verify the Community listing</a><a href="#recover-an-interrupted-launch"><span>10</span>Recover an interrupted launch</a></nav></details>
     <div class="eyebrow"><span class="orb"></span> Psy Staging</div>
     <h1 id="build-and-deploy-a-game-on-psy">Build and deploy a game on Psy</h1><p>Give your coding agent <strong>BUILD.md</strong> and one game idea. It builds and tests your game, then compiles your contract. Approve deployment and the first score in Psy Wallet to list it in <strong>Arcade Community</strong>.</p>
 
@@ -44,6 +44,31 @@
 </blockquote>
 <p>Replace the lighthouse idea with your own. Give the agent terminal and browser access. It needs no Arcade repository access, publishing key or native wallet client. You can <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html#sample">try a sample project</a> and review its generated contract without signing.</p>
 <p><strong>Already have a game?</strong> Open the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html">playtest page</a> and choose your <code>game.psy.json</code>, or select <code>game.json</code> and <code>scene.html</code> together. Choose <strong>Review contract</strong> to continue to the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html">launcher</a>. An arbitrary website or Unity build needs an adaptation to this SDK first.</p>
+<h2 id="choose-the-right-release-path">Choose the right release path</h2><table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>What to deliver</th>
+<th>Wallet</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Send an unpublished build to another device</td>
+<td>A <strong>playtest link</strong> plus <code>game.psy.json</code>. The link includes the source and solution.</td>
+<td>No wallet required.</td>
+</tr>
+<tr>
+<td>List a game in Community</td>
+<td>A deployed score contract, a verified first settlement and a <code>#community-&lt;cid&gt;</code> link. Players can play and send challenges for free.</td>
+<td>The creator approves two transactions. Guests need no wallet.</td>
+</tr>
+<tr>
+<td>Add prizes, NFT claims, asset transfers or delegated signing</td>
+<td>These features require a separate integration. Keep them out of the Arcade scene and score contract.</td>
+<td>No asset or session-key permissions are granted by publishing.</td>
+</tr>
+</tbody></table>
+<p>If a request needs assets, agree on the supported gameplay first. A local score, a shared solution or a Community listing gives no entitlement to Passport rewards.</p>
 <h2 id="prepare-the-workspace">Prepare the workspace</h2><p><strong>For the developer</strong> — A preview works without a wallet. For a release, install the <a href="https://wallet-stg.psy-protocol.xyz/">Psy Wallet Staging extension</a> in your own desktop browser. Select a registered Staging account and fund it with <a href="https://app-stg.psy-protocol.xyz/faucet">test PSY</a> for two network fees. Review the actual fees in the extension. Keep keys and recovery words inside your wallet.</p>
 <p><strong>For the agent</strong> — Download the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip">SDK ZIP</a> and extract it to a fresh directory. Run the commands from that directory using Node 22, Python 3.10 or newer, Python Playwright and Chrome or Chromium. Use a fresh Python environment if needed.</p>
 <pre><code class="language-sh">npm ci --ignore-scripts
@@ -86,6 +111,8 @@ mkdir &quot;$GAME&quot;
 <li>Give the developer the full <strong>previewUrl</strong> as a clickable link and attach <strong>game.psy.json</strong> from <code>package</code>. Include the two source files, test results, screenshots and the offline <code>contract-plan.json</code> from <code>contractPlan</code>. The generic <code>url</code> field opens an empty launcher. A localhost URL or a path on the agent&#39;s machine will not reach the developer.</li>
 <li>Check the link in a fresh browser. Anyone with it can read the rules, winning solution and scene. The game travels inside the URL fragment. Never include secrets. If chat shortens the link, attach <code>preview.md</code> or open the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html">playtest page</a> and choose <code>game.psy.json</code>. A preview has no contract ID, listing or on-chain score.</li>
 </ol>
+<p><strong>Already at the launcher?</strong> Choose <strong>Playtest</strong> or <strong>Copy playtest link</strong> on your game card before connecting a wallet. This also works with an older <code>launch.html#game=…</code> link. Send the playtest link to friends. The launcher keeps wallet actions on a separate page.</p>
+<p><strong>Only seeing <code>127.0.0.1</code>?</strong> Run <code>python3 -B scripts/arcade.py preview &quot;$GAME&quot; --share-preview</code>. This runs the same checks as the browser export above and exits with a shareable <code>previewUrl</code>. A plain <code>preview</code> command serves only your computer.</p>
 <p>For an explicitly private, local-only request use <code>python3 -B scripts/arcade.py browser &quot;$GAME&quot; --no-open</code>, then <code>python3 -B scripts/arcade.py preview &quot;$GAME&quot;</code>. Do not distribute its files or a share link. For a preview-only request stop after testing and handoff.</p>
 <h2 id="review-the-contract">Review the contract</h2><p>The <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/src/browser-compiler.js">compiler</a> turns your transition table into a contract with one method, <code>settle_game(expected_round, moves)</code>. It embeds a SHA-256 commitment to the game definition and scene. Changing either changes the release fingerprint. The scene itself runs in the browser.</p>
 <ul>
@@ -94,6 +121,7 @@ mkdir &quot;$GAME&quot;
 <li><strong>Review</strong> — From the preview choose <strong>Review contract</strong>. Open <strong>Review public data</strong>. Compare the title, solution and score. Match the release fingerprint to <code>binding</code>, contract code to <code>codeHash</code> and compiled artifact to <code>artifactHash</code> in <code>contract-plan.json</code>. Choose <strong>Download contract</strong> to inspect <code>compilation_artifact.json</code>, including the ABI and circuit definitions. The plan always says <code>prepared</code>. Keep the confirmed receipt separately. Stop on a mismatch. Editing the game requires a fresh test and plan.</li>
 </ul>
 <p>This workflow supports a two- or three-button game with 2–15 turns and at most 32 states. If the idea requires a different contract or real-time physics, agree on what can be represented in the table before proceeding. Custom Rust contracts and arbitrary web apps cannot use this automatic listing path.</p>
+<p><strong>Optional native testing.</strong> The browser builds a fixed score contract without installing <code>psy_user_cli</code>. The legacy <code>psy-0.1.2</code> toolchain can silently miscompile local assignments in <code>if</code> branches. If you work with <code>.psy.rs</code> files, read the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/handbook.html#rebuild-the-source">native compiler checks</a> and run <code>python3 -B scripts/check_toolchain.py</code> before relying on a native build.</p>
 <h2 id="deploy-to-psy-staging">Deploy to Psy Staging</h2><p>Only prepare a release when the developer requests it. Leave the following controls to the developer. The launcher uses the same tested package on a separate page. A mobile or remote agent can hand the package to the browser containing the extension.</p>
 <ol>
 <li>In the <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html">launcher</a>, check the origin, the game and the target network. Choose <strong>Connect Psy Wallet</strong>. Authorizing site access is separate from the two transaction confirmations.</li>

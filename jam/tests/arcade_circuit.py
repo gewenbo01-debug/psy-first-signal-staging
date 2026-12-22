@@ -1,4 +1,4 @@
-"""Compare the browser V2 compiler to the local Psy 0.1.2 CLI, entirely offline.
+"""Compare the browser V2 compiler to the local psy-0.1.2 toolchain (CLI banner 0.1.0), entirely offline.
 
 Run python3 -B tests/arcade_circuit.py with Node 20+ on PATH.
 """

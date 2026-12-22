@@ -9,10 +9,15 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parent / "scripts"))
+from psy_output import loads_result
+
 VM = os.environ.get("SKY_RELAY_VM")
 OPEN, SETTLE = "open_duo", "settle_duo"
 SLOTS = 20
@@ -59,7 +64,7 @@ def execute(cmd, request=None):
     proc = subprocess.run(cmd, input=request, text=True, capture_output=True, timeout=30)
     if proc.returncode:
         raise RuntimeError(proc.stderr or proc.stdout)
-    return json.loads(proc.stdout)
+    return loads_result(proc.stdout) if request is None else json.loads(proc.stdout)
 
 
 def cli(artifact, method, args, uid=UID, cid=CID, cp=CP, caller=0):
@@ -69,6 +74,38 @@ def cli(artifact, method, args, uid=UID, cid=CID, cp=CP, caller=0):
         "--nonce", str(caller), "--format", "json",
         *(word for arg in args for word in ("--inputs", str(arg))),
     ])
+
+
+class SimulationOutput(unittest.TestCase):
+    prefix = (
+        "2026-12-22T03:56:19.448037Z  INFO client_prover/psy_cli/psy_user_cli/src/main.rs:320: psy user cli\n"
+        "2026-12-22T03:56:19.448828Z  INFO client_prover/psy_cli/psy_user_cli/src/subcommand/simulate.rs:12: simulating contract method: open_duo\n"
+    )
+
+    def test_raw_and_logged_results(self):
+        for success in (True, False):
+            result = {"success": success, "failure": None if success else {"message": "stale round"}}
+            body = json.dumps(result, indent=2)
+            for text in (body, self.prefix + body, (self.prefix + body).replace("\n", "\r\n")):
+                self.assertEqual(loads_result(text), result)
+                self.assertEqual(loads_result(text.encode()), result)
+
+    def test_invalid_output_is_not_skipped(self):
+        body = '{"success":true}'
+        for text in ("", "[]", "broken\n" + body, "INFO noise\n" + body, body + body,
+                     body + "\n" + self.prefix, self.prefix + "!", self.prefix + "junk\n" + body,
+                     self.prefix.replace("INFO", "ERROR") + body, self.prefix + '{"success":'):
+            with self.subTest(text=text), self.assertRaises(json.JSONDecodeError):
+                loads_result(text)
+
+    def test_nonzero_exit_and_native_adapter_remain_strict(self):
+        proc = subprocess.CompletedProcess([], 1, self.prefix + '{"success":true}', "simulator error")
+        with patch.object(subprocess, "run", return_value=proc):
+            with self.assertRaisesRegex(RuntimeError, "simulator error"):
+                execute(["psy_user_cli", "simulate"])
+            proc.returncode = 0
+            with self.assertRaises(json.JSONDecodeError):
+                execute(["verify"], "[]")
 
 
 class DuoContract(unittest.TestCase):

@@ -1,6 +1,6 @@
 """Offline finite-state compiler tests. Run python3 -B tests/rules_contract.py.
 
-Use the Psy 0.1.2 compiler. Optionally set SKY_RELAY_VM to a native test adapter
+Use the psy-0.1.2 toolchain (CLI banner 0.1.0). Optionally set SKY_RELAY_VM to a native test adapter
 built from contract/verify_vm.rs. No live account, key, or network is required.
 """
 

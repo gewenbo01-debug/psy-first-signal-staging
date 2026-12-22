@@ -207,6 +207,7 @@ def exercise(browser, url, width):
         expect(page.locator('#title')).to_have_text('Second Launch')
         go.click()
         expect(page.locator('#finish')).to_be_visible()
+        expect(page.locator('#draft')).to_be_hidden()
         expect(page.locator('#status')).to_contain_text('example win verified')
         assert page.evaluate('actions') == ['connect','connect',['demo',81,'settle_game',[0,2393]]]
         assert page.evaluate(badge) == {'uid':42,'title':'Second Launch'}

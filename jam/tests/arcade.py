@@ -173,6 +173,23 @@ class Tests(unittest.TestCase):
         self.assertNotIn(scene, markdown)
         self.assertNotIn(str(self.work), markdown)
 
+    def test_preview_command_shares_only_by_explicit_request(self):
+        self.args.command = 'preview'
+        arcade.run(self.args)
+        self.test.assert_called_once_with(arcade.source(self.game), self.work.resolve(), 153, serve=True)
+        self.assertFalse((self.work/'preview.md').exists())
+        argv = ['arcade.py', 'preview', str(self.game), '--work', str(self.work), '--share-preview']
+        with patch.object(sys, 'argv', argv), patch.object(arcade.os, 'umask'), \
+                patch.object(arcade.webbrowser, 'open') as opener, redirect_stdout(StringIO()) as out:
+            arcade.main()
+        opener.assert_not_called()
+        result = json.loads(out.getvalue())
+        self.assertEqual(result['previewUrl'], self.browser_cli('--share-preview')['previewUrl'])
+        self.compile_rules.assert_not_called()
+        self.simulate_check.assert_not_called()
+        self.stage.assert_not_called()
+        self.publish.assert_not_called()
+
     def test_long_preview_keeps_the_complete_link_and_file_fallback(self):
         scene = '<p>' + ''.join(f'{i*i:06}' for i in range(1800)) + '</p>'
         (self.game/'scene.html').write_text(scene)

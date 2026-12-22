@@ -1,6 +1,6 @@
 import {mountCreator} from './creator-player.js'
 import {readPackage,maxBytes} from './browser-release.js'
-import {readPreview,previewHash,launchHash} from './preview-link.js'
+import {readPreview,previewHash,launchHash,playtestURL} from './preview-link.js'
 import sampleGame from '../examples/lantern-reef/game.json'
 import sampleScene from '../examples/lantern-reef/scene.html'
 
@@ -59,9 +59,7 @@ async function open(files){
     try{
       const token=files?await previewHash(data):hash
       if(current!==revision)return
-      const url=new URL(location.pathname,location.origin)
-      url.hash=token
-      link=url.href
+      link=playtestURL(token)
       $('share').disabled=false
       if(link.length>2000)$('shareStatus').textContent='Long link. Send the download too in case chat shortens it.'
     }catch{

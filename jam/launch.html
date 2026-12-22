@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz https://services-stg.psy-protocol.xyz; base-uri 'none'; form-action 'none'">
 <link rel="preconnect" href="https://services-stg.psy-protocol.xyz" crossorigin>
 <link rel="icon" href="assets/psychonaut.png">
-<link rel="stylesheet" href="launch.css?v=5dc146a5e793">
-<script defer src="launch.js?v=5dc146a5e793"></script>
+<link rel="stylesheet" href="launch.css?v=9aa7c7dad4a5">
+<script defer src="launch.js?v=9aa7c7dad4a5"></script>
 <title>Launch your game · Psy Arcade</title>
 </head>
 <body>
@@ -45,6 +45,15 @@
         <small id="genre">Creator tools</small>
         <h2 id="title">Bring your game</h2>
         <p id="pitch">Drop game.psy.json here to compile your game contract.</p>
+        <div id="draft" hidden>
+          <div class="draftActions">
+            <a id="testLink" rel="noopener noreferrer" target="_blank">Playtest ↗</a>
+            <button id="shareDraft" disabled>Copy playtest link</button>
+          </div>
+          <p>No wallet needed. Anyone with the link can see the game source and solution.</p>
+          <input id="draftUrl" aria-label="Playtest link" readonly hidden>
+          <p id="draftStatus" role="status"></p>
+        </div>
         <div id="summary" hidden><p id="score"></p><p id="moves"></p><code id="callPlan"></code><p id="attribution" hidden></p><details><summary>Review public data</summary>
           <span>Release fingerprint</span><code id="binding"></code>
           <span>Contract code · SHA-256</span><code id="code"></code>
@@ -52,7 +61,7 @@
           <div class="links"><a download="compilation_artifact.json" id="artifact">Download contract ↓</a>
           <a download="game.psy.json" id="source">Download game source ↓</a></div>
         </details></div>
-        <p><a href="preview.html" id="testLink" rel="noopener noreferrer" target="_blank">Test a game or import two files ↗</a></p>
+        <p id="importHint"><a href="preview.html" rel="noopener noreferrer" target="_blank">Playtest or import two files without a wallet ↗</a></p>
         <input id="file" type="file" accept=".json,application/json" hidden>
         <button id="choose">Choose game file ↑</button>
       </div>

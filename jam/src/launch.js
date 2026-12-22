@@ -1,4 +1,4 @@
-import {previewHash} from './preview-link.js'
+import {previewHash,playtestURL} from './preview-link.js'
 import {makeChallenge} from './challenge.js'
 import {remixParent,remixOptIn} from './remix.js'
 import {connectPilot,txHash} from './chain.js'
@@ -78,6 +78,8 @@ function render(){
   $('choose').disabled=busy||loading
   $('choose').textContent=release?'Change game ↑':'Choose game file ↑'
   $('finish').hidden=!finished
+  $('draft').hidden=!release||!!finished
+  $('importHint').hidden=!!release
   $('history').hidden=!stored.deployment
   $('proof').replaceChildren()
   for(const [name,val] of [['Deployment',stored.deployment],['Settlement',stored.settlement]]){
@@ -112,8 +114,11 @@ function clearSelection(){
   $('genre').textContent='Creator tools'
   $('title').textContent='Bring your game'
   $('pitch').textContent='Drop game.psy.json here to compile your game contract.'
-  $('testLink').href='preview.html'
-  $('testLink').textContent='Test a game or import two files ↗'
+  $('testLink').removeAttribute('href')
+  $('draftUrl').hidden=true
+  $('draftUrl').value=''
+  $('shareDraft').disabled=true
+  $('draftStatus').textContent=''
   $('callPlan').textContent=''
   $('hash').value=''
   $('resume').open=false
@@ -142,8 +147,13 @@ function showSource(data){
   previewHash(data).then(hash=>{
     if(version!==revision)return
     $('testLink').href='preview.html'+hash
-    $('testLink').textContent='Playtest this game ↗'
-  }).catch(()=>{}) // File import still works without browser compression.
+    $('draftUrl').value=playtestURL(hash)
+    $('shareDraft').disabled=false
+  }).catch(()=>{
+    if(version!==revision)return
+    $('testLink').href='preview.html'
+    $('draftStatus').textContent='Link compression unavailable. Download the game source below and open it in Playtest.'
+  })
   $('score').textContent='Example win · '+result.points+' points in '+game.rules.turns+' turns'
   $('moves').textContent=game.solution.map(choice=>game.buttons[choice-1]).join(' → ')+' ('+result.moves+')'
   $('binding').textContent=release.entry.binding
@@ -228,6 +238,22 @@ function select(files){
   })
 }
 $('choose').onclick=()=>pending()?keepCurrent():$('file').click()
+$('shareDraft').onclick=async()=>{
+  const current=revision,field=$('draftUrl'),link=field.value
+  if(!link||!release||finished)return
+  try{
+    await navigator.clipboard.writeText(link)
+    if(current!==revision)return
+    field.hidden=true
+    $('draftStatus').textContent=link.length>2000?
+      'Link copied. Include game.psy.json in case chat shortens it.':'Playtest link copied.'
+  }catch{
+    if(current!==revision)return
+    field.hidden=false
+    field.select()
+    $('draftStatus').textContent='Copy the selected link to share this playtest.'
+  }
+}
 $('file').onchange=e=>{select(e.target.files);e.target.value=''}
 window.ondragover=e=>{e.preventDefault();$('package').classList.add('dragging')}
 window.ondragleave=()=>$('package').classList.remove('dragging')

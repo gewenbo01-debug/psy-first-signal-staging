@@ -25,6 +25,7 @@ function sources() {
     'moon-contract/main.psy.rs',
     ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'moon-contract/build/' + name),
     'duo-contract/main.psy.rs', 'duo-contract/test_contract.py', 'duo-contract/vectors.json',
+    'scripts/psy_output.py', 'scripts/check_toolchain.py',
     ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'duo-contract/build/' + name),
     'tests/rush-browser.py', 'tests/duo-browser.py', 'tests/duo-provider.py', 'contract/main.psy.rs', 'tests/contract.py', 'tests/browser.py', 'scripts/simulate.py', 'tools/deploy.html',
     ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']

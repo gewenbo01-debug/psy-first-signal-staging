@@ -3,6 +3,9 @@ import {maxBytes,readPackage} from './browser-release.js'
 // Only the same two fields accepted by the launcher travel in a link.
 // Leave room for gzip framing and stored blocks on incompressible input.
 const prefix='#v1.'
+// The copy action must also work from a local SDK server. Keep its address,
+// query parameters and session data out of the link sent to another device.
+export const playtestURL=hash=>'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html'+hash
 const gzipLimit=maxBytes+1024
 const invalid='Invalid or incomplete preview link. Open game.psy.json instead.'
 

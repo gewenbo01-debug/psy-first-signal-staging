@@ -1,7 +1,8 @@
 """Offline Psy compiler for finite-state score games. Requires Python 3.10+.
 
 Only validated integers from the rules and release digest enter the source. No network
-or wallet is used. Set PSY_COMPILER to the path of the Psy 0.1.2 CLI if needed.
+or wallet is used. Set PSY_COMPILER to psy-0.1.2/bin/psy_user_cli if needed.
+That toolchain's CLI reports version 0.1.0.
 """
 
 import hashlib
@@ -11,7 +12,12 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+import sys
 import tempfile
+
+# stage_game.py also loads this file directly, outside the scripts package.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from psy_output import loads_result
 
 
 MAX_STATES = 32
@@ -168,7 +174,7 @@ def _run(command, request=None):
         env = {"PATH": os.environ.get("PATH", os.defpath), "LC_ALL":"C", "HOME":home, "RUST_LOG":"off"}
         proc = subprocess.run(command, input=request, capture_output=True, text=True, timeout=30, env=env)
     if proc.returncode:
-        raise RuntimeError(f"Offline Psy tool failed with status {proc.returncode}. Check the Psy 0.1.2 toolchain.")
+        raise RuntimeError(f"Offline Psy tool failed with status {proc.returncode}. Check the psy-0.1.2 toolchain path.")
     return proc.stdout
 
 
@@ -287,7 +293,7 @@ def simulate_check(rules, out_dir, binding=None):
                 request = [METHOD, user, cid, caller, cp, slots, [expected, word]]
                 return json.loads(_run([vm, stage / "build/circuit_defs.json"], json.dumps(request)))
             args = [expected, word, 0, 1, *slots]
-            result = json.loads(_run([
+            result = loads_result(_run([
                 _compiler(), "simulate", "--circuit-defs-path", fixture, "--method", METHOD,
                 "--user-id", str(user), "--contract-id", str(cid), "--checkpoint-id", str(cp),
                 "--nonce", str(caller), "--format", "json",

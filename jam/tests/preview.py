@@ -21,6 +21,7 @@ EXAMPLE = ROOT/'examples/lantern-reef'
 GAME = json.loads((EXAMPLE/'game.json').read_text(encoding='utf8'))
 SOURCE = json.dumps(dict(game=GAME,html=(EXAMPLE/'scene.html').read_text(encoding='utf8'))).encode()
 HASH = '#v1.' + base64.urlsafe_b64encode(gzip.compress(SOURCE, mtime=0)).decode().rstrip('=')
+PUBLIC = 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html'
 
 class Files(SimpleHTTPRequestHandler):
     def log_message(self,*_):
@@ -72,10 +73,11 @@ def exercise(browser, base, width):
     a.locator('#share').click()
     expect(a.locator('#shareStatus')).to_contain_text('copied')
     shared=a.evaluate('window.shared')
-    assert shared==base+'preview.html'+HASH
+    assert shared==PUBLIC+HASH
     a.context.close()
     b=profile()
-    b.goto(shared)
+    # Exercise the same fragment with the local build, without public network access.
+    b.goto(base+'preview.html'+shared[len(PUBLIC):])
     loaded(b)
     with b.expect_popup() as view:
         b.locator('#launch').click()
@@ -85,6 +87,24 @@ def exercise(browser, base, width):
     expect(launch.locator('#go')).to_have_text('Connect Psy Wallet')
     assert launch.url==base+'launch.html'
     assert launch.evaluate('window.opener===null')
+    # Even the old #game= handoff now offers a playable link before connecting.
+    expect(launch.locator('#shareDraft')).to_be_enabled()
+    launch.evaluate('''Object.defineProperty(navigator,"clipboard",{configurable:true,
+        value:{writeText:async value=>{window.shared=value}}})''')
+    launch.locator('#shareDraft').click()
+    expect(launch.locator('#draftStatus')).to_contain_text('copied')
+    draft=launch.evaluate('window.shared')
+    assert draft.startswith(PUBLIC+'#v1.') and 'launch.html' not in draft
+    assert launch.locator('#testLink').get_attribute('href')=='preview.html'+draft[len(PUBLIC):]
+    with launch.expect_popup() as tab:
+        launch.locator('#testLink').click()
+    loaded(tab.value)
+    assert tab.value.evaluate('window.opener===null')
+    tab.value.close()
+    launch.evaluate('''Object.defineProperty(navigator,"clipboard",{value:undefined})''')
+    launch.locator('#shareDraft').click()
+    expect(launch.locator('#draftUrl')).to_be_visible()
+    assert launch.locator('#draftUrl').input_value()==draft
     launch.locator('#summary summary').click()
     with launch.expect_download() as saved:
         launch.locator('#artifact').click()
@@ -92,6 +112,11 @@ def exercise(browser, base, width):
     artifact=saved.value.path().read_bytes()
     assert hashlib.sha256(artifact).hexdigest()==launch.locator('#artifactHash').inner_text()
     assert json.loads(artifact)['abi']['contract']['methods'][0]['name']=='settle_game'
+    launch.evaluate("location.hash='#game=bad'")
+    expect(launch.locator('#draft')).to_be_hidden()
+    assert not launch.locator('#draftUrl').input_value()
+    assert not launch.locator('#testLink').get_attribute('href')
+    expect(launch.locator('#shareDraft')).to_be_disabled()
     healthy(launch)
     launch.close()
     b.evaluate("location.hash='#v1.truncated'")

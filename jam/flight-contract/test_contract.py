@@ -1,14 +1,19 @@
 """Offline Season 1 contract checks. Run python3 -B flight-contract/test_contract.py.
 
-Requires Psy CLI 0.1.2. Set SKY_RELAY_VM to the optional adapter described
+Put the psy-0.1.2 toolchain's bin directory on PATH. Its psy_user_cli reports
+0.1.0. Set SKY_RELAY_VM to the optional adapter described
 in contract/verify_vm.rs for exact native execution. No RPC or wallet.
 """
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from psy_output import loads_result
 
 
 ROOT = Path(__file__).resolve().parent
@@ -24,7 +29,7 @@ def execute(command, request=None):
     result = subprocess.run(command, text=True, input=request, capture_output=True, timeout=30)
     if result.returncode:
         raise RuntimeError(result.stderr or result.stdout)
-    return json.loads(result.stdout)
+    return loads_result(result.stdout) if command[1] == "simulate" else json.loads(result.stdout)
 
 
 def compile_test(source, out, slots=len(EMPTY), *, native=False):

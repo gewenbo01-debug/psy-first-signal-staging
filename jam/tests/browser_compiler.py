@@ -1,6 +1,6 @@
 """Offline differential test. Production browser compilation has no CLI dependency.
 
-Run python3 -B tests/browser_compiler.py with Psy 0.1.2 and Node 20+ on PATH.
+Run python3 -B tests/browser_compiler.py with psy-0.1.2/bin (CLI banner 0.1.0) and Node 20+ on PATH.
 """
 import json
 import os

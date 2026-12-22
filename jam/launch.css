@@ -31,6 +31,16 @@ svg{display:block;width:100%;margin:5px 0 0}
 small,#package a,#package summary{color:#9ceaff}
 h2{font-size:clamp(32px,4vw,48px);margin:7px 0 12px}
 #pitch{color:#dae8ff;font-size:17px}
+#draft{margin-top:18px;padding-bottom:16px;border-bottom:1px solid #95bcee66}
+.draftActions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#draft :is(a,button){display:grid;place-items:center;min-height:44px;border-radius:9px;padding:9px 14px;border:1px solid #a1d4ff;font-size:16px}
+#draft a{color:#0e285d;background:#9ceaff;border-color:transparent}
+#draft button{color:white}
+#draft button:enabled:hover{background:#ffffff20}
+#draft p{font-size:14px;color:#dae8ff}
+#draft #draftStatus:not(:empty){margin-top:8px;color:#9ceaff}
+#draftUrl{width:100%;margin-top:10px;padding:10px;border-radius:8px;border:0;font:inherit}
+#importHint{margin-top:16px}
 #score{margin:16px 0 6px;font-weight:700}
 #moves{color:#dae8ff;font-size:15px}
 #choose{color:white;margin-top:20px;border:1px solid #95bcee8c;padding:10px 16px;border-radius:9px}
@@ -63,7 +73,8 @@ footer{font-size:14px;flex-wrap:wrap;border:0;border-top:1px solid var(--line);m
   header,footer,nav{gap:12px;font-size:14px}
   .brand img{width:48px}.brand{font-size:18px;gap:4px}
   .copy{padding:20px}h1{margin-bottom:18px}
-  #package{position:relative}svg{width:140px;position:absolute;right:0;top:-8px}
+  #package{position:relative}svg{width:112px;position:absolute;right:0;top:-10px;pointer-events:none}
+  .draftActions>*{flex:1 0 auto}
   #pitch{font-size:15px}#score{margin-top:10px}
   li{padding:0 0 20px 48px}h3{font-size:20px}
   #workflow p{font-size:15px}footer{margin-top:24px}

@@ -137,6 +137,7 @@ def test(entry, output, moves, serve=False):
         with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=temp)) as server:
             url = 'http://127.0.0.1:%s/' % server.server_port
             if serve:
+                info('Local preview only. For a link that works on other devices, rerun preview with --share-preview.')
                 info(url+'#'+entry['game']['id'])
                 server.serve_forever()
                 return
@@ -374,21 +375,25 @@ def main():
         if name == 'browser':
             p.add_argument('--no-open', action='store_true',
                            help='Test and export the game without opening the system browser')
+        if name in ('browser','preview'):
             p.add_argument('--share-preview', action='store_true',
                            help='Return a playable link containing the game source and solution. '
-                                'Implies --no-open. No upload or publication.')
+                                'No browser launch, upload or publication.')
         if name in ('ship','launch'):
             p.add_argument('--uid', type=int, default=os.getenv('PSY_ARCADE_UID'))
             p.add_argument('--send', action='store_true', help='Authorize one test deployment and first round')
         if name in ('ship','publish'):
             p.add_argument('--publish', action='store_true', help='Authorize one public Arcade listing')
-    run(parser.parse_args())
+    args = parser.parse_args()
+    if args.command == 'preview' and args.share_preview:
+        args.command, args.no_open = 'browser', True
+    run(args)
 
 
 if __name__ == '__main__':
     try:
         main()
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, staging.chain.Stop) as exc:
-        if sys.argv[1:2] == ['browser']:
+        if sys.argv[1:2] in (['browser'], ['preview']):
             sys.exit(f'Stopped: {exc}. No wallet transaction was requested.')
         sys.exit(f'Stopped: {exc}. Keep this workspace. Never repeat an uncertain submission.')

@@ -10,6 +10,16 @@ Replace the lighthouse idea with your own. Give the agent terminal and browser a
 
 **Already have a game?** Open the [playtest page](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html) and choose your `game.psy.json`, or select `game.json` and `scene.html` together. Choose **Review contract** to continue to the [launcher](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html). An arbitrary website or Unity build needs an adaptation to this SDK first.
 
+## Choose the right release path
+
+| Goal | What to deliver | Wallet |
+| --- | --- | --- |
+| Send an unpublished build to another device | A **playtest link** plus `game.psy.json`. The link includes the source and solution. | No wallet required. |
+| List a game in Community | A deployed score contract, a verified first settlement and a `#community-<cid>` link. Players can play and send challenges for free. | The creator approves two transactions. Guests need no wallet. |
+| Add prizes, NFT claims, asset transfers or delegated signing | These features require a separate integration. Keep them out of the Arcade scene and score contract. | No asset or session-key permissions are granted by publishing. |
+
+If a request needs assets, agree on the supported gameplay first. A local score, a shared solution or a Community listing gives no entitlement to Passport rewards.
+
 ## Prepare the workspace
 
 **For the developer** — A preview works without a wallet. For a release, install the [Psy Wallet Staging extension](https://wallet-stg.psy-protocol.xyz/) in your own desktop browser. Select a registered Staging account and fund it with [test PSY](https://app-stg.psy-protocol.xyz/faucet) for two network fees. Review the actual fees in the extension. Keep keys and recovery words inside your wallet.
@@ -75,6 +85,10 @@ python3 -B scripts/arcade.py browser "$GAME" --share-preview
 2. Give the developer the full **previewUrl** as a clickable link and attach **game.psy.json** from `package`. Include the two source files, test results, screenshots and the offline `contract-plan.json` from `contractPlan`. The generic `url` field opens an empty launcher. A localhost URL or a path on the agent's machine will not reach the developer.
 3. Check the link in a fresh browser. Anyone with it can read the rules, winning solution and scene. The game travels inside the URL fragment. Never include secrets. If chat shortens the link, attach `preview.md` or open the [playtest page](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html) and choose `game.psy.json`. A preview has no contract ID, listing or on-chain score.
 
+**Already at the launcher?** Choose **Playtest** or **Copy playtest link** on your game card before connecting a wallet. This also works with an older `launch.html#game=…` link. Send the playtest link to friends. The launcher keeps wallet actions on a separate page.
+
+**Only seeing `127.0.0.1`?** Run `python3 -B scripts/arcade.py preview "$GAME" --share-preview`. This runs the same checks as the browser export above and exits with a shareable `previewUrl`. A plain `preview` command serves only your computer.
+
 For an explicitly private, local-only request use `python3 -B scripts/arcade.py browser "$GAME" --no-open`, then `python3 -B scripts/arcade.py preview "$GAME"`. Do not distribute its files or a share link. For a preview-only request stop after testing and handoff.
 
 ## Review the contract
@@ -86,6 +100,8 @@ The [compiler](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sr
 - **Review** — From the preview choose **Review contract**. Open **Review public data**. Compare the title, solution and score. Match the release fingerprint to `binding`, contract code to `codeHash` and compiled artifact to `artifactHash` in `contract-plan.json`. Choose **Download contract** to inspect `compilation_artifact.json`, including the ABI and circuit definitions. The plan always says `prepared`. Keep the confirmed receipt separately. Stop on a mismatch. Editing the game requires a fresh test and plan.
 
 This workflow supports a two- or three-button game with 2–15 turns and at most 32 states. If the idea requires a different contract or real-time physics, agree on what can be represented in the table before proceeding. Custom Rust contracts and arbitrary web apps cannot use this automatic listing path.
+
+**Optional native testing.** The browser builds a fixed score contract without installing `psy_user_cli`. The legacy `psy-0.1.2` toolchain can silently miscompile local assignments in `if` branches. If you work with `.psy.rs` files, read the [native compiler checks](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/handbook.html#rebuild-the-source) and run `python3 -B scripts/check_toolchain.py` before relying on a native build.
 
 ## Deploy to Psy Staging
 

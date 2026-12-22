@@ -598,7 +598,26 @@ The browser deployment tool targets solo. The extension popup has not been teste
 
 ### Rebuild the source
 
-These examples use the Rust-style `.psy.rs` dialect and the Psy 0.1.2 compiler.
+The [browser workflow](./guide.html) needs no native CLI. The following commands are for the legacy `.psy.rs` examples. Select the `psy-0.1.2` toolchain by path. Its executable can report `psy_user_cli 0.1.0`. The banner alone cannot identify the toolchain.
+
+```sh
+export PATH="$HOME/.psy/toolchains/psy-0.1.2/bin:$PATH"
+python3 -B scripts/check_toolchain.py
+```
+
+The [offline probe](./scripts/check_toolchain.py) prints the resolved executable, SHA-256, version banner, `let mut` support and actual results for inputs 0 and 1. Exit 0 means these branch tests passed. Exit 1 means incorrect results. Exit 2 means the check could not run or read a valid result.
+
+**Known issue in the tested legacy compiler.** With `x` equal to 0 or 1, adding 10 for `x == 0` and 20 for `x == 1` to a local variable produced 30 for both inputs. A local `if/else` assignment produced 20 for both. A successful compile can still produce an incorrect result. Stop if your game depends on those assignments. Use plain `let` in this dialect. `let mut` is rejected.
+
+For this example, compute both contributions using boolean flags. Test all valid inputs and any default path.
+
+```rust
+let score = (x == 0).to_felt() * 10 + (x == 1).to_felt() * 20;
+let first = (x == 0).to_felt();
+let choice = first * 10 + (1 - first) * 20;
+```
+
+The Arcade rules generator already uses flags for local transitions. Its conditional high-score update writes storage, which passed a separate check including a lower second score. The SDK simulator tests accept the legacy CLI's leading INFO records and still reject malformed results. To reproduce the fixed example builds and run the offline tests, use the following commands.
 
 ```sh
 psy_user_cli compile --source contract/main.psy.rs --output-dir contract/build
@@ -611,7 +630,7 @@ A compiler expecting the newer `.psy` grammar may reject `&mut self`. Use the bu
 
 ## Explore programmable keys
 
-Sky Relay uses **application-level session keys**. The browser holds secrets in memory and clears their buffers on completion or exit. These keys sign game data only. The wallet still approves each Staging transaction.
+Sky Relay uses **application-level session keys**. The browser holds secrets in memory and clears their buffers on completion or exit. These keys sign game data only. The wallet still approves each Staging transaction. The solo contract sets its deadline to `checkpoint_id + 90`. Duo uses `checkpoint_id + 180`. These are checkpoint counts. The Arcade does not register an account-level programmable key or authorize the browser to spend funds.
 
 A CLI with the SD key policy checker can test a [single-call policy](./tools/settle-policy.json) offline. It limits one batch to one call of the solo settle method, round 1 and a 16-bit route. The second command should fail because it names round 2.
 

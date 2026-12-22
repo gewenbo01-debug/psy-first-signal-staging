@@ -1,5 +1,6 @@
 """Run python3 -B tests/contract.py with Node.js 22 and psy_user_cli on PATH. Offline only.
 
+Use the psy-0.1.2 toolchain's bin directory. Its psy_user_cli reports 0.1.0.
 The CLI cannot set caller_contract_id or pre-load state. Tests use a temporary
 copy with those two simulator inputs exposed. For a second run against the exact
 unchanged circuits, set SKY_RELAY_VM to the native contract/verify_vm.rs adapter.
@@ -8,8 +9,12 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from psy_output import loads_result
 
 
 ROOT = Path(__file__).resolve().parents[1] / "contract"
@@ -92,7 +97,7 @@ def execute(cmd, request=None):
         if "CastU32: invalid u32 value" in result.stderr:
             raise OverflowError(result.stderr)
         raise RuntimeError(result.stderr or result.stdout)
-    return json.loads(result.stdout)
+    return loads_result(result.stdout) if cmd[1] == "simulate" else json.loads(result.stdout)
 
 
 def cli(artifact, method, args, uid=UID, cid=CID, checkpoint=399910, nonce=0):

@@ -1,5 +1,6 @@
-"""Run python3 -B moon-contract/test_contract.py with Node and the Psy 0.1.2 compiler.
+"""Run python3 -B moon-contract/test_contract.py with Node and psy_user_cli on PATH.
 
+Use the psy-0.1.2 toolchain's bin directory. Its psy_user_cli reports 0.1.0.
 No key, wallet, RPC, or network is needed. Set SKY_RELAY_VM to the compiled
 adapter from contract/verify_vm.rs to test the exact circuits in the native VM.
 """
@@ -7,8 +8,12 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from psy_output import loads_result
 
 
 ROOT = Path(__file__).resolve().parent
@@ -25,7 +30,7 @@ def execute(cmd, request=None):
     proc = subprocess.run(cmd, input=request, text=True, capture_output=True, timeout=30)
     if proc.returncode:
         raise RuntimeError(proc.stderr or proc.stdout)
-    return json.loads(proc.stdout)
+    return loads_result(proc.stdout) if cmd[1] == "simulate" else json.loads(proc.stdout)
 
 
 def fixture(artifact, target):
