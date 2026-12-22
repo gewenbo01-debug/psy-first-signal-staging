@@ -1,4 +1,5 @@
-import {makeChallenge, compareScore, tierLinks} from './challenge.js'
+import {openShareCard} from './share-card.js'
+import {makeChallenge, compareScore, tierLinks, maxScore} from './challenge.js'
 import {nextDuel} from './duel.js'
 import {recordChallenge} from './passport.js'
 import {saveCandidate} from './flight.js'
@@ -82,7 +83,7 @@ const styles = `
     font:500 clamp(14px,4cqw,17px)/1.4 Space,Arial,sans-serif}
   #creatorResult strong {display:block; color:var(--sun); font-size:1.25em}
   #creatorResult[data-win=true] strong {color:var(--aqua)}
-  #creatorPlayer #creatorPassport {min-height:32px; padding-inline:6px; color:var(--aqua);
+  #creatorPlayer #creatorCard, #creatorPlayer #creatorPassport {min-height:32px; padding-inline:6px; color:var(--aqua);
     font-weight:700; text-decoration:underline; text-underline-offset:3px}
   #creatorPlayer .cpStaging {display:grid; gap:6px; margin-top:12px; font:500 14px/1.35 Space,Arial,sans-serif;
     color:var(--quiet); text-align:center; text-wrap:balance}
@@ -162,7 +163,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
     <div id="creatorControls" hidden></div>
     <div id="creatorResult" role="status" hidden>
       <strong></strong><span id="creatorRecord"></span> <span id="creatorBest"></span><span id="creatorStorage"></span>
-      <a id="creatorPassport" href="#passport" hidden>View Passport →</a>
+      <button type="button" id="creatorCard" hidden>Share card ↗</button> <a id="creatorPassport" href="#passport" hidden>View Passport →</a>
     </div>
     <div class="cpNext">
       <button id="creatorStart" type="button">Start</button>
@@ -265,12 +266,16 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
       if(signal.aborted||generation!==current)return
       url.value=location.origin+location.pathname+hash
       challenge.disabled=false
+      get('#creatorCard').hidden=false
     }).catch(()=>{
       if(signal.aborted||generation!==current)return
       challenge.hidden=true
       status.textContent='This round could not be shared. Try another round.'
     })
   }
+  get('#creatorCard').addEventListener('click',()=>{
+    if(phase==='done' && url.value)openShareCard({title:game.title,score:score.points,max:maxScore(rules),crew:game.crew,rival:invite?.points,challenge:url.value})
+  },{signal})
   async function copyChallenge(){
     const link=url.value
     if(!link)return
@@ -389,6 +394,7 @@ export function mountCreator(entry, { root, finish, exit, exitLabel = 'All games
     generation++
     compare.open=false
     share.hidden=true
+    get('#creatorCard').hidden=true
     get('#creatorPassport').hidden=true
     url.value=''
     choices = []

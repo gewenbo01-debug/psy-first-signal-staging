@@ -28,9 +28,9 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     screen('circuitPanel',link)
     cleanup=mountCircuit({root:$('circuitPanel'),link,profile,tone,game:circuit})
   }
-  function passport(uid=null){
+  function passport(uid=null,squad=null){
     if(!Number.isInteger(uid)||uid<1||uid>=2**21)uid=null
-    screen('passportPanel',uid?'#pilot/'+uid:'#passport')
+    screen('passportPanel',uid?'#pilot/'+uid:squad||'#passport')
     cleanup=mountPassport({root:$('passportPanel'),profile,catalog,publicUid:uid})
   }
   let cleanup, filter = 'All', skin = profile.current(catalog)
@@ -77,7 +77,7 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     screen('hangarPanel','#hangar')
     skin = profile.current(catalog)
     const available = id => profile.available(id,catalog)
-    $('paintMeta').textContent=colors.filter(c=>available(c.id)).length+' / '+ colors.length+' paints unlocked'
+    $('paintMeta').textContent=colors.filter(c=>available(c.id)).length+' / '+ colors.length+' styles unlocked'
     const completed=profile.count(catalog)
     $('paintStatus').textContent='Local progress · '+completed+(completed===1?' game finished.':' different games finished.')
     $('paints').replaceChildren(...colors.map(paint=>{
@@ -233,6 +233,7 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     const source=challenge?parseChallenge(hash)?.sourceId:remix?hash.slice(7):hash.slice(1)
     const kind=challenge?'challenge':'remix'
     if(hash==='#passport')passport()
+    else if(hash.startsWith('#squad/'))passport(null,hash)
     else if(/^#pilot\/[1-9][0-9]{0,6}$/.test(hash)&&Number(hash.slice(7))<2**21)passport(Number(hash.slice(7)))
     else if(hash==='#star-circuit'||hash==='#daily'||/^#(match|tiebreaker)(?:$|\/)/.test(hash))
       circuitView(hash==='#star-circuit'?'#daily':hash)

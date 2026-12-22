@@ -1,4 +1,5 @@
 import { bronzePilot, COUNT, daily, custom, dayKey, score, beat, recordKey, encode, decode, inWindow } from './rush.js'
+import {openShareCard} from './share-card.js'
 import {createStudy, splitChallenge, studyStatus} from './study.js'
 import { laneName, clamp, crossing } from './game.js'
 
@@ -270,6 +271,10 @@ export function createRush({profile,screen,launch,tone,canBoost}) {
   action('rematch',()=>start(practiceFromStudio,true))
   action('rushEdit',()=>studio(course))
   action('remixTrack',()=>studio(course))
+  action('rushCard',()=>{
+    // Generate a fresh replay, never the playtest invitation or friend's run.
+    if(!running&&course&&moves.length===COUNT)openShareCard({rush:encode(course,moves)})
+  })
   action('challenge',()=>{
     const id=diary.issue(run)
     share('rush',encode(course,moves)+(id?'~'+id:''))

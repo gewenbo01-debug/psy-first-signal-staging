@@ -1,3 +1,4 @@
+import {openShareCard} from './share-card.js'
 import {recordChallenge} from './passport.js'
 
 // Share the decisions that produced a run, never the player's identity or a
@@ -93,13 +94,17 @@ export function mountDuel(slot, {id, hash, max, score, signal}) {
     <div class="duelActions" hidden>
       <a data-duel-next></a>
       <button type="button">Challenge a friend</button>
+      <button data-duel-card type="button">Share card ↗</button>
     </div>
     <input aria-label="Challenge link" readonly hidden>
     <span role="status" hidden></span>`
   const summary = slot.querySelector('strong'), button = slot.querySelector('button')
   const url = slot.querySelector('input'), note = slot.querySelector('span')
   const actions = slot.querySelector('.duelActions'), next = slot.querySelector('[data-duel-next]')
-  let friend = null
+  let friend = null, cardPoints=null
+  slot.querySelector('[data-duel-card]').addEventListener('click',()=>{
+    if(url.value && cardPoints!==null)openShareCard({title:id==='pulse'?'Pulse Lab':'Moon Mirror',score:cardPoints,max,rival:friend?.points,crew:id==='pulse'?'66':'Ghost',challenge:url.value})
+  },{signal})
   if (hash) {
     try {
       friend = readDuel(id, hash, score)
@@ -124,6 +129,7 @@ export function mountDuel(slot, {id, hash, max, score, signal}) {
     const link = makeDuel(id, choices, friend?.choices)
     url.value = location.origin + location.pathname + link
     const points = score(choices)
+    cardPoints=points
     const step = nextDuel(points, friend?.points, max)
     next.href = step.href
     next.textContent = step.label

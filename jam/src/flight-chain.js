@@ -1,13 +1,18 @@
-// Only the two pinned Psy Staging methods can produce or redeem a stamp.
+// Rewards come exclusively from the pinned Passport and companion contracts.
+import {confirmedApproval} from './pilot-approval.js'
 // No practice XP, date from the device or launcher receipt enters a transaction.
-import {connectPilot,contractAt,readLeaves,transact} from './chain.js'
+import {activeUid,connectPilot,contractAt,readLeaves,transact} from './chain.js'
 import {activeDays,nextSlot,openSlot} from './flight-days.js'
 import {signal,packSignal,progress,candidates} from './flight.js'
 import {twoToOne,hashOutToHex} from './poseidon.js'
-import {FLIGHT_ID as cid,NFT_ID as nft,methodHashes,manifestWords,flightAuthority} from './flight-config.js'
+import {FLIGHT_ID as cid,NFT_ID as nft,ISSUER_ID,methodHashes,manifestWords,flightAuthority} from './flight-config.js'
 
 export const flightConfig=Object.freeze({cid,nft,season:1,provider:!!nft&&!!flightAuthority})
-const methods=[[2294536652,7],[2534380919,17]]
+// Pin every callable method including the privileged operator entry point.
+const programs=[
+  {id:cid,height:4,methods:[[2294536652,7,0]]},
+  {id:nft,height:22,methods:[[1425881530,2,1],[1940403150,6,2]]}
+]
 const checkedUid=uid=>Number.isSafeInteger(uid)&&uid>0&&uid<2**21
 function check(ok,msg='Unexpected Staging Passport data.'){
   if(!ok)throw Error(msg)
@@ -19,15 +24,16 @@ export async function connectFlight(){
 }
 export async function verifyFlightCode(cp){
   const mismatch='This Passport release could not be verified on Psy Staging.'
-  await Promise.all(methods.map(async ([id,count],i)=>{
-    if(i===1&&!nft)return
-    const code=await contractAt(cp,i===0?cid:nft)
-    check(code.state_tree_height===4&&code.functions?.length===1,mismatch)
-    const f=code.functions.find(item=>item.method_id===id)
-    check(f&&f.num_inputs===count&&f.num_outputs===0&&f.vm_type===1&&Array.isArray(f.code)&&
-      f.code.every(byte=>Number.isInteger(byte)&&byte>=0&&byte<256),mismatch)
-    const digest=await crypto.subtle.digest('SHA-256',Uint8Array.from(f.code))
-    check(Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')===methodHashes[i],mismatch)
+  await Promise.all(programs.map(async ({id,height,methods})=>{
+    const code=await contractAt(cp,id)
+    check(code?.state_tree_height===height&&code.functions?.length===methods.length,mismatch)
+    for(const [method,count,index] of methods){
+      const f=code.functions.find(item=>item.method_id===method)
+      check(f&&f.num_inputs===count&&f.num_outputs===0&&f.vm_type===1&&Array.isArray(f.code)&&
+        f.code.every(byte=>Number.isInteger(byte)&&byte>=0&&byte<256),mismatch)
+      const digest=await crypto.subtle.digest('SHA-256',Uint8Array.from(f.code))
+      check(Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')===methodHashes[index],mismatch)
+    }
   }))
 }
 
@@ -121,15 +127,25 @@ export async function syncFlight(pilot,state,crew,packed,report){
 
 export async function claimFlight(pilot,state,report=()=>{}){
   sameWallet(pilot,state)
-  check(nft&&!state.minted&&state.eligible&&flightAuthority,'Claim unavailable. Your verified progress is saved.')
-  report('Verify your unique player credential for this Passport.')
-  const grant=await flightAuthority({cid:nft,uid:pilot.uid})
-  check(grant?.cid===nft&&grant.uid===pilot.uid&&Array.isArray(grant.sig)&&grant.sig.length===16&&
-    Array.from(grant.sig).every(n=>Number.isInteger(n)&&n>=0&&n<0xffffffff),'Invalid eligibility authorization.')
-  return transact(nft,pilot,'claim_pilot','season1',s=>{
+  check(nft&&!state.minted&&state.eligible&&(state.approval||flightAuthority),'Claim unavailable. Your verified progress is saved.')
+  // Never consume a proof on behalf of an account that changed after connect.
+  if(!state.approval){
+    const current=await readFlight(pilot.uid)
+    check(current.eligible&&!current.minted&&current.crew===state.crew&&
+      current.checkpoints.every((cp,i)=>cp===state.checkpoints[i]),'Refresh your Passport before verification.')
+    check(await activeUid(window.psy,pilot.address)===pilot.uid,'Reconnect the original Staging wallet.')
+  }
+  report(state.approval?'Checking your existing approval…':'Verify your unique player credential for this Passport.')
+  const grant=state.approval??await flightAuthority({cid:nft,uid:pilot.uid})
+  check(grant?.cid===nft&&grant.uid===pilot.uid&&grant.issuer===ISSUER_ID&&grant.issuer!==pilot.uid&&
+    Number.isSafeInteger(grant.deadline),'Invalid eligibility authorization.')
+  return transact(nft,pilot,'claim_pilot','season1-'+grant.deadline,s=>{
     if(s.minted)return {confirmed:s}
-    check(s.eligible&&s.crew===state.crew&&s.checkpoints.every((cp,i)=>cp===state.checkpoints[i])&&
-      Number.isInteger(grant.deadline)&&s.cp<=grant.deadline&&grant.deadline<=s.cp+120,'Refresh eligibility and try again.')
-    return {inputs:[grant.deadline,...grant.sig],check:n=>n.minted&&n.uid===s.uid&&n.crew===s.crew?n:null}
-  },report,(_,uid)=>readFlight(uid))
+    check(s.eligible&&s.approved&&s.crew===state.crew&&s.checkpoints.every((cp,i)=>cp===state.checkpoints[i])&&
+      s.cp<grant.deadline&&grant.deadline<=s.cp+120,'Refresh eligibility and try again.')
+    return {inputs:[grant.issuer,grant.deadline],check:n=>n.minted&&n.uid===s.uid&&n.crew===s.crew?n:null}
+  },report,async(_,uid)=>{
+    const current=await readFlight(uid)
+    return {...current,approved:await confirmedApproval(current,grant)}
+  })
 }

@@ -1,0 +1,41 @@
+#psyShareCard{
+  color:var(--navy);background:white;width:min(722px,94vw);max-width:94vw;max-height:94dvh;
+  padding:clamp(16px,3vw,28px);border-radius:22px;text-align:left;overflow:auto;overscroll-behavior:contain
+}
+#psyShareCard::backdrop{background:#051536aa;backdrop-filter:blur(6px)}
+#psyShareCard .pscHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+#psyShareCard h2{margin:0;color:var(--navy);font-size:clamp(26px,5vw,37px)}
+#psyShareCard button{
+  min-height:46px;border-radius:11px;padding:11px 17px;background:#eaf3ff;
+  font:700 16px/1.2 Space,Arial,sans-serif;color:#104cae
+}
+#psyShareCard button:hover:enabled{background:#dbeaff}
+#psyShareCard #pscClose{min-width:44px;min-height:44px;border-radius:50%;padding:0;flex:none}
+#psyShareCard #pscClose svg{width:20px;height:20px}
+#psyShareCard .pscImage{
+  position:relative;aspect-ratio:16/9;display:grid;place-items:center;text-align:center;
+  border-radius:14px;overflow:hidden;background:#eaf4ff;color:#124394;font-size:16px
+}
+#psyShareCard .pscImage span{padding:12px;max-width:28ch}
+#psyShareCard canvas{width:100%;height:auto;display:block}
+#psyShareCard p{font:500 15px/1.45 Space,Arial,sans-serif;margin:13px 0 17px;color:#425f8a}
+#psyShareCard #pscButtons{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#psyShareCard #pscDownload,#psyShareCard #pscNative{background:#145ad0;color:white}
+#psyShareCard #pscDownload:hover:enabled,#psyShareCard #pscNative:hover:enabled{background:#0d3f9e}
+#psyShareCard #pscPost{background:none;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
+#psyShareCard #pscStatus{font-size:14px;margin:10px 0 0;color:#134ca9}
+#psyShareCard #pscStatus:empty{display:none}
+#psyShareCard input{border-radius:8px;border:1px solid #acc8f8;width:100%;padding:10px;margin-top:15px;font-size:16px;color:var(--navy)}
+@media(max-width:570px){
+  #psyShareCard #pscButtons button{flex:1 0 calc(50% - 5px);padding-inline:4px;font-size:14px}
+  #psyShareCard .pscImage{border-radius:9px}
+  #psyShareCard p{font-size:14px}
+}
+#result .links,#rushResult .actions.plain{gap:3px 13px;margin-top:10px}
+#result .links button,#rushResult .actions.plain button{margin:0;min-height:40px;font-size:14px}
+#classicCard,#rushCard{color:#97fff0}
+@media(max-width:514px),(min-aspect-ratio:1/1) and (max-width:970px){
+  #result .links:has(#goRush:not([hidden])),#rushResult .actions.plain{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 6px
+  }
+}

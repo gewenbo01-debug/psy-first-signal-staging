@@ -8,8 +8,8 @@
   <meta name="description" content="Build a track, challenge a ghost or fly a co-signed relay on Psy Staging. Play Sky Relay and the Psy Arcade collection.">
   <title>Sky Relay · Psy Arcade</title>
   <link rel="icon" href="assets/psychonaut.png">
-  <link rel="preload" href="sky-relay.js" as="script">
-  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="sky-relay.js?v=8ff091eef0dd" as="script">
+  <link rel="stylesheet" href="style.css?v=8ff091eef0dd">
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -92,7 +92,7 @@
       <div class="actions"><button class="primary turbo" id="rematch">Race again</button><button class="outline" id="challenge">Challenge a friend</button></div>
       <div id="rushShare" hidden><label for="rushURL">Race your ghost</label><input id="rushURL" readonly><span id="rushCopied" role="status"></span></div>
       <a id="studyReport" class="diary" hidden href="playtest.html">My playtest report →</a>
-      <div class="actions plain"><button id="remixTrack">Remix track</button><button data-hangar>Hangar</button><button data-library>All games</button></div>
+      <div class="actions plain"><button type="button" id="rushCard">Share card ↗</button><button id="remixTrack">Remix track</button><button data-hangar>Hangar</button><button data-library>All games</button></div>
     </section>
     <section id="studioPanel" class="card arcadeCard" hidden aria-labelledby="studioTitle">
       <div class="bar"><small>Sky Relay / Creator</small><button class="icon close" data-home aria-label="Leave Studio">×</button></div>
@@ -260,6 +260,7 @@
         <button id="again" class="outline">Fly again</button>
       </div>
       <div class="actions links">
+        <button type="button" class="text" id="classicCard">Share card ↗</button>
         <button class="text" id="goRush" data-rush>Daily Rush</button>
         <button id="download" class="text">Export replay</button>
         <button id="home" class="text">Change course</button>
@@ -279,6 +280,6 @@
     <p id="sessionInfo"></p><ol id="records"></ol><p id="chainInfo"></p>
     <a target="_blank" rel="noopener" href="guide.html">Build your own game <svg><use href="#ext"/></svg></a>
   </dialog>
-  <script defer src="sky-relay.js"></script>
+  <script defer src="sky-relay.js?v=8ff091eef0dd"></script>
 </body>
 </html>

@@ -24,6 +24,8 @@ Only opt in a new game when its author authorizes adaptation. Write `<!--psy-rem
 
 Keep wallet and reward actions outside submitted scenes. Never add fields to `game.json` for XP, identity credentials or NFT claims. A release request covers deployment and the example round only. Test guest play and the read-only public profile without requesting wallet access. Report verified XP only after a confirmed Staging read for the selected pilot. Report a pending identity check separately from a completed NFT claim.
 
+Arcade supplies **Share card** for supported result screens. Keep the challenge replay and result actions in the host. Test the public link, PNG download and cancellation without posting anything. Daily mission patches and squad links are local. Verified XP and trophies use Passport #1642. Pilot Companion #1644 requires an operator approval and player confirmation. Never treat a linked wallet, public replay, leaderboard position or shared image as proof of personhood. [Read the season rules](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#verified-passport).
+
 ## Create and test the game
 
 Extract the [full kit](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) into a fresh folder. The agent uses Node 22, Python 3.10+, Python Playwright and Chrome or Chromium. Run `npm ci --ignore-scripts` and `npm test` from the kit root. Native Psy tools are optional for older workflows.

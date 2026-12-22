@@ -118,7 +118,8 @@ function decodeLeaf(hex, isRouteKey) {
   });
 }
 
-export async function readLeaves(cid, uid, count, firstKeyLeaf, checkpoint) {
+export async function readLeaves(cid, uid, count, firstKeyLeaf, checkpoint, startLeaf = 0) {
+  if (!Number.isSafeInteger(startLeaf) || startLeaf < 0 || startLeaf + count > 2**32) throw Error('Invalid leaf offset.');
   if (!Number.isSafeInteger(cid) || cid <= 0 || !validUid(uid)) throw Error('Invalid contract or pilot ID.');
   const [latest, ...hosts] = await Promise.all([
     rpc(coordinator, 'get_latest_checkpoint_id', []),
@@ -129,7 +130,7 @@ export async function readLeaves(cid, uid, count, firstKeyLeaf, checkpoint) {
   if (hosts.filter(value => value === true).length !== 1) throw Error('Could not locate this Staging pilot.');
   const host = realms[hosts.indexOf(true)];
   const leaves = await Promise.all(Array.from({ length: count }, async (_, i) =>
-    decodeLeaf(await rpc(host, 'get_user_contract_state_tree_leaf_hash', [cp, uid, cid, i]), i >= firstKeyLeaf)));
+    decodeLeaf(await rpc(host, 'get_user_contract_state_tree_leaf_hash', [cp, uid, cid, startLeaf + i]), i >= firstKeyLeaf)));
   return { cp, leaves };
 }
 

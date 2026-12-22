@@ -1,0 +1,92 @@
+/* Season progression. The verified data-tier on the Passport hero follows
+   the ship and companion on both owner and public views. */
+.rrRoot {
+  color:var(--navy,#09275f);
+  font:500 15px/1.45 Space,Arial,sans-serif;
+  padding:0 clamp(20px,2.6vw,36px);
+  border:1px solid #c9dbf8;border-radius:19px;background:white;margin-bottom:24px;
+  --rr-ink:#17489d;
+  --rr-muted:#405e89;
+}
+.rrRoot button,.rrRoot a {font:700 15px/1.25 Space,Arial,sans-serif;min-height:44px;color:var(--rr-ink)}
+.rrRoot .flLink {color:var(--rr-ink)}
+.rrRoot button:disabled {opacity:.6;cursor:wait}
+.rrRoot h4 {margin:0;letter-spacing:-.025em}
+.rrRoot button:focus-visible,.rrRoot summary:focus-visible {outline:3px solid #256af4;outline-offset:2px}
+.rrRanks summary {
+  display:flex;align-items:center;gap:8px 17px;
+  min-height:60px;padding:14px 0;
+  list-style:none;cursor:pointer;
+}
+.rrRanks summary::-webkit-details-marker {display:none}
+.rrRanks summary strong {font-size:17px;letter-spacing:-.03em}
+.rrRanks summary span {color:var(--rr-ink);margin-left:auto;text-align:right;font-size:14px}
+.rrRanks summary:after {
+  content:"";width:8px;height:8px;border:solid currentColor;
+  border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);
+  color:var(--rr-ink);margin-right:3px;flex-shrink:0
+}
+.rrRanks[open] summary:after {transform:translateY(2px) rotate(225deg)}
+.rrRanks ol {margin:0 0 12px;list-style:none;padding:0}
+.rrRanks li {
+  display:grid;grid-template-columns:84px minmax(100px,1fr) minmax(160px,2.4fr) auto;
+  gap:10px;align-items:center;min-height:44px;padding:9px 12px;
+  color:var(--rr-muted);border-top:1px solid #e7effc;
+}
+.rrRanks li b {
+  display:inline-flex;justify-content:center;align-items:center;gap:5px;
+  font:500 12px/1.4 var(--mono,monospace);
+  background:#f0f5fc;border-radius:30px;color:#405e89;
+  width:78px;min-height:26px;
+}
+.rrRanks li small {font:500 12px/1.4 var(--mono,monospace);color:inherit;letter-spacing:0;text-align:right}
+.rrRanks [data-earned] b {background:#d7f9ef;color:#006655}
+.rrRanks [data-earned] strong {color:#006655}
+.rrRanks [data-next] {color:var(--rr-ink);background:#ebf4ff;border-radius:10px;border-color:transparent}
+.rrRanks [data-next] b {color:white;background:#1e5ecd}
+.rrRanks p,.rrRoot p {color:var(--rr-muted);font-size:14px;margin:0;padding:0 0 16px}
+.rrRoot .rrTitle {
+  display:inline-block;font:800 italic 19px/1.3 Archivo,sans-serif;color:#fff;
+  border-radius:8px;background:linear-gradient(110deg,#132f65,#6436a8);
+  padding:8px 14px;margin:16px 0 0
+}
+.rrRoot .rrComet {display:inline-flex;align-items:center;color:var(--rr-ink);padding-bottom:8px}
+.rrSquad {padding:14px 0;border-top:1px solid var(--line,#d5e3f8)}
+.rrTeam:first-child .rrSquad {border-top:none;border-bottom:1px solid #d5e3f8}
+.rrTeam:first-child + .rrNotice:not(:empty) {padding:14px 0 0}
+.rrSquad p {padding:0;margin:6px 0 10px}
+.rrSquad .rrDisclaimer {font-size:13px;margin:9px 0 0}
+.rrInvite:has(+ *) {margin-bottom:18px}
+.rrSquad h4 {font-size:18px}
+.rrMembers {display:flex;flex-wrap:wrap;gap:4px 18px}
+.rrMembers a {display:inline-flex;align-items:center;font-weight:700;color:var(--rr-ink)}
+.rrRoot .rrNotice {color:var(--rr-ink)}
+.rrRoot .rrNotice:empty {display:none}
+.rrNotice input {display:block;margin-top:6px;padding:8px 10px;border-radius:8px;max-width:100%;width:520px;border:1px solid #cbdcf3;min-height:44px;font:500 13px var(--mono,monospace);color:var(--navy)}
+/* Twin enamel wings on a portrait that has reached Commander. */
+.flHero:is([data-tier="4"],[data-tier="5"],[data-tier="6"],[data-tier="7"]) .flPortrait:before {
+  content:"";position:absolute;display:block;left:-53%;top:25%;width:206%;height:58%;z-index:-1;
+  background:linear-gradient(154deg,transparent 28%,#ffffffad 36%,transparent 39%),
+             linear-gradient(180deg,var(--halo) 14%,#ffecac 15%,#f7c350 27%,var(--halo) 28% 44%,white 45%,#dae7ff 59%,var(--halo) 60%);
+  clip-path:polygon(0 0,32% 19%,68% 19%,100% 0,96% 28%,82% 36%,95% 33%,
+    89% 58%,79% 62%,88% 62%,75% 96%,25% 96%,12% 62%,21% 62%,11% 58%,5% 33%,18% 36%,4% 28%);
+  transform-origin:center;pointer-events:none;
+}
+.flHero[data-tier="7"] .flPortrait:after {color:#ffdc7c;background:#34185d;content:"✦"}
+@media(max-width:790px){
+  .flHero:is([data-tier="4"],[data-tier="5"],[data-tier="6"],[data-tier="7"]):has(.flPortrait) {grid-template-columns:minmax(0,1fr) 155px}
+  .flHero:is([data-tier="4"],[data-tier="5"],[data-tier="6"],[data-tier="7"]) .flPortrait:before {left:-24%;width:148%}
+}
+@media(max-width:660px){
+  .rrRanks summary {display:grid;grid-template-columns:1fr auto;gap:3px 12px}
+  .rrRanks summary:after {grid-row:1 / 3;grid-column:2}
+  .rrRanks summary span {margin-left:0;text-align:left}
+  .rrRanks li {grid-template-columns:64px minmax(0,1fr) auto;gap:4px 9px;font-size:14px;padding-inline:6px}
+  .rrRanks li b {width:64px;font-size:11px}
+  .rrRanks li > span {grid-column:2 / -1;font-size:13px}
+  .rrRanks li small {grid-row:1;grid-column:3;font-size:11px}
+}
+@media(max-width:540px){
+  .flHero:is([data-tier="4"],[data-tier="5"],[data-tier="6"],[data-tier="7"]) .flPortrait:before {left:-25%;width:150%}
+  .flHero:is([data-tier="4"],[data-tier="5"],[data-tier="6"],[data-tier="7"]):has(.flPortrait) h3 {padding-right:82px}
+}

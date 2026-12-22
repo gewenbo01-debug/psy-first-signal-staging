@@ -1,3 +1,4 @@
+import {openShareCard} from './share-card.js'
 import {saveSeries,receiveSeries} from './series.js'
 import {board,score,options,dailySeed,makeMatch,readMatch,matchResult} from './circuit.js'
 import {recordDaily,recordChallenge,readPassport} from './passport.js'
@@ -102,7 +103,7 @@ export function mountCircuit({root,link,profile,tone,game}) {
           <label for="scURL" id="scNote"></label>
           <div><input readonly id="scURL" aria-label="Challenge URL"><button id="scCopy">Copy</button><button id="scNative" hidden>Share</button></div>
         </div>
-        <div id="scExtras"><a href="#passport">Psy Passport ↗</a><a href="#match" id="scOther">Best of three ↗</a></div>
+        <div id="scExtras"><button id="scCard" type="button">Share card ↗</button><a href="#passport">Psy Passport ↗</a><a href="#match" id="scOther">Best of three ↗</a></div>
       </div>
     </section>`
   const $=id=>root.querySelector('#'+id)
@@ -268,6 +269,11 @@ export function mountCircuit({root,link,profile,tone,game}) {
     }
     $('scLink').scrollIntoView({block:'nearest'})
   }
+  listen($('scCard'),'click',()=>{
+    if(!sharing||runs.length!==count)return
+    const total=runs.reduce((sum,path,i)=>sum+score(board(seed,i),path),0)
+    openShareCard({title:'Star Circuit',score:total,challenge:sharing,crew:'Ghost'})
+  })
   listen($('circuitShare'),'click',copy)
   listen($('scCopy'),'click',copy)
   listen($('scURL'),'click',()=>$('scURL').select())

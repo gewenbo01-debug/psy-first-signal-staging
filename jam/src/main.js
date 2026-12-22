@@ -1,3 +1,4 @@
+import { openShareCard } from './share-card.js';
 import { createArcade } from './arcade.js';
 import { createRelayUI } from './duo-ui.js';
 import { createWorld } from './sky.js';
@@ -288,6 +289,10 @@ click('settle', async () => {
     say('settle', needsCheck ? 'Check status' : 'Retry settlement');
     if (!error.pending) pilot = null;
   } finally { $('settle').disabled = $('again').disabled = $('home').disabled = false; }
+});
+// A Classic card discloses only the public course and number of rings.
+click('classicCard', () => {
+  if (phase === 'result' && !$('settle').disabled) openShareCard({classic:course.code,score:hits});
 });
 click('download', () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(replay,null,2)+'\n'], {type:'application/json'}));

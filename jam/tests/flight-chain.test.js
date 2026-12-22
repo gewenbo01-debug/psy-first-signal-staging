@@ -6,7 +6,8 @@ import {encodeCircuit} from '../src/arcade-cbor.js'
 import {hashOutToHex,twoToOne} from '../src/poseidon.js'
 import {readSnapshot} from '../src/fast-releases.js'
 import {packSignal,saveCandidate,signal,verifiedRank} from '../src/flight.js'
-import {FLIGHT_ID as cid,NFT_ID as nftCid,flightAuthority,manifestWords,methodHashes} from '../src/flight-config.js'
+import {FLIGHT_ID as cid,NFT_ID as nftCid,ISSUER_ID,flightAuthority,manifestWords,methodHashes} from '../src/flight-config.js'
+import {recoverApproval,confirmedApproval,credentialClient} from '../src/pilot-approval.js'
 import {claimFlight,connectFlight,decodeFlight,flightConfig,planFlight,readFlight,
   syncFlight,verifyFlightCode} from '../src/flight-chain.js'
 
@@ -21,15 +22,14 @@ const token=hash([nftCid,1,0,0],[uid,0,0,0])
 const metadata=hash(manifestWords.slice(0,4),manifestWords.slice(4))
 function definition(folder) {
   const artifact=JSON.parse(file(folder+'/build/compilation_artifact.json'))
-  assert.equal(artifact.circuit_definitions.length,1)
-  const [c]=artifact.circuit_definitions
-  return {state_tree_height:artifact.state_tree_height,functions:[{
+  assert.equal(artifact.circuit_definitions.length,folder==='.'?1:2)
+  return {state_tree_height:artifact.state_tree_height,functions:artifact.circuit_definitions.map(c=>({
     method_id:c.method_id,num_inputs:c.circuit_inputs.length,num_outputs:c.circuit_outputs.length,
     vm_type:1,code:[...encodeCircuit(c)]
-  }]}
+  }))}
 }
 const code=definition('.')
-const nftCode=definition('../flight-nft')
+const nftCode=definition('../pilot-companion')
 function ownership(minted=false) {
   return [minted?[1,2,9100,3]:[0,0,0,0],
     ...[token,metadata].map(row=>minted?row.map(String):Array(4).fill('0'))]
@@ -62,6 +62,9 @@ function offline(t) {
     t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key]})
   }
   t.mock.method(globalThis,'fetch',async(url,{body})=>{
+    if(!body && url.startsWith('https://services-stg.psy-protocol.xyz/api/v1/events?')){
+      return Response.json({success:true,data:{events:mock.events||[]}})
+    }
     const {id,method,params}=JSON.parse(body)
     mock.reads.push([url,method,params])
     let result
@@ -72,6 +75,10 @@ function offline(t) {
       stats:{block_time:mock.clock(params[0])}}
     else if(method==='psy_get_user_contract_state_tree_leaf_hash'){
       const [cp,who,contract,index]=params
+      if(who===ISSUER_ID){
+        assert.deepEqual(params,[mock.snapshot.cp,ISSUER_ID,nftCid,3+uid])
+        return Response.json({jsonrpc:'2.0',id,result:[...mock.approval].reverse().map(n=>BigInt(n).toString(16).padStart(16,'0')).join('')})
+      }
       assert.deepEqual([cp,who],[mock.snapshot.cp,uid])
       const leaves=contract===cid?mock.snapshot.leaves:nftCid&&contract===nftCid?mock.nft:null
       result=[...leaves[index]].reverse().map(n=>BigInt(n).toString(16).padStart(16,'0')).join('')
@@ -84,18 +91,20 @@ function offline(t) {
 function assertBinary(folder,definition,pin) {
   const binary=file(folder+'/build/contract_code.bin')
   assert.equal(binary.readUInt16LE(),definition.state_tree_height)
-  assert.equal(binary.readBigUInt64LE(2),1n)
-  const [f]=definition.functions
-  assert.equal(binary.readUInt32LE(10),f.method_id)
-  assert.equal(binary.readUInt32LE(14),f.num_inputs)
-  assert.equal(binary.readUInt32LE(18),f.num_outputs)
-  assert.equal(binary.readUInt32LE(22),f.vm_type)
-  assert.equal(Number(binary.readBigUInt64LE(26)),f.code.length)
-  const end=34+f.code.length
-  assert.deepEqual(binary.subarray(34,end),Buffer.from(f.code))
-  // The current compiler appends a zero for map_layout_opening = None.
-  assert.deepEqual([...binary.subarray(end)],folder==='.'?[]:[0])
-  assert.equal(digest(binary.subarray(34,end)),pin)
+  assert.equal(binary.readBigUInt64LE(2),BigInt(definition.functions.length))
+  let start=10
+  for(const f of definition.functions) {
+    assert.equal(binary.readUInt32LE(start),f.method_id)
+    assert.equal(binary.readUInt32LE(start+4),f.num_inputs)
+    assert.equal(binary.readUInt32LE(start+8),f.num_outputs)
+    assert.equal(binary.readUInt32LE(start+12),f.vm_type)
+    assert.equal(Number(binary.readBigUInt64LE(start+16)),f.code.length)
+    const end=start+24+f.code.length
+    assert.deepEqual(binary.subarray(start+24,end),Buffer.from(f.code))
+    assert.equal(digest(binary.subarray(start+24,end)),f.method_id===1940403150?methodHashes[2]:pin)
+    start=end
+  }
+  assert.deepEqual([...binary.subarray(start)],folder==='.'?[]:[0])
 }
 
 test('The shipped circuit bytes, companion artwork and rank names match the Season 1 pins',()=>{
@@ -104,10 +113,10 @@ test('The shipped circuit bytes, companion artwork and rank names match the Seas
   assert.equal(flightConfig.season,1)
   assert.equal(flightConfig.provider,false)
   assert.ok(Number.isSafeInteger(cid)&&cid>0)
-  assert.ok(Number.isSafeInteger(nftCid)&&nftCid>=0&&cid!==nftCid)
+  assert.ok(Number.isSafeInteger(nftCid)&&nftCid>0&&cid!==nftCid)
   assert.equal(flightAuthority,null)
   assertBinary('.',code,methodHashes[0])
-  assertBinary('../flight-nft',nftCode,methodHashes[1])
+  assertBinary('../pilot-companion',nftCode,methodHashes[1])
   const deployment=JSON.parse(file('deployment.json'))
   assert.equal(deployment.network,'Psy Staging')
   assert.equal(deployment.cid,cid)
@@ -122,7 +131,7 @@ test('The shipped circuit bytes, companion artwork and rank names match the Seas
 })
 
 test('The NFT reads the configured Passport and its actual stamp, level and date offsets',()=>{
-  const [claim]=JSON.parse(file('../flight-nft/build/compilation_artifact.json')).circuit_definitions
+  const [,claim]=JSON.parse(file('../pilot-companion/build/compilation_artifact.json')).circuit_definitions
   const constants=new Map(claim.definitions.filter(op=>op.data_type===0&&op.op_type===1)
     .map(op=>[op.index,op.inputs[0]]))
   const reads=claim.state_commands.filter(op=>op.type==='GetSelfUserExternalContractStateSlotSingle')
@@ -135,8 +144,8 @@ test('The NFT reads the configured Passport and its actual stamp, level and date
     const [leaf,field]=height.inputs
     assert.equal(constants.get(field),9)
     assert.equal(defs.get(leaf).op_type,55)
-    assert.deepEqual(defs.get(leaf).inputs,[1])
-    assert.deepEqual(claim.state_commands[1],{type:'GetContractLeaf',contract_id:op.contract_id})
+    assert.deepEqual(defs.get(leaf).inputs,[2])
+    assert.deepEqual(claim.state_commands[2],{type:'GetContractLeaf',contract_id:op.contract_id})
     return constants.get(op.sub_slot_index)
   })
   assert.deepEqual(offsets.sort((a,b)=>a-b),[1,2,3,4,5,8,9,10])
@@ -156,7 +165,7 @@ test('Each deployed method must match its own contract ABI and bytecode before s
     }
     for(const bad of [{method_id:0},{num_inputs:f.num_inputs+1},{num_outputs:1},{vm_type:0},
       {code:f.code.slice(1)},{code:[f.code[0]+256,...f.code.slice(1)]}]){
-      mock.contracts.set(id,{...original,functions:[{...f,...bad}]})
+      mock.contracts.set(id,{...original,functions:[{...f,...bad},...original.functions.slice(1)]})
       await assert.rejects(verifyFlightCode(997),/verified/)
     }
     mock.contracts.set(id,original)
@@ -329,4 +338,64 @@ test('Stale state, changed code, account changes and prior rounds cannot resubmi
     inputs:[0,2,...winning,firstTrial+1,1].map(BigInt)}])
   await assert.rejects(sync(),/updated/)
   assert.equal(mock.calls.length,2)
+})
+
+test('Recover only a pinned current grant and require a new read before the wallet can mint',async t=>{
+  const mock=offline(t)
+  mock.snapshot=raw(pilot)
+  const wallet=await connectFlight()
+  const state=await readFlight(uid)
+  const deadline=state.cp+109
+  const approval={uid,cid:nftCid,issuer:ISSUER_ID,deadline}
+  const event={user_id:ISSUER_ID,contract_id:nftCid,method_id:1940403150,checkpoint_id:state.cp-1,
+    data:[1,uid,deadline,0,0,0,0].map(x=>'0x'+x.toString(16))}
+  mock.events=[event]
+  mock.approval=Array(4).fill('0')
+  assert.equal(await recoverApproval(state),null)
+  await assert.rejects(claimFlight(wallet,{...state,approval}),/Refresh/)
+  mock.approval=hash([nftCid,1,uid,deadline],[2,100,4700,9000]).map(String)
+  for(const patch of [{issuer:uid},{uid:99},{deadline:state.cp},{deadline:state.cp+121},{deadline:deadline-1},{cid}]){
+    assert.equal(await confirmedApproval(state,{...approval,...patch}),false)
+  }
+  for(const patch of [{contract_id:cid},{method_id:123},{user_id:uid},{checkpoint_id:state.cp+1},{data:['0x1']}]){
+    mock.events=[{...event,...patch}]
+    assert.equal(await recoverApproval(state),null)
+  }
+  assert.equal(mock.calls.length,0)
+  mock.events=[event]
+  state.approval=await recoverApproval(state)
+  assert.deepEqual(state.approval,approval)
+  mock.submit=()=>{ mock.nft=ownership(true);return 'aa'.repeat(32) }
+  const minted=await claimFlight(wallet,state)
+  assert.equal(minted.minted,true)
+  assert.equal(minted.tokenId,hashOutToHex(token))
+  assert.deepEqual(mock.calls,[['pilot',{contract_id:BigInt(nftCid),method_name:'claim_pilot',inputs:[BigInt(ISSUER_ID),BigInt(deadline)]}]])
+  await assert.rejects(claimFlight(wallet,minted),/unavailable/)
+  assert.equal(mock.calls.length,1)
+})
+
+test('Credential client locks the host, pilot, provider, deployment and ticket before requesting proof',async t=>{
+  const origin='https://test.invalid',present=t.mock.fn(async()=>({fixture:true}))
+  const args={origin,present,providerId:'test-only'}
+  const challenge={uid,cid:nftCid,issuer:ISSUER_ID,passport:cid,network:'Psy Staging',collection:'psy-arcade-pilot-v1',
+    providerId:args.providerId,expiresAt:Math.floor(Date.now()/1000)+200,ticket:'opaque',signal:'ab'.repeat(32)}
+  const grant={cid:nftCid,uid,issuer:ISSUER_ID,deadline:12345}
+  let patch={}
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(options.redirect,'error')
+    assert.equal(options.credentials,'omit')
+    if(url===origin+'/challenge')return Response.json({...challenge,...patch})
+    assert.equal(url,origin+'/verify')
+    assert.deepEqual(JSON.parse(options.body),{ticket:'opaque',proof:{fixture:true}})
+    return Response.json(grant)
+  })
+  const request=credentialClient(args)
+  for(const value of ['http://example.org',origin+'/track','https://abc@test.invalid'])assert.throws(()=>credentialClient({...args,origin:value}))
+  for(patch of [{uid:99},{network:'mainnet'},{passport:nftCid},{cid},{issuer:uid},{signal:'xx'},{providerId:'other'},{expiresAt:1}]){
+    await assert.rejects(request({cid:nftCid,uid}))
+  }
+  assert.equal(present.mock.callCount(),0)
+  patch={}
+  assert.deepEqual(await request({cid:nftCid,uid}),grant)
+  assert.equal(present.mock.callCount(),1)
 })

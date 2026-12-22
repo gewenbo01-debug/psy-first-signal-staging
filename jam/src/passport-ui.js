@@ -1,3 +1,6 @@
+import {mountSeason} from './season-ui.js'
+import {mountRankRewards} from './rank-rewards.js'
+import {mountWeekly} from './weekly-ui.js'
 import {mountFlight} from './flight-ui.js'
 import {seriesHistory} from './series.js'
 import {readPassport} from './passport.js'
@@ -69,11 +72,28 @@ function badge([id,name,description,href,icon], earned) {
   return link
 }
 
+function connectPanels(root,publicUid=null) {
+  const top=root.querySelector('#flightPanel')
+  const sections=[['seasonMissions',mountSeason],['rankRewards',mountRankRewards],['weeklyStandings',mountWeekly]]
+  if(location.hash.startsWith('#squad/'))sections.unshift(...sections.splice(1,1))
+  const panels=sections.map(([id,mount])=>({el:Object.assign(document.createElement('section'),{id}),mount}))
+  top.after(...panels.map(p=>p.el))
+  const disconnect=mountFlight(top,publicUid,context=>{
+    for(const panel of panels) {
+      panel.close?.()
+      panel.el.replaceChildren()
+      panel.el.hidden=false
+      panel.close=panel.mount(panel.el,context)
+    }
+  })
+  return ()=>{ disconnect(); for(const panel of panels)panel.close?.() }
+}
+
 export function mountPassport({root,profile,catalog,publicUid=null}) {
   if(publicUid!==null){
     root.setAttribute('aria-labelledby','passportTitle')
     root.innerHTML='<div class="ppPage"><div class="ppHeading"><h2 id="passportTitle">Pilot profile</h2><a href="#passport">My Passport →</a></div><section id="flightPanel"></section></div>'
-    return mountFlight(root.querySelector('#flightPanel'),publicUid)
+    return connectPanels(root,publicUid)
   }
   const s=readPassport(Date.now(),profile)
   const mint=profile.available('mint',catalog)
@@ -176,5 +196,5 @@ export function mountPassport({root,profile,catalog,publicUid=null}) {
   put('ppPaint',s.badges.regular?'Orbit paint unlocked · Visit Hangar →':mint?
     'Mint paint unlocked · Visit Hangar →':'Mint paint · '+s.games+' / 3 games · Visit Hangar →')
   put('ppStorage',s.saved?'Progress is saved in this browser.':'Storage unavailable. Progress lasts only in this tab.')
-  return mountFlight(el('flightPanel'))
+  return connectPanels(root)
 }

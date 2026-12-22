@@ -1,5 +1,6 @@
 // Personal progress only. None of this data is used by a wallet or a contract.
 import { dayKey } from './rush.js'
+import { recordMission } from './season.js'
 
 export const colors = [
   {id:'azure', name:'Azure', color:'#4687ff', requirement:'Original flight colors.'},
@@ -8,7 +9,8 @@ export const colors = [
   {id:'nova', name:'Nova', color:'#b090ff', requirement:'Earn gold in Rush.'},
   {id:'coral', name:'Coral', color:'#ff688c', requirement:'Finish Daily Rush on 3 different UTC days.'},
   {id:'orbit', name:'Orbit', color:'#ffcf47', requirement:'Finish the daily Star Circuit 3 UTC days in a row.'},
-  {id:'explorer', name:'Explorer', color:'#26d5ff', requirement:'Reach verified Level 2 in Passport.'}
+  {id:'explorer', name:'Explorer', color:'#26d5ff', requirement:'Reach verified Level 2 in Passport.'},
+  {id:'comet', name:'Comet', color:'#ffc33b', requirement:'Ship · Connect a Level 10 pilot in Passport.'}
 ]
 const base = 'psy-arcade:'
 const explorerKey = base+'stg:flight:s1:explorer'
@@ -39,7 +41,8 @@ export function createProfile(storage) {
   try { storage ??= globalThis.localStorage } catch {}
   storage ??= unavailable
   if (!sessions.has(storage)) sessions.set(storage,{memory:new Map(),known:new Set()})
-  const {memory,known} = sessions.get(storage)
+  const session = sessions.get(storage)
+  const {memory,known} = session
   function read(key) {
     if (memory.has(key)) return memory.get(key)
     try { return storage.getItem(key) } catch { return null }
@@ -79,6 +82,7 @@ export function createProfile(storage) {
   }
   function finish(game, points) {
     if (!Number.isSafeInteger(points) || points < 0 || points > game.max) throw Error('Score outside this game’s range.')
+    recordMission(game.id,points,{read,write})
     const prior = best(game)
     const score = Math.max(prior, points)
     const persisted = write(bestKey(game.id),score)
@@ -173,21 +177,29 @@ export function createProfile(storage) {
     const result = resultOn(today)
     return {streak,bestStreak,dailyDays,today:!!result,todayBest:result?.points ?? 0,todayWon:!!result?.won}
   }
+  // The owner is set by a connected, verified Passport. Stored paint
+  // preferences can never unlock a ship for a guest or another pilot.
+  function setCaptain(uid) {
+    session.captain = Number.isSafeInteger(uid) && uid > 0 && uid < 2**21 ? uid : null
+  }
   function available(id,entries) {
     return id === 'azure' || (id === 'solar' && medalRank() >= 1) ||
       (id === 'nova' && medalRank() === 3) || (id === 'mint' && count(entries) >= 3) ||
       (id === 'coral' && dailyProgress().days === dayGoal) ||
       (id === 'orbit' && circuitProgress().bestStreak >= dayGoal) ||
-      (id === 'explorer' && read(explorerKey) === '1')
+      (id === 'explorer' && read(explorerKey) === '1') ||
+      (id === 'comet' && !!session.captain)
   }
   function current(entries) {
     const chosen = read(base+'paint:v1')
+    if (chosen === 'comet' && read(base+'comet:v1') !== String(session.captain)) return 'azure'
     return available(chosen, entries) ? chosen : 'azure'
   }
   function equip(id,entries) {
     if (!available(id,entries)) throw Error('This paint is locked.')
-    return write(base+'paint:v1',id)
+    const saved = id !== 'comet' || write(base+'comet:v1',session.captain)
+    return write(base+'paint:v1',id) && saved
   }
   return {read,write,keys,persisted,finish,best,cleared,count,completedIds,award,available,current,equip,
-    dailyProgress,completeDay,recordDaily,circuitProgress}
+    dailyProgress,completeDay,recordDaily,circuitProgress,setCaptain}
 }

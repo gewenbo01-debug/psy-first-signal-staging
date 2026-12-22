@@ -96,7 +96,8 @@ const finishes = new Map([
   ['azure', [blue, indigo, orange]], ['solar', [0xfa530c, 0x852118, 0xffdf56]],
   ['mint', [0x00ae8e, 0x005861, 0x8fffda]], ['nova', [0x8437ff, 0x410f97, 0xff7fad]],
   ['coral', [0xff688c, 0x9c1f57, 0xffdc91]], ['orbit', [0xffcf47, 0x553585, 0x83fff0]],
-  ['explorer', [0x0084b9, 0x103255, 0xc8ff56]]
+  ['explorer', [0x0084b9, 0x103255, 0xc8ff56]],
+  ['comet', [0x172b70, 0x080e31, 0xffb835]]
 ])
 
 function fuselage(hull, lights) {
@@ -220,7 +221,7 @@ function cockpit(group, hull) {
   ])
 }
 
-function nacelle(hull, lights, side) {
+function nacelle(hull, lights, side, comet) {
   // The graphite bridge peeks through the split behind the cockpit.
   loft(hull, [
     [-1.47, .33, -.046, .043, .039], [-.5, .596, -.076, .31, .102],
@@ -257,8 +258,18 @@ function nacelle(hull, lights, side) {
       [slot(.61, z + .073), slot(.854, z + .115)]], graphite, side < 0)
   }
 
-  // Swept outer blade turns upward and out into a winglet.
-  const wing = [
+  // The Comet has a broad delta planform and a pair of canted stabilizers.
+  // Flight physics, collision checks and the engine spacing stay unchanged.
+  const wing = comet ? [
+    [-1.07, .58, -.04, .055, .04, .02],
+    [-.52, .88, -.02, .19, .076, .02],
+    [.04, 1.13, -.01, .31, .093, .03],
+    [.71, 1.32, .04, .42, .096, .061],
+    [1.23, 1.55, .071, .46, .086, .128],
+    [1.68, 1.73, .126, .40, .06, .174],
+    // Keep both tips inside the 2.35-unit ring even with vertical bob.
+    [1.96, 2.076, .31, .088, .027, .062]
+  ] : [
     [-.64, .802, -.045, .058, .054, .018],
     [.047, 1.065, -.046, .135, .085, .018],
     [.75, 1.29, -.035, .201, .114, .034],
@@ -268,7 +279,7 @@ function nacelle(hull, lights, side) {
     [2.2, 1.767, .495, .032, .033, .027]
   ]
   loft(hull, wing, [
-    [-1, .3, graphite], [-.51, .84, blue], [-.14, 1, white],
+    [-1, .3, graphite], [-.51, .84, blue], [-.14, 1, comet ? orange : white],
     [.65, 1, blue], [1, .26, indigo], [.87, -.61, steel],
     [.55, -1, graphite], [-.55, -1, black], [-1, -.38, black]
   ], side, blue)
@@ -277,6 +288,22 @@ function nacelle(hull, lights, side) {
     s[2] += .005
     return [point(s, [-.14, 1], side), point(s, [.65, 1], side)]
   }), orange, side < 0)
+  if (comet) {
+    const fin = [
+      [.15,.85,.09,.082,.058,.06],
+      [.81,1.04,.27,.126,.185,.169],
+      [1.47,1.258,.49,.188,.285,.222],
+      [1.81,1.59,.929,.084,.083,.102],
+      [1.89,1.644,1.044,.045,.025,.039]
+    ]
+    loft(hull,fin,[
+      [-1,0,blue],[-.77,.96,orange],[.8,1,blue],[1,0,indigo],
+      [.78,-1,steel],[-.77,-1,blue]
+    ],side,orange)
+    lights.strip(wing.slice(1).map(s=>[
+      point(s,[.83,.63],side),point(s,[1,.27],side)
+    ]),0xffef92,side<0)
+  }
 
   // Recessed octagonal nozzles with a stepped outer lip and ion ring.
   const nozzle = [
@@ -347,22 +374,41 @@ function exhaust(group) {
   }
 }
 
-export function makeCraft() {
+function airframe(comet) {
   const group = new THREE.Group()
-  group.name = 'Sky Relay'
+  group.name = comet ? 'Comet' : 'Relay'
   const hull = meshBuilder(), lights = meshBuilder()
   fuselage(hull, lights)
   cockpit(group, hull)
-  group.add(deckMark())
-  for (const side of [-1, 1]) nacelle(hull, lights, side)
+  for (const side of [-1, 1]) nacelle(hull, lights, side, comet)
   const shell = hull.finish(group, 'Ceramic fairings', new THREE.MeshPhongMaterial({
     vertexColors: true, specular: 0x243655, shininess: 38
   }))
   lights.finish(group, 'Running lights', new THREE.MeshBasicMaterial({
     vertexColors: true, toneMapped: false
   }))
-  group.userData.update = exhaust(group)
   group.userData.setSkin = hull.paintHull(shell)
+  return group
+}
+
+export function makeCraft() {
+  const group = new THREE.Group()
+  group.name = 'Sky Relay'
+  const relay = airframe(false)
+  group.add(relay,deckMark())
+  group.userData.update = exhaust(group)
+  // Allocate the second mesh only for pilots who equip the ship.
+  let comet
+  group.userData.setSkin = skin => {
+    if (skin === 'comet' && !comet) {
+      comet = airframe(true)
+      comet.userData.setSkin('comet')
+      group.add(comet)
+    }
+    relay.visible = skin !== 'comet'
+    if (comet) comet.visible = !relay.visible
+    if (relay.visible) relay.userData.setSkin(skin)
+  }
   group.userData.update(0, 0)
   return group
 }

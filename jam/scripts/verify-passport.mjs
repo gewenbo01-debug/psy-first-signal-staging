@@ -17,14 +17,11 @@ for(const pet of JSON.parse(collection).companions){
 async function release(folder,cid,i){
   const artifact=await file(folder+'/build/compilation_artifact.json')
   const {state_tree_height,circuit_definitions}=JSON.parse(artifact)
-  assert.equal(state_tree_height,4)
-  assert.equal(circuit_definitions.length,1)
-  const [record]=circuit_definitions
-  assert.equal(record.name,['sync_pilot','claim_pilot'][i])
-  assert.equal(sha(encodeCircuit(record)),methodHashes[i])
-  if(!cid){
-    assert.equal(i,1)
-    return null
+  assert.equal(state_tree_height,i?22:4)
+  assert.equal(circuit_definitions.length,i?2:1)
+  for(const j of i?[1,2]:[0]){
+    const record=circuit_definitions.find(c=>c.name===['sync_pilot','claim_pilot','authorize_pilot'][j])
+    assert.equal(sha(encodeCircuit(record)),methodHashes[j])
   }
   const pub=JSON.parse(await file(folder+'/deployment.json'))
   assert.equal(pub.network,'Psy Staging')
@@ -46,7 +43,7 @@ async function release(folder,cid,i){
   return pub
 }
 const passport=await release('.',FLIGHT_ID,0)
-const companion=await release('../flight-nft',NFT_ID,1)
+const companion=await release('../pilot-companion',NFT_ID,1)
 await verifyFlightCode(Math.max(passport.checkpoint,companion?.checkpoint??0))
 const state=await readFlight(Number(process.argv[2]??passport.deployer))
 assert.ok(state.days.available,'Staging UTC evidence unavailable. Try again later.')

@@ -1,3 +1,5 @@
+import {recoverApproval} from './pilot-approval.js'
+import {openShareCard} from './share-card.js'
 import {MISSIONS, candidates, signal, packSignal, progress, verifiedRank} from './flight.js'
 import {unlockExplorer} from './profile.js'
 import {connectFlight, readFlight, syncFlight, claimFlight, flightConfig} from './flight-chain.js'
@@ -60,17 +62,13 @@ function milestones(state) {
     [mask===7,count(mask)+' / 3 game stamps'],
     [trialCount>0,trialCount?'Signal received':'Complete the signal trial'],
     [complete,days.available?Math.min(3,days.count)+' / 3 UTC days':'UTC dates unavailable'],
-    [minted,minted?'Player verified':'Unique player verification']
+    [minted||!!state.approval,minted||state.approval?'Player verified':'Unique player verification']
   ]
   return `<ul class="flChecks">${progression.map(([done,txt])=>
-    `<li class="${done?'confirmed':''}"><b>${done?'✓':'○'}</b>${txt}</li>`).join('')}</ul>
-    <details class="flLadder"><summary>Ranks and evolution</summary>
-    <ol>${tiers.map(v=>`<li class="${level>=v?'confirmed':''}"><span>Level ${v} · ${verifiedRank(v)}</span>
-    <span>${level>=v?'✓ ':''}${(v-1)*100} XP</span></li>`).join('')}</ol>
-    <p>Each 100 verified XP adds one level. The same Pilot NFT evolves with your rank.</p></details>`
+    `<li class="${done?'confirmed':''}"><b>${done?'✓':'○'}</b>${txt}</li>`).join('')}</ul>`
 }
 
-export function mountFlight(root, publicUid = null) {
+export function mountFlight(root, publicUid = null, renderSeason=()=>{}) {
   const readOnly = publicUid!==null
   const controller = new AbortController()
   const find = id => root.querySelector('#'+id)
@@ -123,6 +121,7 @@ export function mountFlight(root, publicUid = null) {
   }
   function draw() {
     root.append(line)
+    renderSeason({state,readOnly})
     pattern=null
     taps=[]
     if (!state) {
@@ -153,9 +152,10 @@ export function mountFlight(root, publicUid = null) {
     const trialNote=trialCount>=95?'All 95 trials completed.':
       nextMask!==7?'Win all three games to unlock the signal trial.':
       !canTrial?'Next trial at checkpoint '+state.readyAt+' · '+Math.max(0,state.readyAt-cp).toLocaleString('en-US')+' checkpoints left.':''
-    const canClaim=!readOnly&&!waiting&&!minted&&eligible&&flightConfig.provider
+    const canClaim=!readOnly&&!waiting&&!minted&&eligible&&!!(flightConfig.provider||state.approval)
     const info=minted?'Your companion evolves as your verified rank grows.':
-      !flightConfig.provider?'NFT claims are paused. The collection and unique player verification are offline. Your progress stays on chain.':
+      state.approval?'Approval confirmed. Review the test PSY fee and sign in Psy Wallet before checkpoint '+state.approval.deadline+'.':
+      !flightConfig.provider?'NFT claims are paused until unique player verification is available. Your progress stays on chain.':
       eligible?'Verify once to claim your companion.':'Complete the milestones to unlock verification.'
     view.innerHTML=`<div class="flHero" data-tier="${tiers.filter(t=>t<=level).length}">
       <div>
@@ -165,6 +165,7 @@ export function mountFlight(root, publicUid = null) {
         <progress class="flProgress" aria-label="Verified XP toward the next level" max="${Math.min(level,49)*100}" value="${xp}"></progress>
         <p class="flMeta">Contract #${flightConfig.cid} · Checkpoint ${cp}</p>
         <div class="flActions">
+          ${round?'<button class="flAction" id="flCard">Share card ↗</button>':''}
           <button class="flSoft" id="flRefresh">Check status</button>
           <button class="flLink" id="flShare">Copy profile</button>
           ${readOnly?'':'<button class="flLink" id="flDisconnect">Disconnect</button>'}
@@ -185,9 +186,10 @@ export function mountFlight(root, publicUid = null) {
         </div>`}
       </section>
       <section class="flSection">
-        <h4>${minted?'Pilot NFT · Collected':!flightConfig.provider?'Pilot NFT · Claims paused':eligible?'Pilot NFT · Milestones complete':'Pilot NFT'}</h4>
+        <h4>${minted?'Pilot NFT · Collected':!flightConfig.provider&&!state.approval?'Pilot NFT · Claims paused':eligible?'Pilot NFT · Milestones complete':'Pilot NFT'}</h4>
         ${minted?'<p id="flToken"></p>':''}
         ${milestones(state)}
+        <a class="flAudit" href="guide.html#verified-passport" target="_blank" rel="noopener">Season rules · Collection #${flightConfig.nft} ↗</a>
         ${!readOnly?`<div class="flClaim">
           ${!minted&&!days.available?'<p>Check status later to verify active dates.</p>':
             !minted&&days.count<3?'<p>Sync wins or signal trials on three different UTC dates.</p>':''}
@@ -195,7 +197,7 @@ export function mountFlight(root, publicUid = null) {
           ${canClaim?'<button id="flClaim" class="flAction">Claim Pilot NFT</button>':''}
           <div class="flActions">
             ${level>=2?'<a href="#hangar">Equip Explorer paint →</a>':''}
-            <a href="guide.html#verified-passport" target="_blank" rel="noopener">How rewards work ↗</a>
+
           </div>
         </div>`:''}
       </section>`
@@ -268,7 +270,7 @@ export function mountFlight(root, publicUid = null) {
       if (writing) {
         if (readOnly||!pilot||!state||waiting) throw Error('Check your Passport status first.')
         if (action==='flClaim') {
-          if (!flightConfig.provider||!state.eligible||state.minted) throw Error('Claim unavailable.')
+          if ((!flightConfig.provider&&!state.approval)||!state.eligible||state.minted) throw Error('Claim unavailable.')
           view.querySelector('.flClaim').append(line)
           updated=await claimFlight(pilot,state,report)
         } else {
@@ -284,6 +286,11 @@ export function mountFlight(root, publicUid = null) {
         updated=await readFlight(readOnly?publicUid:pilot.uid)
       }
       if(id!==revision)return
+      if(!readOnly&&updated.eligible&&!updated.minted){
+        report('Checking for a confirmed Pilot approval…')
+        updated.approval=await recoverApproval(updated).catch(()=>null)
+        if(id!==revision)return
+      }
       if(updated.uid!==(readOnly?publicUid:pilot.uid)) throw Error('The pilot ID changed. Reconnect your wallet.')
       if(waiting&&(waiting.claim?updated.minted:updated.round>waiting.round))waiting=null
       state=updated
@@ -329,7 +336,8 @@ export function mountFlight(root, publicUid = null) {
       selected=previewCrew=1
       draw()
       status('Disconnected from this Passport view.')
-    } else if (button.id==='flShare') share()
+    } else if (button.id==='flCard' && state?.round) openShareCard({state})
+    else if (button.id==='flShare') share()
     else if (button.dataset.crew && !readOnly && !state?.crew) {
       selected=previewCrew=Number(button.dataset.crew)
       for(const card of view.querySelectorAll('[data-crew]'))card.setAttribute('aria-pressed',String(card===button))

@@ -25,7 +25,7 @@ export function nextSlot(slots, latestDay) {
   return slots.findIndex((day,i) => slots.indexOf(day) < i) + 1
 }
 
-async function blockTime(cp) {
+export async function blockTime(cp) {
   const res = await fetch(coordinator, {
     method:'POST', headers:{'Content-Type':'application/json'},
     credentials:'omit', redirect:'error', cache:'no-store', signal:AbortSignal.timeout(10000),

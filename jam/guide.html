@@ -213,16 +213,75 @@ article img{max-width:100%;height:auto}
 <h3 id="recover-or-share-a-pilot">Recover or share a pilot</h3>
 <p>Choose <strong>Check status</strong> if a transaction takes longer than expected. Check wallet activity before attempting another sync. A submission hash alone cannot confirm progress. Reconnect the same Staging account on a second device to recover confirmed progress. Unsynced wins, guest XP and match history stay in the original browser. On a shared device, check the selected pilot and pending wins before confirming.</p>
 <p><strong>Copy profile</strong> shares a read-only link. Anyone with the link can see the public pilot ID and confirmed progress without a wallet. Try <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pilot/994800">pilot 994800</a>.</p>
+<h3 id="daily-missions-and-ranks">Daily missions and ranks</h3>
+<p>Each UTC date offers three practice missions. Finish a Star Circuit board, hit a score in Pulse Lab or Moon Mirror and meet a rotating Community target. Complete all three to earn that weekday’s constellation patch. The album keeps your patches in this browser. The weekly mission counter resets on Monday at 00:00 UTC. Some practice goals are lower than the Staging win targets.</p>
+<p>Your <strong>verified</strong> milestones follow your Staging account. Open <strong>Ranks and evolution</strong> in Passport to see the next reward.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Title</th>
+<th>Reward</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Cadet</td>
+<td>Choose Psychonaut, Ghost or 66. Your first sync locks the choice.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Explorer</td>
+<td>Turquoise paint in the Hangar.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Pilot</td>
+<td>The NFT progress target. Active dates and unique player verification are also required.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Commander</td>
+<td>A winged companion frame.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Captain</td>
+<td>Reconnect your wallet to equip the Comet starship in the Hangar.</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Pioneer</td>
+<td>Create a three-pilot squad and share its invite link.</td>
+</tr>
+<tr>
+<td>50</td>
+<td>Architect</td>
+<td>Keep your Season 1 Architect title.</td>
+</tr>
+</tbody></table>
+<p>A squad link holds a public snapshot of the roster. The Arcade verifies the lead pilot’s level before joining. A member can return the updated link to the group. Rosters are local and unsigned. Joining a squad grants no XP or NFT rights.</p>
+<h3 id="weekly-leaderboard-and-trophies">Weekly leaderboard and trophies</h3>
+<p>Choose <strong>Show standings</strong> to compare verified XP gained since Monday at 00:00 UTC. The board uses confirmed changes in Passport state and the UTC dates of execution checkpoints. Equal scores share a place. Rankings show wallets. They cannot determine how many people played. The board displays a coverage warning when indexing or history is incomplete. The current read limit is 512 events and 24 active pilots.</p>
+<p>Season 1 trophies are permanent for the season. <strong>First contact</strong> and <strong>Full orbit</strong> represent your first win and all three game stamps. <strong>Return flight</strong>, <strong>Deep space</strong>, <strong>Long range</strong> and <strong>Endurance</strong> track 3, 10, 30 and 95 signal trials. A weekly reset leaves these achievements intact.</p>
+<h3 id="share-a-result">Share a result</h3>
+<p>Choose <strong>Share card</strong> after a round or from a verified Passport. Preview the card, save a 2400 × 1350 PNG, copy the link, or use the device share sheet. <strong>Post link on X</strong> opens a draft. To include the image, save it first and attach it yourself. Arcade never posts automatically.</p>
+<p>The QR code opens the public pilot profile or the game challenge. Classic links to the Arcade home page and shares only the course and score. Rush includes a playable ghost. Local cards identify practice scores. A Passport card shows the verified pilot, checkpoint, level and XP. Anyone who receives a challenge link can replay the encoded moves. A screenshot alone confers no rewards.</p>
 <h3 id="what-unlocks-the-pilot-nft">What unlocks the Pilot NFT?</h3>
-<p><strong><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/e8801ee8188adc79710459a2fc05aa17a22fecdd453ba8dc9d4755dc0c651fd2">Passport #1642 is live on Staging</a>.</strong> The companion contract is available for offline tests only. Staging has no active unique-person provider. Claiming stays locked and confirmed progress remains saved. No manual review, invitation or social post can replace this check.</p>
-<p><strong>Claim Pilot NFT</strong> requires Level 3, all three game stamps, a completed Signal trial, verified activity on three distinct UTC dates and a one-time identity check. The dates can be nonconsecutive.</p>
-<p><strong>Plan for three days.</strong> A single sync with four achievements counts as one active date. Return on two later UTC dates to sync new trials when available. The issuer independently checks each recorded execution checkpoint against Staging time. The browser clock and the time you see a confirmation have no effect on the date. Missing time evidence keeps the claim locked.</p>
-<p><strong>One companion per person.</strong> A wallet can record valid moves, but the same person can control several wallets. A separate identity check must prevent that person from claiming twice across accounts. The companion contract is designed to read your progress from Passport #1642 using the same pilot ID. Claiming requires wallet approval. The companion stays with the account and evolves under the same token ID as you advance.</p>
+<p><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/e8801ee8188adc79710459a2fc05aa17a22fecdd453ba8dc9d4755dc0c651fd2">Passport #1642</a> and <a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/3f50f501805ab2f2508d78909d9cac00f8cd9f8472b712a056d5525c975b7ed0">Pilot Companion #1644</a> are deployed on Psy Staging. <strong>New claims are paused</strong> while unique player verification is unavailable. You can keep your confirmed progress. A social post, invite, or manual review cannot substitute for verification.</p>
+<ol>
+<li>Earn all three game stamps and complete the first Signal trial. This reaches Level 3 with 200 verified XP.</li>
+<li>Sync progress on three distinct UTC dates. You can spread your first three wins across those dates. If you submit all wins together, return on two later UTC dates and sync a new trial each time it opens. The cooldown is 7,200 checkpoints. A login, local patch or repeat submission does not count.</li>
+<li>Once verification is available, verify a unique person credential and control of the same wallet. The issuer checks the confirmed progress and dates, reserves one wallet for this person, and writes a short-lived approval. The player never supplies a score or calendar date to the issuer.</li>
+<li>Select <strong>Claim Pilot NFT</strong>, review the test PSY fee and confirm in Psy Wallet. The Arcade verifies the mint and restores your token ID on the same account. After an interruption, use <strong>Check status</strong>. An existing unexpired approval can be recovered from Staging. Check wallet activity before another submission.</li>
+</ol>
+<p>Your companion is account-bound. Its presentation follows the verified level on #1642 while the same token ID, original crew, mint level and metadata commitment stay on #1644. Cross-wallet uniqueness depends on the identity provider and the issuer’s durable ledger. The contract enforces one mint per account.</p>
 <h3 id="for-game-creators">For game creators</h3>
-<p>A Community release or remix does not automatically join the verified season. Keep wallet prompts, claims and reward logic outside your scene. Arcade uses one live call for progress and a separate offline claim flow. To check the live deployment, run <code>node scripts/verify-passport.mjs 994800</code> in the starter. This read-only audit checks the deployment receipt, published code, collection artwork and pilot state without opening a wallet.</p>
+<p>The season is controlled by the platform. A Community release or remix does not automatically enter the season. Keep rewards, wallet requests and identity checks outside the scene. Run <code>node scripts/verify-passport.mjs 994800</code> in the downloaded source to audit the deployment receipts, code, artwork and public state without signing.</p>
 <ul>
-<li><code>sync_pilot</code> checks the expected round, new stamps and any Signal input. It compares moves with the winning sequences for the three season games. The contract computes XP. Local totals, the launcher&#39;s example win and shared challenge links cannot grant stamps on their own. Players can copy valid sequences, so these checks cannot establish skill or identity.</li>
-<li>In the offline simulator, <code>claim_pilot</code> checks progress, three distinct checkpoints, an unused claim and a short-lived issuer signature tied to the contract, season, pilot, companion and checkpoints. The issuer is responsible for checking distinct UTC dates and preventing the same person from using another wallet. The contract can enforce one claim per account on its own.</li>
+<li><code>sync_pilot</code> verifies winning sequences, the expected round, progression and the signal cooldown. Players can copy winning sequences, so these checks alone cannot prove human play.</li>
+<li><code>authorize_pilot</code> runs under the dedicated operator key. Its approval binds the collection, season, recipient, companion, three execution checkpoints and deadline. The issuer verifies dates using Staging block times.</li>
+<li><code>claim_pilot</code> requires a direct call from the recipient, confirmed progress and a matching approval under the operator’s state. A second claim fails. The public SDK has no issuer credentials or signing authority.</li>
 </ul>
 <h2 id="build-with-an-agent">Build with an agent</h2><div class="agentKit">
       <label for="agent-idea">Your game idea <span>· optional</span></label>
