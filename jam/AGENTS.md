@@ -21,8 +21,15 @@ Prepare only the requested release. Give the developer the preview and wallet in
 2. Check the creator, transaction hash, confirmed `cid` and `deployCp`. Pin the independently compiled SD Key `fingerprint` for that contract. A wallet operator can run `node relay/server.mjs fingerprint "$CID"` in the separate Psy Wallet worktree. Keep these public deployment fields in a JSON file outside the SDK. Set `PIN` to that path.
 3. Run `npm run build`, `python3 -B tests/aster-browser.py`, `HOST="$(mktemp -d)"` and `node scripts/arcade-host.mjs "$GAME" "$PIN" "$HOST"`. Hand off the full static folder. Verify `aster.html?game=release` in practice mode. If publishing was requested, use the developer’s own HTTPS site and provide the hosted link. This path has no automatic Community listing.
 4. Use the [shared host or session SDK](./BUILD.md#use-the-session-api) with Psy Wallet Staging capabilities `sd-key/1` and `arcade-v2`. Keep scene code sandboxed. A session covers two winning replays and one automatic mint. Never substitute hardcoded replays for the player’s moves.
-5. Distinguish **Safe to close this tab** from **Safe to quit Chrome**. Only the wallet can confirm that a paired relay saved a signed job. Without that confirmation, keep Chrome running and the same wallet unlocked. Pairing is optional and happens only in the Staging extension options. Never collect or package pairing codes.
+5. For new deployments, use the wallet or optional paired relay. **Safe to close this tab** still requires Chrome running and Psy Wallet unlocked. For a paired relay, wait for **Safe to quit Chrome** in the wallet after it confirms storage of the signed job. Pair through the Staging extension options only. Never collect or package pairing codes.
 6. Reopen `aster.html?game=release&owner=UID` without a wallet. Verify the contract, owner, delegate, grant nonce, fingerprint, both replays, scores, token ID and collection at one checkpoint. Report simulated and live results separately. Preserve pending records. Recovery only reads the chain.
+
+### Hosted settlement on the two pinned releases
+
+- Follow [Hosted settlement](./BUILD.md#hosted-settlement) only for Aster’s Return #1665 or Moon Mirror #1670 with the additional capability `arcadeHosted: 'arcade-hosted/1'`. Never promise hosted access to a fresh deployment or remix.
+- Explain the dedicated service SD Key and the up-front cost before requesting a session. Stay online during preparation. Approval submits the grant and can debit up to 2.000128 test PSY even if the player leaves. The 15-minute timer includes chain confirmation. Enable NFT rounds only when `client.authorize()` resolves. Keep any earlier practice separate.
+- The first grant pins the delegate. Renew with the same delegate. Use `client.authorize({usePreviousWallet: true})` only when an existing on-device player explicitly selects that option. Never switch modes automatically on failure.
+- Send both wins together through `session.settle(first, second)` once before `session.playUntil`. Show **Safe to quit Chrome** in the game only for a validated hosted response with `durable === true` and `safeToQuitChrome === true`. A local marker cannot authorize exit. Check Psy Wallet on reopen and independently read the receipt. Distinguish saved wins, confirmed mint and observed notification.
 
 ### Score and legacy V3 releases
 

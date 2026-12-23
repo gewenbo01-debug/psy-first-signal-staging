@@ -34,7 +34,13 @@ Open [the packaged game](http://127.0.0.1:8766/aster.html?game=release). For you
 
 ## Session and relay boundaries
 
-Use [the session SDK](../BUILD.md#use-the-session-api) with a Psy Wallet Staging build advertising `sd-key/1` and `arcade-v2`. The player authorizes one session and wins twice within nine minutes. The wallet reserves the rest of the 15-minute session for the grant and settlement. The first acknowledgement permits closing the game tab. Keep Chrome running and Psy Wallet unlocked until confirmation or **Safe to quit Chrome** in the wallet.
+Use [the session SDK](../BUILD.md#use-the-session-api) with a Psy Wallet Staging build advertising `sd-key/1` and `arcade-v2`. Call `client.authorize()` from the player’s approval control. Use the returned `session.transport` and `session.playUntil` to explain timing. Send the two packed winning replays once with `await session.settle(first, second)`.
+
+**Hosted settlement.** Only the pinned releases Aster’s Return #1665 and Moon Mirror #1670 support this path with `arcadeHosted: 'arcade-hosted/1'`. A new contract requires a different path. [Prepare online](../BUILD.md#hosted-settlement) and keep Psy Wallet unlocked. The service prepares one restricted delegate per owner and contract. The wallet sends the paid grant on approval, before NFT rounds begin. This can cost up to 2.000128 test PSY including settlement funding, even if the player leaves. The 15-minute timer includes grant confirmation. Practice during preparation earns no credit. Win twice in the remaining time.
+
+Wait for the validated hosted result with `durable === true` and `safeToQuitChrome === true` before showing **Safe to quit Chrome**. The service can then sign and submit without the browser. A saved job can still fail. Reopen Psy Wallet to resume receipt checks and see the result. Desktop notifications depend on browser and system permissions.
+
+**Wallet and paired relay.** New deployments use these paths. The wallet reserves the last six minutes of the 15-minute session for the grant and settlement. Win twice within nine minutes. The first acknowledgement permits closing the game tab. Keep Chrome running and Psy Wallet unlocked until confirmation or **Safe to quit Chrome** in the wallet.
 
 [Optional relay pairing](../BUILD.md#relay-setup) happens in the extension’s options. The wallet must confirm the owner grant and sign the exact winning pair before a relay can take over. A trusted worker can finish proving and submit after Chrome exits. A worker on the player’s computer still needs that computer awake. Restarting Chrome resumes public receipt checks, never a signing session. The earlier `aster-v1` tab handoff remains specific to the original public Aster page and contract 1665.
 
@@ -42,7 +48,7 @@ Run `python3 -B tests/aster-browser.py` after the build for simulated browser ch
 
 ## How a claim works
 
-1. Psy Wallet prepares a dedicated SD Key identity. The owner and delegate must be distinct registered Staging accounts. Verify the intended account, compiled methods and signer policy before authorizing. The contract checks the delegate ID and the owner's grant. The wallet and SD Key policy constrain what the delegate may sign.
+1. The wallet or hosted service prepares a dedicated SD Key identity. The owner and delegate must be distinct registered Staging accounts. Verify the intended owner, delegate, compiled methods and signer policy before authorizing. A hosted delegate can use the settlement allocation and submit any pair of valid wins for the owner during the grant. It cannot sign as the owner. Verify the submitted replays against the saved attempt.
 2. The owner calls `authorize_moon(expected_nonce, delegate)`. The initial expected nonce is zero. The first grant **permanently pairs this owner with that delegate for this contract**. Retain access to the same delegate across restarts. The grant is valid from its execution checkpoint through that checkpoint plus 360, inclusive.
 3. Each round contains eight choices, packed as two bits per turn, earliest turn first. Drift is 1 and Ignite is 2. Zero, 3 and extra turns are invalid. The contract independently checks a minimum of 30 points per round. For example, the packed replays 38245 and 38501 score 30 and 32 respectively.
 4. The delegate calls `settle_moon_pass(owner, nonce, left_run, right_run)`. The contract checks the direct caller, the owner’s grant, nonce, deadline, previous mint and both scores. Settlement and minting are atomic. Each owner and delegate can earn at most one token in this contract. A grant cannot move an owner's assets.

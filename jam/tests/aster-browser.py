@@ -80,7 +80,7 @@ if(top===self&&new URLSearchParams(location.search).has('owner')){window.state='
     request:async({method,params})=>{
       if(method==='psy_getNetworkConfig')return {coordinator_configs:[{rpc_url:['https://coordinator-stg.psy-protocol.xyz']}]}
       if(method==='psy_getWalletBuildInfo')return {mode:'staging',capabilities:window.mode==='old'?{}:
-        {sessions:'sd-key/1',backgroundSettlement:window.background,arcadeSettlement:window.arcade,arcadeRelay:window.relay}}
+        {sessions:'sd-key/1',backgroundSettlement:window.background,arcadeSettlement:window.arcade,arcadeRelay:window.relay,arcadeHosted:window.hosted}}
       if(method==='psy_getUserId')return 524288
       if(method==='psy_requestSession'){
         window.grantCount++
@@ -493,6 +493,176 @@ def check(browser, data, width, height):
     p.evaluate("window.state='mint'")
     click('check')
     expect(p.locator('#receipt')).to_be_visible()
+
+    # Hosted approval must precede both reward wins, including when the
+    # wallet finishes setup partway through a winning practice round.
+    key = 'psy-aster:staging:1665:524288'
+
+    def hosted():
+        p.goto(URL)
+        p.evaluate("""
+          window.hosted='arcade-hosted/1'
+          window.arcade='arcade-v2'
+          window.relay=true
+          window.mode='delayed'
+          window.consentOverride={transport:'hosted',delegate:1048576,nonce:1}
+          window.ackOverride={transport:'hosted',durable:true,jobId:'ab'.repeat(32)}
+        """)
+
+    hosted()
+    click('connect')
+    expect(p.locator('#authorize')).to_have_text('Prepare session')
+    expect(p.locator('#help')).to_contain_text('even if you leave')
+    expect(p.locator('#legacyChoice')).to_be_hidden()
+    expect(p.locator('#privateTerms')).to_have_attribute('hidden', '')
+    click('authorize')
+    expect(p.locator('html')).to_have_attribute('data-qa-pending', 'grantReply')
+    assert p.evaluate('window.grantArgs[1].transport') == 'hosted'
+    assert p.evaluate('key=>JSON.parse(localStorage.getItem(key)).action', key) == 'grant'
+    expect(p.locator('#reward')).to_have_text('Preparing your session')
+    expect(p.locator('#start')).to_have_text('Practice while you wait')
+    play('11211112')
+    expect(p.locator('#round')).to_contain_text('Practice win')
+    expect(p.locator('#first strong')).to_have_text('—')
+    assert p.evaluate('window.execCount') == 0
+    capture('hosted-practice')
+    if width == 1280:
+        # A second tab may see the updated grant before the extension
+        # replies in the first tab. It must leave the live guard intact.
+        p.evaluate("window.state='grant'")
+        observer = open_tab()
+        observer.goto(URL)
+        observer.click('#connect')
+        expect(observer.locator('#status')).to_contain_text('Another tab')
+        expect(observer.locator('#authorize')).to_be_hidden()
+        assert observer.evaluate('window.grantCount') == 0
+        assert p.evaluate('key=>JSON.parse(localStorage.getItem(key)).action', key) == 'grant'
+        observer.close()
+        p.bring_to_front()
+        p.evaluate("window.state='none'")
+    play('112')
+    p.evaluate('window.grantReply.resolve()')
+    expect(p.locator('#mode')).to_have_text('Free practice')
+    expect(p.locator('#help')).to_contain_text('Finish this practice')
+    expect(p.locator('#timeLeft')).to_contain_text(re.compile('1[45]:'))
+    choose('11112')
+    expect(p.locator('#round')).to_contain_text('Practice win')
+    expect(p.locator('#first strong')).to_have_text('—')
+    expect(p.locator('#start')).to_contain_text('win 1')
+    assert not p.evaluate('key=>localStorage.getItem(key)', key)
+    assert p.evaluate('window.execCount') == 0
+    play('11211112')
+    p.evaluate("window.state='grant'")
+    click('check')
+    expect(p.locator('#check')).to_be_enabled()
+    expect(p.locator('#start')).to_contain_text('win 2')
+    play('11212112')
+    expect(p.locator('html')).to_have_attribute('data-qa-pending', 'settleReply')
+    expect(p.locator('#reward')).to_have_text('Sending both wins')
+    expect(p.locator('#help')).to_contain_text('Keep this game open')
+    assert 'Safe to quit' not in p.inner_text('body')
+    submitted_once()
+    scores()
+    p.evaluate('window.settleReply.resolve()')
+    expect(p.locator('#reward')).to_have_text('Safe to quit Chrome')
+    expect(p.locator('#grant')).to_contain_text('Job ababababab')
+    expect(p.locator('#receipt')).to_be_hidden()
+    click('terms')
+    expect(p.locator('#hostedTerms')).to_be_visible()
+    expect(p.locator('#privateTerms')).to_be_hidden()
+    assert 'Keep Chrome open' not in p.inner_text('body')
+    capture('hosted-saved')
+    submitted_once()
+    # Even a marker patched with a fake job ID and durable flag cannot
+    # reproduce the wallet acceptance or authorize spending in a new tab.
+    p.evaluate("""key=>{
+        const m=JSON.parse(localStorage.getItem(key))
+        localStorage.setItem(key,JSON.stringify({...m,jobId:'ab'.repeat(32),durable:true}))
+    }""", key)
+    hosted()
+    p.evaluate("window.state='grant'")
+    click('connect')
+    expect(p.locator('#reward')).to_have_text('Checking settlement')
+    expect(p.locator('#authorize')).to_be_hidden()
+    assert 'Safe to quit' not in p.inner_text('body')
+    p.evaluate("window.state='mint'")
+    click('check')
+    expect(p.locator('#reward')).to_have_text('NFT confirmed')
+    assert p.input_value('#receiptURL') == URL+'?owner=524288'
+    assert p.evaluate('[window.grantCount,window.execCount]') == [0, 0]
+    assert not p.evaluate('key=>localStorage.getItem(key)', key)
+
+    if width == 1280:
+        # Changing wallet capabilities while the user reads the fees cannot
+        # silently upgrade to a paid grant or downgrade to a private mode.
+        hosted()
+        p.evaluate('delete window.hosted')
+        click('connect')
+        expect(p.locator('#authorize')).to_have_text('Authorize in Psy Wallet')
+        p.evaluate("window.hosted='arcade-hosted/1'")
+        click('authorize')
+        expect(p.locator('#status')).to_contain_text('Review the grant cost')
+        expect(p.locator('#authorize')).to_have_text('Prepare session')
+        p.evaluate('delete window.hosted')
+        click('authorize')
+        expect(p.locator('#status')).to_contain_text('Hosted settlement is unavailable')
+        assert p.evaluate('window.grantCount') == 0
+
+        # Existing grants retain the hosted default, even on rejection.
+        # Changing to the on-device key takes another explicit user action.
+        hosted()
+        p.evaluate("window.state='grant';window.mode='reject'")
+        click('connect')
+        expect(p.locator('#legacyChoice')).to_be_visible()
+        expect(p.locator('#previousWallet')).not_to_be_checked()
+        expect(p.locator('#authorize')).to_have_text('Prepare renewal')
+        capture('hosted-existing-grant')
+        click('authorize')
+        expect(p.locator('#status')).to_contain_text('Cancelled')
+        assert p.evaluate('window.grantArgs[1].transport') == 'hosted'
+        assert p.evaluate('window.grantCount') == 1
+        click('previousWallet')
+        expect(p.locator('#authorize')).to_have_text('Renew in Psy Wallet')
+        click('authorize')
+        expect(p.locator('#status')).to_contain_text('Cancelled')
+        assert p.evaluate('window.grantArgs[1].transport') == 'wallet'
+        assert p.evaluate('window.grantCount') == 2
+
+        # Lost responses, partial ACKs and stale grants cannot progress,
+        # reauthorize or authorize the fallback transport automatically.
+        hosted()
+        click('connect')
+        click('authorize')
+        expect(p.locator('html')).to_have_attribute('data-qa-pending', 'grantReply')
+        p.evaluate("window.grantReply.reject('Disconnected')")
+        expect(p.locator('#status')).to_contain_text('Do not submit again')
+        expect(p.locator('#authorize')).to_be_hidden()
+        assert p.evaluate('window.grantCount') == 1
+        hosted()
+        click('connect')
+        expect(p.locator('#reward')).to_have_text('Checking grant')
+        expect(p.locator('#authorize')).to_be_hidden()
+        play('11211112')
+        expect(p.locator('#first strong')).to_have_text('—')
+        assert p.evaluate('[window.grantCount,window.execCount]') == [0, 0]
+        p.evaluate('key=>localStorage.removeItem(key)',key)
+        hosted()
+        p.evaluate("window.mode='approve';window.ackOverride.durable=false")
+        click('connect')
+        click('authorize')
+        expect(p.locator('#reward')).to_have_text('Session ready')
+        play('11211112')
+        play('11212112')
+        expect(p.locator('#status')).to_contain_text('Do not submit again')
+        expect(p.locator('#reward')).to_have_text('Checking settlement')
+        expect(p.locator('#authorize')).to_be_hidden()
+        assert 'Safe to quit' not in p.inner_text('body')
+        submitted_once()
+        p.evaluate("window.state='mint'")
+        click('check')
+        expect(p.locator('#reward')).to_have_text('NFT confirmed')
+        submitted_once()
+
     p.goto(URL+'?game=moon-mirror')
     expect(p.locator('#network')).to_contain_text('#1670')
     expect(p.locator('#connect')).to_be_visible()
@@ -516,7 +686,7 @@ def check(browser, data, width, height):
     click('authorize')
     expect(p.locator('#status')).to_contain_text('Update Psy Wallet')
     assert p.evaluate('window.grantCount') == 0
-    p.evaluate("window.arcade='arcade-v2';window.relay=true")
+    p.evaluate("window.arcade='arcade-v2';window.relay=true;window.hosted='arcade-hosted/1'")
     click('authorize')
     expect(p.locator('#reward')).to_have_text('Session ready')
     expect(p.locator('#help')).to_contain_text('at least 9')

@@ -110,3 +110,9 @@ input,textarea{width:100%;resize:none;display:block;color:white;background:#0c1a
 #controls button{gap:7px;padding-inline:6px}
 #controls button span{min-width:0}
 @media(max-width:510px){#controls button{font-size:15px}#controls.three button kbd{display:none}}
+
+#legacyChoice{display:flex;align-items:flex-start;gap:10px;margin-top:14px;color:#fff;cursor:pointer;font:600 15px/1.4 Space,Arial,sans-serif}
+#previousWallet{flex:none;accent-color:var(--ice);width:18px;height:18px;margin:2px 0 0}
+#legacyChoice small{display:block;color:var(--quiet);font-weight:500;margin-top:2px}
+#reward[data-saved]{color:var(--ice);text-wrap:balance}
+#timeLeft{color:var(--ice);font-variant-numeric:tabular-nums}

@@ -1,5 +1,5 @@
 import plan from '../aster-sd/plan.json' with {type:'json'}
-import {arcadeMode} from './arcade-session.js'
+import {arcadeMode,hostedAvailable} from './arcade-session.js'
 import {publicGame} from './aster-chain.js'
 export const backgroundMode='aster-v1'
 const blocked = reason => new Error('Session blocked: ' + reason)
@@ -14,7 +14,13 @@ export function sessionPolicy(contractId,expectedNonce) {
 function backgroundPage(contractId){
   return contractId===1665&&location.origin+location.pathname===publicGame
 }
-export async function prepareAuthorization(address,owner,contractId,expectedNonce,arcade,legacy=true) {
+export async function offersHosted(wallet,contractId){
+  try {
+    const info=await wallet.request({method:'psy_getWalletBuildInfo',params:[]})
+    return wallet===provider()&&hostedAvailable(contractId,info?.capabilities)
+  }catch{return false}
+}
+export async function prepareAuthorization(address,owner,contractId,expectedNonce,arcade,legacy=true,usePreviousWallet=false) {
   const wallet=provider()
   const policy=sessionPolicy(contractId,expectedNonce)
   try {
@@ -22,9 +28,9 @@ export async function prepareAuthorization(address,owner,contractId,expectedNonc
     if(info?.capabilities?.sessions!=='sd-key/1')throw blocked('Update Psy Wallet to the Staging version with SD Key sessions.')
     if(arcade&&info.capabilities.arcadeSettlement===arcadeMode){
       if(arcade.cid!==contractId)throw blocked('Game deployment changed.')
-      return await arcade.prepare(wallet,address,owner,expectedNonce,info.capabilities)
+      return await arcade.prepare(wallet,address,owner,expectedNonce,info.capabilities,usePreviousWallet)
     }
-    if(!legacy)throw blocked('Update Psy Wallet to the Staging build with Arcade support.')
+    if(!legacy||usePreviousWallet)throw blocked('Update Psy Wallet to the Staging build with Arcade support.')
     if(info.capabilities.backgroundSettlement===backgroundMode&&backgroundPage(contractId))
       policy.background=backgroundMode
     if(Number(await wallet.request({method:'psy_getUserId',params:[address]}))!==owner)throw blocked('Reconnect the same account.')

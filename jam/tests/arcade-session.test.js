@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
-import {openArcadeGame,pendingKey} from '../src/arcade-session.js'
+import {openArcadeGame,pendingKey,hostedAvailable,validHandoff,validHostedGrant} from '../src/arcade-session.js'
 import {compileDelegated} from '../aster-sd/compiler.js'
 import {encodeCircuit} from '../src/arcade-cbor.js'
 import {calculateMerkleRoot,hashOutToHex,twoToOneHex} from '../src/poseidon.js'
@@ -19,8 +19,8 @@ const storageKey=pendingKey(9001,owner)
 
 // The RPC and extension are fakes. The release compiler, registration proof
 // reader, score checks, pending guard and SDK requests are real.
-async function fixture(t){
-  const release=moon()
+async function fixture(t,cid=9001){
+  const release={...moon(),cid}
   const {artifact,methods}=await compileDelegated(release.game,release.html)
   const code={state_tree_height:4,functions:artifact.circuit_definitions.map(fn=>({
     method_id:fn.method_id,num_inputs:fn.circuit_inputs.length,num_outputs:0,vm_type:1,code:[...encodeCircuit(fn)]
@@ -48,11 +48,14 @@ async function fixture(t){
       if(method==='psy_getNetworkConfig')return config
       if(method==='psy_getUserId')return owner
       if(method==='psy_getWalletBuildInfo')return {capabilities:{
-        sessions:'sd-key/1',arcadeSettlement:'arcade-v2',arcadeRelay:state.relay
+        sessions:'sd-key/1',arcadeSettlement:'arcade-v2',arcadeRelay:state.relay,arcadeHosted:state.hosted
       }}
       if(method==='psy_requestSession'){
         state.requests.push(params)
-        return {background:'arcade-v2',sessionId:'single-ticket',expiresAt:Date.now()+900000}
+        if(state.grantError)throw Error(state.grantError)
+        return {background:'arcade-v2',sessionId:'single-ticket',expiresAt:Date.now()+900000,
+          ...(params[1].transport==='hosted'?{transport:'hosted',delegate:1048576,nonce:params[1].expectedNonce+1}:{}),
+          ...state.grantOverride}
       }
       if(method==='psy_executeSession'){
         state.submissions.push(params)
@@ -77,7 +80,7 @@ async function fixture(t){
     Object.defineProperty(globalThis,name,{value,configurable:true})
     t.after(()=>original?Object.defineProperty(globalThis,name,original):delete globalThis[name])
   }
-  return {...state,client:await openArcadeGame(release),state}
+  return {...state,wallet,client:await openArcadeGame(release),state}
 }
 
 test('Aster pins the original release and Moon Mirror uses an isolated 24-bit game',async()=>{
@@ -165,4 +168,102 @@ test('the play cutoff precedes settlement expiry and never stores a late handoff
   await assert.rejects(session.settle(perfect,exact),/expired/)
   assert.equal(localStorage.getItem(storageKey),null)
   assert.equal(submissions.length,0)
+})
+
+const hostedCaps={sessions:'sd-key/1',arcadeSettlement:'arcade-v2',arcadeHosted:'arcade-hosted/1',arcadeRelay:true}
+const saved={accepted:true,background:'arcade-v2',transport:'hosted',owner,nonce:1,jobId:'ba'.repeat(32),durable:true}
+
+test('hosted capability is opt-in and limited to supported Staging games',async t=>{
+  for(const cid of [1665,1670])assert.equal(hostedAvailable(cid,hostedCaps),true)
+  for(const cid of [0,'1665',9001])assert.equal(hostedAvailable(cid,hostedCaps),false)
+  for(const key of ['sessions','arcadeSettlement','arcadeHosted']){
+    assert.equal(hostedAvailable(1665,{...hostedCaps,[key]:true}),false)
+  }
+  const {state,client}=await fixture(t)
+  state.hosted=hostedCaps.arcadeHosted
+  assert.equal((await client.authorize()).transport,'relay')
+})
+
+test('hosted takes priority over pairing, starts a fresh clock and quits only after durable acceptance',async t=>{
+  const {state,client,requests,submissions}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  state.ack=saved
+  const session=await client.authorize()
+  assert.equal(session.transport,'hosted')
+  assert.equal(requests[0][1].transport,'hosted')
+  assert.equal(session.playUntil,session.expiresAt)
+  const key=pendingKey(1670,owner)
+  assert.equal(localStorage.getItem(key),null)
+  t.mock.method(Date,'now',()=>session.playUntil-30000)
+  assert.deepEqual(await session.settle(perfect,exact),{...saved,safeToCloseTab:true,safeToQuitChrome:true})
+  assert.deepEqual(submissions,[['single-ticket',[perfect,exact]]])
+  const marker=JSON.parse(localStorage.getItem(key))
+  assert.equal(marker.transport,'hosted')
+  assert.equal(marker.action,'settle')
+  assert.equal(marker.jobId,undefined)
+  assert.equal(marker.durable,undefined)
+  await assert.rejects(client.authorize(),/Do not submit/)
+  assert.equal(requests.length,1)
+})
+
+test('a legacy SD Key opt-in applies only to an existing grant',async t=>{
+  const {state,client,wallet,requests}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  await assert.rejects(client.authorize({usePreviousWallet:true}),/existing grant/)
+  assert.equal(requests.length,0)
+  const prepare=choice=>client.prepare(wallet,'pilot',owner,1,hostedCaps,choice)
+  assert.equal((await prepare()).transport,'hosted')
+  const local=await prepare(true)
+  assert.equal(local.transport,'wallet')
+  await local.request()
+  assert.equal(requests[0][1].transport,'wallet')
+  await assert.rejects(local.request())
+  assert.equal(requests.length,1)
+})
+
+test('unknown grant outcomes retain the guard and do not fall back to another transport',async t=>{
+  const {state,client,requests}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  const key=pendingKey(1670,owner)
+  state.grantError='User rejected'
+  await assert.rejects(client.authorize(),/User rejected/)
+  assert.equal(localStorage.getItem(key),null)
+  for(const override of [null,{delegate:owner},{nonce:2},{transport:'relay'},{expiresAt:0}]){
+    state.grantError=override?null:'Connection lost'
+    state.grantOverride=override
+    const n=requests.length
+    await assert.rejects(client.authorize(),/Do not submit/)
+    assert.deepEqual(JSON.parse(localStorage.getItem(key)),
+      {action:'grant',nonce:0,transport:'hosted',background:'arcade-v2'})
+    await assert.rejects(client.authorize(),/Do not submit/)
+    assert.equal(requests.length,n+1)
+    assert.equal(requests[n][1].transport,'hosted')
+    localStorage.removeItem(key)
+  }
+  const grant={background:'arcade-v2',transport:'hosted',delegate:1048576,nonce:2}
+  assert.equal(validHostedGrant(grant,owner,2,1048576),true)
+  assert.equal(validHostedGrant(grant,owner,2,1048575),false)
+})
+
+test('only the exact job acknowledgement permits quitting, with no automatic retries on ambiguity',async t=>{
+  const valid=value=>validHandoff(value,'arcade-v2','hosted',owner,1)
+  assert.equal(valid(saved),true)
+  for(const key of Object.keys(saved)){
+    const copy={...saved}
+    delete copy[key]
+    assert.equal(valid(copy),false)
+  }
+  for(const mismatch of [{durable:1},{nonce:2},{owner:1},{background:'aster-v1'},{transport:'wallet'},
+    {accepted:false},{jobId:zero},{jobId:'xyz'},{jobId:'abc'.repeat(21)},{jobId:'x'.repeat(64)},{error:'failed'}])
+    assert.equal(valid({...saved,...mismatch}),false)
+  for(const transport of ['wallet','relay'])assert.equal(validHandoff(saved,'arcade-v2',transport,owner,1),false)
+  const {state,client,requests,submissions}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  const session=await client.authorize()
+  await assert.rejects(session.settle(perfect,exact),/Do not submit/)
+  await assert.rejects(session.settle(perfect,exact))
+  await assert.rejects(client.authorize(),/Do not submit/)
+  assert.equal(requests.length,1)
+  assert.equal(submissions.length,1)
+  assert.equal(JSON.parse(localStorage.getItem(pendingKey(1670,owner))).action,'settle')
 })

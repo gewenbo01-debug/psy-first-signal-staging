@@ -2435,7 +2435,20 @@
 
   // src/arcade-session.js
   var arcadeMode = "arcade-v2";
-  var playDeadline = (expiresAt) => expiresAt - 36e4;
+  var playDeadline = (expiresAt, transport) => transport === "hosted" ? expiresAt : expiresAt - 36e4;
+  var hostedAvailable = (cid, caps) => (cid === 1665 || cid === 1670) && caps?.sessions === "sd-key/1" && caps.arcadeSettlement === arcadeMode && caps.arcadeHosted === "arcade-hosted/1";
+  function validHostedGrant(value, owner, nonce, previousDelegate) {
+    return value?.background === arcadeMode && value.transport === "hosted" && account(value.delegate) && value.delegate !== owner && (!previousDelegate || previousDelegate === value.delegate) && value.nonce === nonce;
+  }
+  function validHandoff(reply, background, transport, owner, nonce) {
+    if (reply?.accepted !== true || reply.background !== background || reply.owner !== owner || reply.nonce !== nonce) return false;
+    if (transport !== "hosted") return reply.transport !== "hosted" && reply.durable !== true;
+    return background === arcadeMode && reply.transport === "hosted" && reply.durable === true && typeof reply.jobId === "string" && /^(?!0{64}$)[0-9a-f]{64}$/i.test(reply.jobId) && Object.keys(reply).sort().join(",") === "accepted,background,durable,jobId,nonce,owner,transport";
+  }
+  function refusedBeforeSubmission(error) {
+    const message = String(error?.error?.message || error?.error || error?.message || error);
+    return !txHash(error) && (error?.code === 4001 || /^(Session blocked:|User rejected$|Unsupported method: psy_|Not Support$)/i.test(message));
+  }
   var pendingKey2 = (cid, owner) => ["psy-aster", "staging", cid, owner].join(":");
   var positive = (n) => Number.isSafeInteger(n) && n > 0 && n <= 4294967295;
   var check4 = (ok, reason) => {
@@ -2463,7 +2476,7 @@
         Number.isSafeInteger(expectedNonce) && expectedNonce >= 0 && expectedNonce < 4294967295,
         "Read the current Staging nonce."
       );
-      check4(transport === "wallet" || transport === "relay", "Unsupported settlement transport.");
+      check4(transport === "wallet" || transport === "relay" || transport === "hosted", "Unsupported settlement transport.");
       return {
         contractId: cid,
         expectedNonce,
@@ -2477,7 +2490,7 @@
         release: { game: structuredClone(game), html, deployCp, fingerprint }
       };
     }
-    async function prepare(wallet, address, owner, nonce, capabilities) {
+    async function prepare(wallet, address, owner, nonce, capabilities, usePreviousWallet = false) {
       check4(
         wallet === globalThis.window?.psy && account(owner) && await activeUid(wallet, address) === owner,
         "Reconnect the same Staging account."
@@ -2486,7 +2499,12 @@
         capabilities?.sessions === "sd-key/1" && capabilities.arcadeSettlement === arcadeMode,
         "Update Psy Wallet to the Staging build with Arcade support."
       );
-      const transport = capabilities.arcadeRelay === true ? "relay" : "wallet";
+      const hosted = hostedAvailable(cid, capabilities);
+      check4(
+        usePreviousWallet === false || usePreviousWallet === true && hosted && nonce > 0,
+        "The previous wallet option requires an existing grant."
+      );
+      const transport = usePreviousWallet ? "wallet" : hosted ? "hosted" : capabilities.arcadeRelay === true ? "relay" : "wallet";
       const request = policy(nonce, transport);
       let used = false;
       return {
@@ -2499,7 +2517,7 @@
         }
       };
     }
-    async function authorize() {
+    async function authorize({ usePreviousWallet = false } = {}) {
       const wallet = globalThis.window?.psy;
       const { address, uid: owner } = await connectPilot();
       const key = pendingKey2(cid, owner);
@@ -2509,13 +2527,32 @@
         check4(localStorage.getItem(key) === null, pendingMessage);
         check4(wallet === window.psy, "Reconnect Psy Wallet.");
         const { capabilities } = await wallet.request({ method: "psy_getWalletBuildInfo", params: [] });
-        const prompt = await prepare(wallet, address, owner, state.nonce, capabilities);
-        const response = await prompt.request();
+        const prompt = await prepare(wallet, address, owner, state.nonce, capabilities, usePreviousWallet);
+        const nonce = state.nonce + 1, transport = prompt.transport, hosted = transport === "hosted";
+        const intent = JSON.stringify({ action: "grant", nonce: state.nonce, background: arcadeMode, transport });
+        check4(localStorage.getItem(key) === null, pendingMessage);
+        if (hosted) localStorage.setItem(key, intent);
+        let response;
+        try {
+          response = await prompt.request();
+        } catch (error) {
+          if (hosted) {
+            if (!refusedBeforeSubmission(error)) throw Error(pendingMessage);
+            if (localStorage.getItem(key) === intent) localStorage.removeItem(key);
+          }
+          throw error;
+        }
         const { sessionId, expiresAt, background } = response ?? {};
-        check4(background === arcadeMode && typeof sessionId === "string" && sessionId && Number.isSafeInteger(expiresAt) && expiresAt > Date.now(), "Invalid Psy Wallet session.");
-        const playUntil = playDeadline(expiresAt);
+        check4(
+          wallet === window.psy && background === arcadeMode && typeof sessionId === "string" && sessionId && Number.isSafeInteger(expiresAt) && expiresAt > Date.now() && (hosted ? validHostedGrant(response, owner, nonce, state.delegate) : response.transport !== "hosted"),
+          hosted ? pendingMessage : "Invalid Psy Wallet session."
+        );
+        const playUntil = playDeadline(expiresAt, transport);
         check4(playUntil > Date.now(), "Play window closed. Start a new session.");
-        const nonce = state.nonce + 1, transport = prompt.transport;
+        if (hosted) {
+          check4(localStorage.getItem(key) === intent, pendingMessage);
+          localStorage.removeItem(key);
+        }
         let used = false;
         async function settle(first, second) {
           check4(!used && Date.now() < playUntil, "Session expired or used.");
@@ -2533,13 +2570,24 @@
             try {
               ack = await wallet.request({ method: "psy_executeSession", params: [sessionId, runs] });
             } catch (error) {
-              if (!txHash(error) && /^Session blocked:/i.test(error?.message) && localStorage.getItem(key) === record) {
+              if (refusedBeforeSubmission(error) && localStorage.getItem(key) === record) {
                 localStorage.removeItem(key);
                 throw error;
               }
               throw Error(pendingMessage);
             }
-            check4(ack?.accepted === true && ack.background === background && ack.owner === owner && ack.nonce === nonce, pendingMessage);
+            check4(wallet === window.psy && validHandoff(ack, background, transport, owner, nonce), pendingMessage);
+            if (hosted) return {
+              accepted: true,
+              background,
+              owner,
+              nonce,
+              transport,
+              jobId: ack.jobId,
+              durable: true,
+              safeToCloseTab: true,
+              safeToQuitChrome: true
+            };
             return { accepted: true, owner, nonce, transport, safeToCloseTab: true };
           });
         }
@@ -2575,7 +2623,15 @@
   function backgroundPage(contractId) {
     return contractId === 1665 && location.origin + location.pathname === publicGame;
   }
-  async function prepareAuthorization(address, owner, contractId, expectedNonce, arcade, legacy2 = true) {
+  async function offersHosted(wallet, contractId) {
+    try {
+      const info = await wallet.request({ method: "psy_getWalletBuildInfo", params: [] });
+      return wallet === provider() && hostedAvailable(contractId, info?.capabilities);
+    } catch {
+      return false;
+    }
+  }
+  async function prepareAuthorization(address, owner, contractId, expectedNonce, arcade, legacy2 = true, usePreviousWallet = false) {
     const wallet = provider();
     const policy = sessionPolicy(contractId, expectedNonce);
     try {
@@ -2583,9 +2639,9 @@
       if (info?.capabilities?.sessions !== "sd-key/1") throw blocked("Update Psy Wallet to the Staging version with SD Key sessions.");
       if (arcade && info.capabilities.arcadeSettlement === arcadeMode) {
         if (arcade.cid !== contractId) throw blocked("Game deployment changed.");
-        return await arcade.prepare(wallet, address, owner, expectedNonce, info.capabilities);
+        return await arcade.prepare(wallet, address, owner, expectedNonce, info.capabilities, usePreviousWallet);
       }
-      if (!legacy2) throw blocked("Update Psy Wallet to the Staging build with Arcade support.");
+      if (!legacy2 || usePreviousWallet) throw blocked("Update Psy Wallet to the Staging build with Arcade support.");
       if (info.capabilities.backgroundSettlement === backgroundMode && backgroundPage(contractId))
         policy.background = backgroundMode;
       if (Number(await wallet.request({ method: "psy_getUserId", params: [address] })) !== owner) throw blocked("Reconnect the same account.");
@@ -3271,17 +3327,19 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
     }
     if (!live && receiptMode) throw Error("This practice game has no receipts.");
     const waiting = "Waiting for confirmation. Check Psy Wallet activity or recheck Staging. Do not submit again.";
-    const keepOpen = () => pending2?.transport === "relay" ? "Keep Chrome open and Psy Wallet unlocked until the wallet says \u201CSafe to quit Chrome\u201D." : "Keep Chrome open and Psy Wallet unlocked. You can close this game.";
-    const checking = "Check Psy Wallet for the settlement status. Do not submit again.";
+    const keepOpen = () => pending2?.transport === "hosted" ? "Your NFT is pending. Reopen Psy Wallet to check your receipt." : pending2?.transport === "relay" ? "Keep Chrome open and Psy Wallet unlocked until the wallet says \u201CSafe to quit Chrome\u201D." : "Keep Chrome open and Psy Wallet unlocked. You can close this game.";
+    const checking = "Keep Chrome open and check Psy Wallet. Do not submit again.";
     const recovery = "Review this account\u2019s activity in Psy Wallet, then check on-chain status here. Do not submit again.";
     const invalidLocal = "Cannot verify a pending request. Check Psy Wallet activity before continuing.";
     const lock = () => pendingKey2(cid, owner);
     const ttl = 20 * 60 * 1e3;
-    let owner, pilot, provider2, state, session, pending2, accepted, busy2 = false, poll, until = 0, expiry, handoffTimer, timedOut;
+    let owner, pilot, provider2, state, session, pending2, accepted, hasHosted = false, busy2 = false, poll, until = 0, expiry, handoffTimer, timedOut;
     let phase = "intro", moves = [], result = evaluate(rules, moves), attempt;
     const playing = () => phase === "playing";
-    const provisional = () => session && pending2?.action === "grant" && session.nonce === pending2.nonce + 1;
-    const authorized = () => session?.sessionId && !pending2 && state && !state.claimed && session.playUntil > Date.now() && (isBackground(session.background) ? state.nonce + 1 === session.nonce : state.active && state.nonce === session.nonce && state.delegate === session.delegate && state.delegateFingerprint === session.fingerprint);
+    const provisional = () => session && session.transport !== "hosted" && pending2?.action === "grant" && session.nonce === pending2.nonce + 1;
+    const previousWallet = () => hasHosted && !!state?.delegate && $("previousWallet").checked;
+    const matchesBackgroundGrant = (next) => next.nonce + 1 === session.nonce || session.transport === "hosted" && next.active && next.nonce === session.nonce && next.delegate === session.delegate && next.policyMatched;
+    const authorized = () => session?.sessionId && !pending2 && state && !state.claimed && session.playUntil > Date.now() && (isBackground(session.background) ? matchesBackgroundGrant(state) : state.active && state.nonce === session.nonce && state.delegate === session.delegate && state.delegateFingerprint === session.fingerprint);
     const ready = () => session && session.runs.length < 2 && (provisional() || authorized());
     const backgroundPending = () => pending2?.action === "settle" && isBackground(pending2.background);
     const delayed = () => backgroundPending() && (pending2 === timedOut || !Number.isSafeInteger(pending2.startedAt) || pending2.startedAt > Date.now() || Date.now() - pending2.startedAt >= ttl);
@@ -3331,21 +3389,27 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
       const local = !!provisional();
       const background = isBackground(session?.background);
       const handedOff = canClose();
+      const hosted = (session?.transport ?? pending2?.transport) === "hosted";
+      const preparing = hosted && pending2?.action === "grant" && !!session;
+      const hostedReady = hosted && active && !!session?.sessionId;
+      const saved = handedOff && hosted && !!accepted?.jobId;
+      const hostedOffer = !!pilot && hasHosted && !previousWallet();
       const delayedJob = delayed();
       const settling = pending2?.action === "settle" || !claimed && !local && scores.length === 2;
       const count = scores.length;
       const label = local ? "Local" : "Session";
       $("end").hidden = !active || local || playing();
       $("network").textContent = live ? "Psy Staging \xB7 #" + cid : "Psy Arcade";
-      $("mode").textContent = playing() ? !active || attempt !== session ? "Free practice" : label + " \xB7 " + (count + 1) + "/2" : active ? label + " \xB7 " + count + "/2" : claimed ? "NFT verified" : delayedJob ? "Unconfirmed" : pending2 ? "Pending" : "Free practice";
-      $("reward").textContent = claimed ? "NFT confirmed" : delayedJob ? "Check Psy Wallet" : handedOff ? pending2.background === arcadeMode ? "Safe to close this tab" : "Safe to close" : backgroundPending() ? session ? "Sending both wins" : "Checking settlement" : settling ? "Settling both wins" : local ? count === 2 ? "Two wins queued" : count ? "One win saved" : "Play while we confirm" : pending2 ? "Checking grant" : active ? count ? "One win to go" : "Session ready" : receiptMode ? "Public receipt" : live ? "Win twice to collect" : "Practice only";
+      $("mode").textContent = playing() ? !active || attempt !== session ? "Free practice" : label + " \xB7 " + (count + 1) + "/2" : active ? label + " \xB7 " + count + "/2" : claimed ? "NFT verified" : delayedJob ? "Unconfirmed" : saved ? "Wins saved" : pending2 ? "Pending" : "Free practice";
+      $("reward").toggleAttribute("data-saved", saved || !!claimed);
+      $("reward").textContent = claimed ? "NFT confirmed" : delayedJob ? "Check Psy Wallet" : saved ? "Safe to quit Chrome" : preparing ? "Preparing your session" : handedOff ? pending2.background === arcadeMode ? "Safe to close this tab" : "Safe to close" : backgroundPending() ? session ? "Sending both wins" : "Checking settlement" : settling ? "Settling both wins" : local ? count === 2 ? "Two wins queued" : count ? "One win saved" : "Play while we confirm" : pending2 ? "Checking grant" : active ? count ? "One win to go" : "Session ready" : receiptMode ? "Public receipt" : live ? "Win twice to collect" : "Practice only";
       for (const [i, id] of ["first", "second"].entries()) {
         $(id).classList.toggle("won", scores[i] != null);
         $(id).querySelector("strong").textContent = scores[i] != null ? scores[i] + " pts" : "\u2014";
       }
-      $("help").textContent = claimed ? state.total + " points \xB7 Non-transferable" : receiptMode ? state ? "No NFT for owner " + owner + " at checkpoint " + state.cp + "." : "Checking the public receipt. No wallet required." : delayedJob ? "We could not confirm your NFT. Your two scores are saved. No further transaction will be sent from this page." : handedOff ? "Psy Wallet has both wins. It will settle them in the background and notify you when Twin Orbits arrives." : backgroundPending() ? session ? "Keep this game open until Psy Wallet accepts your wins." : "Your settlement is pending. This page checks Staging for your NFT automatically." : background ? local ? "Play now. Wins stay in this tab until you approve the session in Psy Wallet." : count === 2 ? "Keep this game open until Psy Wallet accepts your wins." : "Win twice within 9 minutes. Score at least " + target + " each time. Psy Wallet will settle both wins and notify you when your NFT arrives." : local ? count === 2 ? "Both wins are saved in this tab. They submit automatically once the grant is verified." : "Score " + target + " or more twice. Your wins stay in this tab until Psy Wallet and Staging confirm the grant." : settling ? "You can switch tabs or practice. Keep this tab open and Psy Wallet unlocked. Your NFT appears here after confirmation." : pending2 ? "Checking a previous request. Keep this tab open. Practice scores do not count." : active ? "Score " + target + " or more to win. A loss keeps your earlier win. Your second win automatically submits both replays." : !live ? "Play for free without a wallet. Practice rounds do not count toward the NFT." : pilot ? "Play as soon as you approve. Both winning replays go public automatically. Allow up to 2.000128 test PSY." : "Approve one SD Key session in Psy Wallet. Score " + target + " or more twice to mint automatically. Free practice is separate.";
+      $("help").textContent = claimed ? state.total + " points \xB7 Non-transferable" : receiptMode ? state ? "No NFT for owner " + owner + " at checkpoint " + state.cp + "." : "Checking the public receipt. No wallet required." : delayedJob ? "We could not confirm your NFT. Your two scores are saved. No further transaction will be sent from this page." : preparing ? "First setup can take 1\u20133 minutes before Psy Wallet opens. Approving starts a paid grant, even if you leave. Practice rounds are separate." : saved ? "Both wins are saved. The settlement service will finish your transaction and mint Twin Orbits if the chain confirms it." : hosted && settling ? session ? "Keep this game open for a few seconds while the service saves both wins." : "This tab has no delivery confirmation. We\u2019ll keep checking Staging for your NFT." : hostedReady ? playing() && attempt !== session ? "Finish this practice round, then start a new round for your NFT." : "Score at least " + target + " in each of two rounds. After your second win, wait for the service to save both scores." : handedOff ? "Psy Wallet has both wins. It will settle them in the background and notify you when Twin Orbits arrives." : backgroundPending() ? session ? "Keep this game open until Psy Wallet accepts your wins." : "Your settlement is pending. This page checks Staging for your NFT automatically." : background ? local ? "Play now. Wins stay in this tab until you approve the session in Psy Wallet." : count === 2 ? "Keep this game open until Psy Wallet accepts your wins." : "Win twice within 9 minutes. Score at least " + target + " each time. Psy Wallet will settle both wins and notify you when your NFT arrives." : local ? count === 2 ? "Both wins are saved in this tab. They submit automatically once the grant is verified." : "Score " + target + " or more twice. Your wins stay in this tab until Psy Wallet and Staging confirm the grant." : settling ? "You can switch tabs or practice. Keep this tab open and Psy Wallet unlocked. Your NFT appears here after confirmation." : pending2 ? "Checking a previous request. Keep this tab open. Practice scores do not count." : active ? "Score " + target + " or more to win. A loss keeps your earlier win. Your second win automatically submits both replays." : !live ? "Play for free without a wallet. Practice rounds do not count toward the NFT." : hostedOffer ? "First setup takes about 1\u20133 minutes before the wallet prompt. Approval starts a grant costing up to 2.000128 test PSY, even if you leave before winning." : pilot ? "Play as soon as you approve. Both winning replays go public automatically. Allow up to 2.000128 test PSY." : "Approve one SD Key session in Psy Wallet. Score " + target + " or more twice to mint automatically. Free practice is separate.";
       $("grant").hidden = !state;
-      if (state) $("grant").textContent = "Owner " + owner + (delayedJob ? " \xB7 Receipt unconfirmed" : background ? " \xB7 " + (local ? "Approval pending" : "One session approved") : backgroundPending() ? " \xB7 Settlement pending" : local ? " \xB7 Grant pending" : state.delegate ? " \xB7 Delegate " + state.delegate + (claimed ? " \xB7 Execution checkpoint " + state.execution : state.active ? " \xB7 Grant through checkpoint " + state.deadline : state.deadline ? " \xB7 Grant expired" : " \xB7 Grant revoked") : " \xB7 No grant");
+      if (state) $("grant").textContent = "Owner " + owner + (delayedJob ? " \xB7 Receipt unconfirmed" : saved ? " \xB7 Job " + accepted.jobId.slice(0, 10) + "\u2026" : preparing ? " \xB7 Setup pending" : background ? " \xB7 " + (local ? "Approval pending" : "One session approved") : backgroundPending() ? " \xB7 Settlement pending" : local ? " \xB7 Grant pending" : state.delegate ? " \xB7 Delegate " + state.delegate + (claimed ? " \xB7 Execution checkpoint " + state.execution : state.active ? " \xB7 Grant through checkpoint " + state.deadline : state.deadline ? " \xB7 Grant expired" : " \xB7 Grant revoked") : " \xB7 No grant");
       if (active && background && !local && session.playUntil) {
         const clock = document.createElement("span");
         clock.id = "timeLeft";
@@ -3354,7 +3418,12 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
       }
       $("connect").hidden = !live || receiptMode || !!pilot || playing();
       $("authorize").hidden = receiptMode || !pilot || !state || !!claimed || !!pending2 || active || playing() || settling;
-      $("authorize").textContent = state?.nonce ? "Renew in Psy Wallet" : "Authorize in Psy Wallet";
+      $("authorize").textContent = hostedOffer ? state?.nonce ? "Prepare renewal" : "Prepare session" : state?.nonce ? "Renew in Psy Wallet" : "Authorize in Psy Wallet";
+      $("legacyChoice").hidden = $("authorize").hidden || !hasHosted || !state?.delegate;
+      $("previousWallet").disabled = busy2;
+      const hostedTerms = hosted || !session && !pending2 && hostedOffer;
+      $("privateTerms").hidden = hostedTerms;
+      $("hostedTerms").hidden = !hostedTerms;
       $("check").hidden = !owner || !!claimed || playing() || busy2 && !!pending2;
       $("play").hidden = live && !receiptMode;
       $("terms").hidden = !live || receiptMode || !!claimed;
@@ -3366,7 +3435,7 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
         $("receiptURL").value = playURL + (legacy ? "?" : "&") + "owner=" + owner;
       }
       $("start").hidden = playing();
-      $("start").textContent = active ? "Play for win " + (count + 1) + " of 2" : delayedJob ? "Free practice" : settling || local ? "Practice while you wait" : phase === "done" ? "Practice again" : "Free practice";
+      $("start").textContent = active ? "Play for win " + (count + 1) + " of 2" : delayedJob ? "Free practice" : settling || local || preparing ? "Practice while you wait" : phase === "done" ? "Practice again" : "Free practice";
       $("controls").hidden = !playing();
       $("start").disabled = !canPlay();
       for (const id of ["connect", "authorize", "check", "end"]) $(id).disabled = busy2;
@@ -3420,7 +3489,7 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
         watchHandoff();
       }
       const background = isBackground(session?.background);
-      if (background && !next.claimed && next.nonce + 1 !== session.nonce) {
+      if (background && !next.claimed && !matchesBackgroundGrant(next)) {
         session = null;
         throw Error("The grant changed. Check Psy Wallet before continuing.");
       }
@@ -3430,7 +3499,10 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
       }
       if (pending2?.action === "settle" && next.claimed && (next.settled !== pending2.nonce || pending2.runs.some((n, i) => n !== next.runs[i])))
         throw Error("Another settlement owns this receipt. Check Psy Wallet activity.");
-      if (pending2 && (next.claimed || pending2.action === "grant" && next.nonce > pending2.nonce)) clearPending();
+      if (pending2 && (next.claimed || pending2.action === "grant" && next.nonce > pending2.nonce)) {
+        if (pending2.transport === "hosted" && pending2.action === "grant") await exclusive(lock(), clearPending);
+        else clearPending();
+      }
       const invalidate = background ? !!pending2 : !pending2 && (!next.active || session?.nonce !== next.nonce);
       if (next.claimed || invalidate) session = null;
       state = next;
@@ -3442,6 +3514,9 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
       const wallet = window.psy;
       const connected = await connectPilot();
       if (wallet !== window.psy || !account(connected.uid)) throw Error("Reconnect a registered Psy Staging account.");
+      hasHosted = await offersHosted(wallet, cid);
+      if (wallet !== window.psy) throw Error("Reconnect the same Staging account.");
+      $("previousWallet").checked = false;
       pilot = connected;
       provider2 = wallet;
       owner = connected.uid;
@@ -3453,12 +3528,16 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
       const { delegate, sessionId, expiresAt } = response;
       if (response.background !== draft.background || typeof sessionId !== "string" || !sessionId || !Number.isSafeInteger(expiresAt) || expiresAt <= Date.now())
         throw Error("The wallet returned an invalid or expired session.");
+      if (draft.transport === "hosted") {
+        if (!validHostedGrant(response, owner, draft.nonce, state.delegate)) throw Error(waiting);
+        draft.delegate = delegate;
+      } else if (response.transport === "hosted") throw Error(waiting);
       if (!draft.background) {
         if (!account(delegate) || delegate === owner) throw Error("The wallet returned an invalid delegate.");
         Object.assign(draft, { delegate, fingerprint: fingerprintHex(response.fingerprint) });
       }
       if (session !== draft) throw Error("The local session changed. Check Psy Wallet.");
-      const playUntil = isBackground(draft.background) ? playDeadline(expiresAt) : expiresAt;
+      const playUntil = isBackground(draft.background) ? playDeadline(expiresAt, draft.transport) : expiresAt;
       if (playUntil <= Date.now()) throw Error("Session blocked: Play time ended. Renew in Psy Wallet.");
       const saved = Object.assign(draft, { sessionId, expiresAt, playUntil });
       clearTimeout(expiry);
@@ -3496,20 +3575,27 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
       }
       await exclusive(lock(), async () => {
         if (provider2 !== window.psy) throw Error("Reconnect Psy Wallet on Staging.");
-        const auth = settle ? null : await prepareAuthorization(pilot.address, owner, cid, nonce, arcade, legacy);
+        const auth = settle ? null : await prepareAuthorization(pilot.address, owner, cid, nonce, arcade, legacy, previousWallet());
         const background = settle ? session?.background : auth.background;
         const transport = settle ? session?.transport : auth.transport;
+        const hosted = transport === "hosted";
+        if (!settle && hosted && !hasHosted) {
+          hasHosted = true;
+          throw Error("Hosted settlement is available. Review the grant cost before starting.");
+        }
+        if (!settle && hasHosted && !previousWallet() && !hosted)
+          throw Error("Hosted settlement is unavailable. Reconnect Psy Wallet before continuing.");
         pending2 = marker();
         if (pending2) throw Error(waiting);
         if (settle && (!authorized() || nonce !== session.nonce)) throw Error("The session expired. Renew in Psy Wallet.");
         const runs = settle ? session.runs.slice() : void 0;
         const started = Date.now();
         const request = { action, nonce, background, transport, ...settle ? { runs } : {}, ...settle && background ? { startedAt: started } : {} };
-        if (!background || settle) localStorage.setItem(lock(), JSON.stringify(request));
+        if (!background || settle || hosted) localStorage.setItem(lock(), JSON.stringify(request));
         pending2 = request;
         watchHandoff();
         if (!settle) session = { nonce: nonce + 1, runs: [], background, transport };
-        const waitingFor = background ? settle ? "Waiting for Psy Wallet to accept both wins." : "Review this one-use session in Psy Wallet." : settle ? "No second approval needed." : "Keep this tab open and Psy Wallet unlocked. You can switch tabs.";
+        const waitingFor = hosted ? settle ? "Sending both wins. Wait for confirmation before closing." : "Keep this tab open for setup, wallet approval and grant confirmation." : background ? settle ? "Waiting for Psy Wallet to accept both wins." : "Review this one-use session in Psy Wallet." : settle ? "No second approval needed." : "Keep this tab open and Psy Wallet unlocked. You can switch tabs.";
         status(waitingFor);
         draw();
         const timer = setInterval(() => {
@@ -3521,19 +3607,21 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
           if (settle) {
             const reply = await execute(session.sessionId, owner, nonce, ...runs);
             if (background) {
-              if (reply?.accepted !== true || reply.background !== background || reply.owner !== owner || reply.nonce !== nonce)
-                throw Error(checking);
-              accepted = { owner, nonce, runs };
+              if (provider2 !== window.psy || !validHandoff(reply, background, transport, owner, nonce)) throw Error(checking);
+              accepted = { owner, nonce, runs, ...hosted ? { jobId: reply.jobId } : {} };
               session = null;
               clearTimeout(expiry);
               status(delayed() ? recovery : keepOpen(), delayed());
             }
           } else {
             const draft = session;
-            remember(await auth.request(), draft);
+            const consent = await auth.request();
+            if (provider2 !== window.psy || hosted && localStorage.getItem(lock()) !== JSON.stringify(request)) throw Error(waiting);
+            remember(consent, draft);
             if (background) {
-              pending2 = null;
-              status("Keep this game open until Psy Wallet accepts both wins.");
+              if (hosted) clearPending();
+              else pending2 = null;
+              status(hosted ? "Grant confirmed. Start a new round to earn your NFT." : "Keep this game open until Psy Wallet accepts both wins.");
             }
           }
         } catch (error) {
@@ -3541,13 +3629,13 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
           const message = String(error?.error?.message || error?.error || error?.message || error);
           const blocked2 = /^Session blocked:/i.test(message);
           const unsupported = /^Unsupported method: psy_|^Not Support$/i.test(message);
-          if (background && !settle) pending2 = null;
-          if (!txHash(error) && (blocked2 || unsupported || error?.code === 4001 || /^user rejected$/i.test(message))) {
+          if (background && !settle && !hosted) pending2 = null;
+          if (refusedBeforeSubmission(error)) {
             clearPending();
             session = null;
             throw Error(unsupported ? "Update Psy Wallet to a Staging build with SD Key sessions." : blocked2 ? message : "Cancelled in Psy Wallet.");
           }
-          throw Error(background ? settle ? checking : "Unable to verify consent. Check Psy Wallet before continuing." : waiting);
+          throw Error(hosted ? settle ? checking : waiting : background ? settle ? checking : "Unable to verify consent. Check Psy Wallet before continuing." : waiting);
         } finally {
           clearInterval(timer);
           until = Date.now() + ttl;
@@ -3576,10 +3664,11 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
       result = evaluate(rules, moves);
       const done = moves.length === rules.turns;
       if (done) phase = "done";
-      $("round").textContent = done ? (result.win ? "You won!" : "Try again") + " \xB7 " + result.points + " points" : buttons[button - 1] + " \xB7 +" + (result.points - before) + " points";
+      const forReward = attempt && attempt === session && ready();
+      $("round").textContent = done ? (result.win ? forReward ? "You won!" : "Practice win" : "Try again") + " \xB7 " + result.points + " points" : buttons[button - 1] + " \xB7 +" + (result.points - before) + " points";
       snapshot();
       if (!done) return;
-      if (attempt && attempt === session && ready()) {
+      if (forReward) {
         if (result.win) {
           session.runs.push(result.moves);
           if (session.runs.length === 2) {
@@ -3592,6 +3681,9 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
       draw();
       $("start").focus({ preventScroll: true });
     }
+    $("previousWallet").onchange = () => {
+      if (!busy2) draw();
+    };
     $("connect").onclick = () => {
       if (!receiptMode && !pilot && live) run(connect);
     };
@@ -3603,11 +3695,11 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
     };
     $("end").onclick = () => {
       if (!receiptMode && ready()) run(async () => {
-        const { sessionId, background } = session;
+        const { sessionId, background, transport } = session;
         session = null;
         clearTimeout(expiry);
         await end(sessionId);
-        status(background ? "Session ended. No replays were submitted." : "Browser session ended. The on-chain grant remains until it expires or is revoked.");
+        status(transport === "hosted" ? "Session ended. The paid grant remains until it expires or is revoked." : background ? "Session ended. No replays were submitted." : "Browser session ended. The on-chain grant remains until it expires or is revoked.");
       });
     };
     $("start").onclick = begin;

@@ -5,8 +5,29 @@ import {activeUid,connectPilot,exclusive,txHash} from './chain.js'
 import {account,fingerprintHex,readAster,winningScore} from './aster-chain.js'
 
 export const arcadeMode='arcade-v2'
-// The wallet reserves the last six minutes of a background session for settlement.
-export const playDeadline=expiresAt=>expiresAt-360_000
+// Hosted play begins after the owner grant and uses the remaining time.
+// Legacy transports need the last six minutes to register, grant and sign.
+export const playDeadline=(expiresAt,transport)=>transport==='hosted'?expiresAt:expiresAt-360_000
+export const hostedAvailable=(cid,caps)=>(cid===1665||cid===1670)&&
+  caps?.sessions==='sd-key/1'&&caps.arcadeSettlement===arcadeMode&&caps.arcadeHosted==='arcade-hosted/1'
+export function validHostedGrant(value,owner,nonce,previousDelegate){
+  return value?.background===arcadeMode&&value.transport==='hosted'&&
+    account(value.delegate)&&value.delegate!==owner&&
+    (!previousDelegate||previousDelegate===value.delegate)&&value.nonce===nonce
+}
+// A storage marker, a local acknowledgement or a nominal job ID by itself
+// cannot tell a player to quit Chrome. Only trust this wallet response.
+export function validHandoff(reply,background,transport,owner,nonce){
+  if(reply?.accepted!==true||reply.background!==background||reply.owner!==owner||reply.nonce!==nonce)return false
+  if(transport!=='hosted')return reply.transport!=='hosted'&&reply.durable!==true
+  return background===arcadeMode&&reply.transport==='hosted'&&reply.durable===true&&
+    typeof reply.jobId==='string'&&/^(?!0{64}$)[0-9a-f]{64}$/i.test(reply.jobId)&&
+    Object.keys(reply).sort().join(',')==='accepted,background,durable,jobId,nonce,owner,transport'
+}
+export function refusedBeforeSubmission(error){
+  const message=String(error?.error?.message||error?.error||error?.message||error)
+  return !txHash(error)&&(error?.code===4001||/^(Session blocked:|User rejected$|Unsupported method: psy_|Not Support$)/i.test(message))
+}
 export const pendingKey=(cid,owner)=>['psy-aster','staging',cid,owner].join(':')
 const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=0xffffffff
 const check=(ok,reason)=>{if(!ok)throw Error(reason)}
@@ -33,7 +54,7 @@ export async function openArcadeGame(input){
   function policy(expectedNonce,transport){
     check(Number.isSafeInteger(expectedNonce)&&expectedNonce>=0&&expectedNonce<0xffffffff,
       'Read the current Staging nonce.')
-    check(transport==='wallet'||transport==='relay','Unsupported settlement transport.')
+    check(transport==='wallet'||transport==='relay'||transport==='hosted','Unsupported settlement transport.')
     return {contractId:cid,expectedNonce,method,methodId:plan.methods[method],
       methodHash:plan.codeSha256[method],inputMax:[max,max],ttlSeconds:900,
       background:arcadeMode,transport,release:{game:structuredClone(game),html,deployCp,fingerprint}}
@@ -41,12 +62,15 @@ export async function openArcadeGame(input){
 
   // Low-level host path. The included host adds local play while the wallet
   // prompts and shares the same persistent per-account guard as authorize().
-  async function prepare(wallet,address,owner,nonce,capabilities){
+  async function prepare(wallet,address,owner,nonce,capabilities,usePreviousWallet=false){
     check(wallet===globalThis.window?.psy&&account(owner)&&await activeUid(wallet,address)===owner,
       'Reconnect the same Staging account.')
     check(capabilities?.sessions==='sd-key/1'&&capabilities.arcadeSettlement===arcadeMode,
       'Update Psy Wallet to the Staging build with Arcade support.')
-    const transport=capabilities.arcadeRelay===true?'relay':'wallet'
+    const hosted=hostedAvailable(cid,capabilities)
+    check(usePreviousWallet===false||(usePreviousWallet===true&&hosted&&nonce>0),
+      'The previous wallet option requires an existing grant.')
+    const transport=usePreviousWallet?'wallet':hosted?'hosted':capabilities.arcadeRelay===true?'relay':'wallet'
     const request=policy(nonce,transport)
     let used=false
     return {
@@ -59,7 +83,7 @@ export async function openArcadeGame(input){
     }
   }
 
-  async function authorize(){
+  async function authorize({usePreviousWallet=false}={}){
     const wallet=globalThis.window?.psy
     const {address,uid:owner}=await connectPilot()
     const key=pendingKey(cid,owner)
@@ -69,14 +93,34 @@ export async function openArcadeGame(input){
       check(localStorage.getItem(key)===null,pendingMessage)
       check(wallet===window.psy,'Reconnect Psy Wallet.')
       const {capabilities}=await wallet.request({method:'psy_getWalletBuildInfo',params:[]})
-      const prompt=await prepare(wallet,address,owner,state.nonce,capabilities)
-      const response=await prompt.request()
+      const prompt=await prepare(wallet,address,owner,state.nonce,capabilities,usePreviousWallet)
+      const nonce=state.nonce+1,transport=prompt.transport,hosted=transport==='hosted'
+      // Unlike private modes, approval can immediately spend an owner fee
+      // and fund the restricted service account. Guard uncertain grants too.
+      const intent=JSON.stringify({action:'grant',nonce:state.nonce,background:arcadeMode,transport})
+      check(localStorage.getItem(key)===null,pendingMessage)
+      if(hosted)localStorage.setItem(key,intent)
+      let response
+      try{
+        response=await prompt.request()
+      }catch(error){
+        if(hosted){
+          if(!refusedBeforeSubmission(error))throw Error(pendingMessage)
+          if(localStorage.getItem(key)===intent)localStorage.removeItem(key)
+        }
+        throw error
+      }
       const {sessionId,expiresAt,background}=response??{}
-      check(background===arcadeMode&&typeof sessionId==='string'&&sessionId&&
-        Number.isSafeInteger(expiresAt)&&expiresAt>Date.now(),'Invalid Psy Wallet session.')
-      const playUntil=playDeadline(expiresAt)
+      check(wallet===window.psy&&background===arcadeMode&&typeof sessionId==='string'&&sessionId&&
+        Number.isSafeInteger(expiresAt)&&expiresAt>Date.now()&&
+        (hosted?validHostedGrant(response,owner,nonce,state.delegate):response.transport!=='hosted'),
+        hosted?pendingMessage:'Invalid Psy Wallet session.')
+      const playUntil=playDeadline(expiresAt,transport)
       check(playUntil>Date.now(),'Play window closed. Start a new session.')
-      const nonce=state.nonce+1,transport=prompt.transport
+      if(hosted){
+        check(localStorage.getItem(key)===intent,pendingMessage)
+        localStorage.removeItem(key)
+      }
       let used=false
       async function settle(first,second){
         check(!used&&Date.now()<playUntil,'Session expired or used.')
@@ -95,13 +139,15 @@ export async function openArcadeGame(input){
             ack=await wallet.request({method:'psy_executeSession',params:[sessionId,runs]})
           }catch(error){
             // Release the local guard only on an explicit pre-dispatch refusal.
-            if(!txHash(error)&&/^Session blocked:/i.test(error?.message)&&localStorage.getItem(key)===record){
+            if(refusedBeforeSubmission(error)&&localStorage.getItem(key)===record){
               localStorage.removeItem(key)
               throw error
             }
             throw Error(pendingMessage)
           }
-          check(ack?.accepted===true&&ack.background===background&&ack.owner===owner&&ack.nonce===nonce,pendingMessage)
+          check(wallet===window.psy&&validHandoff(ack,background,transport,owner,nonce),pendingMessage)
+          if(hosted)return {accepted:true,background,owner,nonce,transport,jobId:ack.jobId,durable:true,
+            safeToCloseTab:true,safeToQuitChrome:true}
           return {accepted:true,owner,nonce,transport,safeToCloseTab:true}
         })
       }
