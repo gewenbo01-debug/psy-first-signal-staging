@@ -312,7 +312,44 @@ node relay/server.mjs serve &quot;$DATA&quot; &quot;$HOST/arcade-release.json&qu
 <h3 id="fees-and-compatibility">Fees and compatibility</h3><p>Budget up to <strong>2.000128 spendable test PSY</strong> for the owner’s first session, including up to 1.000064 for the grant and a 1.000064 allocation to the restricted SD Key for settlement. An incoming transfer may need a separate claim. Deployment has its own fee. A renewal can reuse an exact pending allocation. Paid fees are final and unused funds in the delegate cannot be transferred back under this policy.</p>
 <p>The first grant permanently pairs an owner and delegate for this contract. The contract enforces the registered caller, grant nonce, 360-checkpoint deadline and both scores. The native policy restricts the three-call batch to claim, settlement and fee burn. The wallet additionally enforces order, local lifetime and one execution. To revoke an on-chain grant, the owner calls <code>revoke_moon(nonce)</code> separately. Revocation cannot undo an existing mint. Each owner and delegate can earn one collectible per contract. A winning replay cannot establish a unique human.</p>
 <p><strong>Older wallets.</strong> The original Aster’s Return page can use <code>backgroundSettlement: &#39;aster-v1&#39;</code> only at the exact reviewed URL and contract 1665. Its <strong>Safe to close</strong> message applies to the tab only. A wallet offering just <code>sd-key/1</code> can use Aster’s original tab-bound flow. Keep the tab open and wallet unlocked until confirmation. New standalone releases require <code>arcade-v2</code> for settlement. No game-specific extension or native signer is needed.</p>
-<h3 id="verify-the-native-sd-key-release">Verify the native SD Key release</h3><p>Contract <strong>1665</strong> is the delegated edition. <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664?owner=994800">Contract 1664</a> uses the older owner-signed settlement and has separate ownership records. The expected SD Key policy fingerprint depends on the deployed contract ID. The checked-in pin applies only to contract 1665.</p>
+<h3 id="verified-background-settlements">Verified background settlements</h3><p>The same Psy Wallet Staging test build handled both games. The tester approved one session per game. An automated browser played two rounds through the visible controls and closed the game tab after the wallet accepted the wins. After the paired worker saved the signed job, the tester quit the dedicated Chrome instance. The SDK verified each collectible while that browser was closed. Reopening Psy Wallet showed the confirmation.</p>
+<table>
+<thead>
+<tr>
+<th>Game and receipt</th>
+<th>Scores</th>
+<th>Register SD Key</th>
+<th>Grant</th>
+<th>Settle and mint</th>
+<th>Ready</th>
+<th>Tab closed to exit</th>
+<th>Exit to verified</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html?owner=940968">Aster&#39;s Return #1665</a></td>
+<td>30 + 32</td>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/1f0b145a35e74fb5d8ba8d7aef1c5848c7aa014af768bb87d1c2f5553ec0d86c">482467</a></td>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/8e3d3d006c7e6b645012b2ccb518110b05efa9aab1c04b409642dcb5cc2b44b5">482477</a></td>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/2ad60c71b41ea1c87130561fdd598572e98a7f3d73e5e60811d65263bf386c31">482504</a></td>
+<td>0.79s</td>
+<td>4m 15s</td>
+<td>1m 42s</td>
+</tr>
+<tr>
+<td><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html?game=moon-mirror&owner=940968">Moon Mirror #1670</a></td>
+<td>12 + 9</td>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/aecf0d912273412dbaf44be651765b8d147ac3d2737f893ef66544b6bb399e78">482519</a></td>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/daa7f2eb36ae30c6a6d5ad1bc432136e77eb1101717851325526b1388da9fa41">482530</a></td>
+<td><a href="https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/6f7f01ae2b2b1561aacfb24ff8f392e8e81055b88277721815348910337bdea0">482559</a></td>
+<td>0.82s</td>
+<td>4m 40s</td>
+<td>1m 57s</td>
+</tr>
+</tbody></table>
+<p>Each game link opens a public receipt for pilot 940968. Transaction links show inclusion checkpoints. <strong>Ready</strong> measures the delay from wallet approval to playable controls. <strong>Tab closed to exit</strong> is the time the wallet still needed Chrome for registration, authorization, signing and handoff. <strong>Exit to verified</strong> includes polling. These measurements come from two test runs, with a private local worker on a computer that stayed awake. They are not a latency guarantee.</p>
+<p>To reproduce either read without a wallet, package the corresponding example using its checked-in deployment file. Run <code>node scripts/verify-arcade.mjs &quot;$HOST/arcade-release.json&quot; 940968 --require-mint</code> and compare the owner, contract ID, token, scores and delegate with the linked receipt.</p>
+<h3 id="verify-the-native-sd-key-release">Verify the native SD Key release</h3><p>Contract <strong>1665</strong> is the delegated edition. <a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664?owner=994800">Contract 1664</a> uses the older owner-signed settlement and has separate ownership records. The expected SD Key policy fingerprint depends on the deployed contract ID. The pin in <code>aster-sd/deployment.json</code> applies only to contract 1665. Moon Mirror uses <code>moon-sd/deployment.json</code>.</p>
 <p><a href="https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html?owner=994800">Verify the Twin Orbits receipt</a> without a wallet. One approval in the Psy Wallet Staging build covered the grant and one automatic settlement. An automated browser selected the visible game controls for 30 and 32 points. The delegate submitted the settlement. The contract names the original player as the owner.</p>
 <table>
 <thead>

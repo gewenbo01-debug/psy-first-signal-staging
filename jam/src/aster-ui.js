@@ -194,7 +194,7 @@ function draw(){
   $('grant').hidden=!state
   if(state)$('grant').textContent='Owner '+owner+
     (delayedJob?' · Receipt unconfirmed':background?' · '+(local?'Approval pending':'One session approved'):backgroundPending()?' · Settlement pending':
-      local?' · Grant pending':state.delegate?' · Delegate '+state.delegate+(claimed?' · Mint checkpoint '+state.execution:
+      local?' · Grant pending':state.delegate?' · Delegate '+state.delegate+(claimed?' · Execution checkpoint '+state.execution:
       state.active?' · Grant through checkpoint '+state.deadline:state.deadline?' · Grant expired':' · Grant revoked'):' · No grant')
   if(active&&background&&!local&&session.playUntil){
     const clock=document.createElement('span')

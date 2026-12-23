@@ -280,9 +280,22 @@ The first grant permanently pairs an owner and delegate for this contract. The c
 
 **Older wallets.** The original Aster’s Return page can use `backgroundSettlement: 'aster-v1'` only at the exact reviewed URL and contract 1665. Its **Safe to close** message applies to the tab only. A wallet offering just `sd-key/1` can use Aster’s original tab-bound flow. Keep the tab open and wallet unlocked until confirmation. New standalone releases require `arcade-v2` for settlement. No game-specific extension or native signer is needed.
 
+### Verified background settlements
+
+The same Psy Wallet Staging test build handled both games. The tester approved one session per game. An automated browser played two rounds through the visible controls and closed the game tab after the wallet accepted the wins. After the paired worker saved the signed job, the tester quit the dedicated Chrome instance. The SDK verified each collectible while that browser was closed. Reopening Psy Wallet showed the confirmation.
+
+| Game and receipt | Scores | Register SD Key | Grant | Settle and mint | Ready | Tab closed to exit | Exit to verified |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [Aster's Return #1665](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html?owner=940968) | 30 + 32 | [482467](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/1f0b145a35e74fb5d8ba8d7aef1c5848c7aa014af768bb87d1c2f5553ec0d86c) | [482477](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/8e3d3d006c7e6b645012b2ccb518110b05efa9aab1c04b409642dcb5cc2b44b5) | [482504](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/2ad60c71b41ea1c87130561fdd598572e98a7f3d73e5e60811d65263bf386c31) | 0.79s | 4m 15s | 1m 42s |
+| [Moon Mirror #1670](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html?game=moon-mirror&owner=940968) | 12 + 9 | [482519](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/aecf0d912273412dbaf44be651765b8d147ac3d2737f893ef66544b6bb399e78) | [482530](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/daa7f2eb36ae30c6a6d5ad1bc432136e77eb1101717851325526b1388da9fa41) | [482559](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/6f7f01ae2b2b1561aacfb24ff8f392e8e81055b88277721815348910337bdea0) | 0.82s | 4m 40s | 1m 57s |
+
+Each game link opens a public receipt for pilot 940968. Transaction links show inclusion checkpoints. **Ready** measures the delay from wallet approval to playable controls. **Tab closed to exit** is the time the wallet still needed Chrome for registration, authorization, signing and handoff. **Exit to verified** includes polling. These measurements come from two test runs, with a private local worker on a computer that stayed awake. They are not a latency guarantee.
+
+To reproduce either read without a wallet, package the corresponding example using its checked-in deployment file. Run `node scripts/verify-arcade.mjs "$HOST/arcade-release.json" 940968 --require-mint` and compare the owner, contract ID, token, scores and delegate with the linked receipt.
+
 ### Verify the native SD Key release
 
-Contract **1665** is the delegated edition. [Contract 1664](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664?owner=994800) uses the older owner-signed settlement and has separate ownership records. The expected SD Key policy fingerprint depends on the deployed contract ID. The checked-in pin applies only to contract 1665.
+Contract **1665** is the delegated edition. [Contract 1664](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/#pair-1664?owner=994800) uses the older owner-signed settlement and has separate ownership records. The expected SD Key policy fingerprint depends on the deployed contract ID. The pin in `aster-sd/deployment.json` applies only to contract 1665. Moon Mirror uses `moon-sd/deployment.json`.
 
 [Verify the Twin Orbits receipt](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html?owner=994800) without a wallet. One approval in the Psy Wallet Staging build covered the grant and one automatic settlement. An automated browser selected the visible game controls for 30 and 32 points. The delegate submitted the settlement. The contract names the original player as the owner.
 
