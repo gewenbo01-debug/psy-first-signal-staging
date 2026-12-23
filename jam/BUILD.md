@@ -1,10 +1,10 @@
 # Build and deploy a game on Psy
 
-Give your coding agent one idea and this guide. It can return a playable link, source files and a compiled Staging contract. For a browser-only NFT flow, choose [Native SD Key sessions](#native-sd-key-sessions). Playtesting is free. You choose a release type and control every wallet approval on Psy Staging.
+Give your coding agent one idea and this guide. It can return a playable link, source files and a compiled Staging contract. For one player approval and automatic NFT settlement, choose [Native SD Key sessions](#native-sd-key-sessions). Playtesting is free. You choose a release type and control every wallet approval on Psy Staging.
 
 ## Start with one prompt
 
-> Build an original game about running a lighthouse in a storm. Let the player charge the lamp or guide ships home. Follow https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/BUILD.md and run the SDK quickstart. Give me a tested playtest link, the source and game package, desktop and touch screenshots, and a native SD Key release using aster-sd/generate.mjs. Give me the complete output folder and deployment instructions. Adapt the host to my rules, verify the deployed methods and show me the public NFT receipt after I approve in Psy Wallet and win twice. Keep all wallet actions with me.
+> Build an original game about running a lighthouse in a storm. Let the player charge the lamp or guide ships home. Follow https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/BUILD.md and run the SDK quickstart. Give me a tested playtest link, the source and game package, desktop and touch screenshots, and a native SD Key release using aster-sd/generate.mjs. Give me the complete output folder and deployment instructions. After I supply deployment details and the independently compiled SD Key fingerprint, package my standalone game with scripts/arcade-host.mjs. Verify the deployed methods and show me the public NFT receipt after I approve in Psy Wallet and win twice. Keep all wallet actions with me.
 
 Replace the game idea with your own. For a score release, ask for **Score only** and approve the example score yourself after deployment. For a playtest, say **Stop after the preview**. The agent needs terminal and browser access. The public [SDK ZIP](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) includes the compilers and tests. No Arcade repository, publishing key or native Psy CLI is required.
 
@@ -15,7 +15,7 @@ Replace the game idea with your own. For a score release, ask for **Score only**
 | Goal | What the creator does | Wallet |
 | --- | --- | --- |
 | Playtest | Share the preview link and `game.psy.json`. Both include the source and winning solution. | None |
-| Native SD Key sessions | Approve deployment once as creator. Players approve one session, win twice and receive the NFT automatically. See [the working example](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html). | Psy Wallet on Staging with `sd-key/1` |
+| Native SD Key sessions | Approve deployment once as creator. Players approve one session, win twice and receive the NFT automatically. See [the working example](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html). | Psy Wallet on Staging with `sd-key/1` and `arcade-v2` |
 | Two wins + NFT (legacy V3) | Approve deployment, then approve one session. Win twice in that session. The wallet settles both wins automatically. The creator’s verified NFT claim unlocks Community. | **Psy · Arcade Staging 0.4.50.2**, a privately distributed test build |
 | Score only (V2) | Approve deployment and the example score separately. Arcade verifies the first settlement before listing the game. | [Standard Psy Wallet Staging extension](https://wallet-stg.psy-protocol.xyz/) |
 
@@ -23,7 +23,7 @@ The older V2 and V3 releases support free guest play and challenges. V3 awards o
 
 ## Prepare the workspace
 
-Extract the [SDK ZIP](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) into a fresh directory and run these commands from its root. Use Node 22, Python 3.10 or newer, Python Playwright and Chrome or Chromium. Activate a fresh Python environment if needed. If Chrome is already installed, you can skip the Chromium download.
+Extract the [SDK ZIP](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/sky-relay.zip) into a fresh directory and run these commands from its root. Use Node 22.17 or newer, Python 3.10 or newer, Python Playwright and Chrome or Chromium. Activate a fresh Python environment if needed. If Chrome is already installed, you can skip the Chromium download.
 
 ```sh
 npm ci --ignore-scripts
@@ -32,10 +32,11 @@ python3 -m pip install playwright
 python3 -m playwright install chromium
 ```
 
-**Playtest the game and compile both contracts without a wallet.** The SDK includes Aster’s Return in `examples/asters-return/game.json` and `examples/asters-return/scene.html`. Run this command to playtest it and compile both plans locally.
+**Playtest a game without a wallet.** Run either example to produce a playable link and compile the score and legacy V3 plans locally. The [native SD Key release](#build-a-new-game-with-sd-keys) uses a separate compiler.
 
 ```sh
 node scripts/quickstart.mjs examples/asters-return
+node scripts/quickstart.mjs examples/moon-mirror
 ```
 
 Open the generated `README.md` at the path printed by the command. It links to the preview, launcher, plans and screenshots. Use the sample to check the toolchain. For your own game, create a separate source directory.
@@ -113,7 +114,7 @@ By default, each run creates a new directory under `~/.psy-arcade/`. To pick a l
 
 ## Review the contract
 
-Open the launcher from **Review contract** in the preview, or use the links in the generated `README.md`. Choose **Release type** before connecting. Changing the selection recompiles the same game in the browser. Deploy only the version you intend to release.
+For a native SD Key release, use [the generated deployer](#build-a-new-game-with-sd-keys). For V2 and legacy V3, open the launcher from **Review contract** in the preview or use the links in the generated `README.md`. Choose **Release type** before connecting. Changing the selection recompiles the same game in the browser. Deploy only the version you intend to release.
 
 | Release type | How to open it | What to compare |
 | --- | --- | --- |
@@ -144,49 +145,20 @@ Only the developer performs these steps. Use a desktop profile with the correct 
 
 ## Native SD Key sessions
 
-[Open Aster’s Return](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html) to see this flow on Psy Staging. Choose **Free practice** without a wallet. For the NFT, connect a funded account in Psy Wallet, approve one session, then score 30 points or more in each of two rounds. The restricted account submits both replays after the second win. The contract issues a non-transferable Twin Orbits collectible to the owner in the same transaction. No claim button is required.
+Use this path for a game with **one player approval, two wins and an automatic NFT**. The developer approves contract deployment separately. The shared host supports standard table games with two or three actions, 2–15 turns and up to 32 states. The host handles input, session state and receipts. The scene only renders the game.
 
-**Wallet compatibility.** This flow needs a Staging build of the Psy browser extension with the native session provider. The integration was tested from the official Psy Wallet source tree. Check that your installed build exposes the capability before starting a session. Check the capability at runtime. Version strings alone are insufficient. It uses the browser’s bundled WASM prover. No game extension, signing daemon, seed export or native CLI is required. If the capability is absent, offer free practice. Never silently fall back to automatic signing by the owner's account.
+| Example | Source inside the SDK | Useful test vectors |
+| --- | --- | --- |
+| [Aster’s Return](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html) | `examples/asters-return` | Eight turns, 30 points to win. Packed replays `38245` and `38501` score 30 and 32. |
+| [Moon Mirror](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html?game=moon-mirror) | `examples/moon-mirror` | Twelve turns, nine catches to win. Packed replays `10856025` and `10856038` score 12 and 9. |
 
-### Background settlement for Aster’s Return
+The public examples pin Aster’s Return to **#1665** and Moon Mirror to **#1670**. [Moon Mirror’s deployment](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/e80c6dc25ea434a1bb13d5e40441dc5c4d0203499d135c509ec1a980fcae1f07) was included at checkpoint 482324. Deployment alone does not prove a player minted an NFT. Each game requires its own approval and has its own receipt. [Practice Moon Mirror without a wallet](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html?game=moon-mirror&practice=1).
 
-The **Safe to close** message is the point at which Psy Wallet takes responsibility for the two wins. Until then, keep the game open. Once accepted, the original tab can close. Keep Chrome running and Psy Wallet unlocked on the same Staging account. The wallet checks the NFT before it shows a receipt in the wallet and requests a desktop notification. Browser and operating system settings control desktop delivery.
-
-**Scope.** This opt-in implementation is available for the reviewed Aster’s Return deployment on Psy Staging, contract **1665**, with the official source build `557a252a`. Only the exact game origin and path are approved. Another deployment still uses a normal tab-bound session. Check the capability on the installed wallet. The extension version alone does not identify this feature.
-
-**Lifecycle.** Start gameplay locally when requesting permission. Bind the two winning replays to that owner and authorization request. A background consent returns a one-use, document-bound handle before registration. Approval alone sends no transactions. Win twice within nine minutes so there is time left within the 15-minute authorization. If the request is rejected, discard the draft. A reload before handoff loses the handle.
-
-```js
-// Use the wallet, address and checked policy from the session example below.
-// Choose this path instead of requesting a foreground session.
-async function requestBackground(wallet, address, policy) {
-  const info = await wallet.request({method: 'psy_getWalletBuildInfo', params: []})
-  const page = 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html'
-  if (location.origin + location.pathname !== page || policy.contractId !== 1665 ||
-      info.capabilities?.sessions !== 'sd-key/1' ||
-      info.capabilities?.backgroundSettlement !== 'aster-v1') {
-    throw Error('Use a tab-bound session and keep the game open.')
-  }
-  return wallet.request({
-    method: 'psy_requestSession',
-    params: [address, {...policy, background: 'aster-v1'}]
-  })
-}
-```
-
-The [Aster client](./src/aster-ui.js) accepts the wallet result and local wins in either order. It checks the account and provider again before handoff. It acquires a per-owner lock and saves a pending marker before calling `psy_executeSession` once. The marker contains no signing handle. Send exactly two packed winning replays. The wallet checks the same document, account, method, nonce, expiry and replay bounds before acknowledging. Check every acknowledgement field before showing **Safe to close**.
-
-```js
-const accepted = result?.accepted === true &&
-  result.background === 'aster-v1' &&
-  result.owner === owner && result.nonce === policy.expectedNonce + 1
-```
-
-The wallet owns the accepted job. It registers or reuses a restricted SD Key, checks the contract, funding and grant, then submits the approved replay pair once. Acknowledgement means the wallet has the replays. It does not guarantee inclusion. A lock, account change, permission revocation, expired authorization or browser shutdown may interrupt the job. Never retry a write because a reply was lost. Check wallet activity and the public receipt at `aster.html?owner=UID`. The receipt checks owner, delegate, scores, token and metadata. On-chain fees already paid cannot be undone.
+Use these vectors for tests. Only submit wins from the player’s current session. The Moon Mirror table has its own scoring and release. Keep [legacy contract 1663](#moon-mirror-session) and its receipts separate.
 
 ### Build a new game with SD Keys
 
-Start with the game files and quickstart above. Keep the score and legacy V3 plans separate. The SD Key template has its own compiler, two-account ABI and collectible. Run these commands in the downloaded SDK.
+**1. Test and compile.** Run the [quickstart](#test-and-share-a-preview) on your game directory. Its V2 and V3 plans are separate from this delegated contract. From the SDK root, generate a fresh directory for the native release.
 
 ```sh
 OUT="$(mktemp -d)"
@@ -194,71 +166,119 @@ node aster-sd/generate.mjs "$GAME" "$OUT"
 python3 -m http.server 8765 --bind 127.0.0.1 --directory "$OUT"
 ```
 
-Open [the local deployer](http://127.0.0.1:8765/deploy.html) on the machine running the server. If an agent builds remotely, transfer the output folder to the developer first. Review the method list, contract source and deployment artifact hash against `plan.json`. Connect the developer's own Psy Wallet, verify the creator ID and approve deployment once. Wait for the deployment hash, then check the transaction's status, creator, contract ID and inclusion checkpoint in Psy Services. Deployment is a separate creator action. Never deploy again while a previous result is uncertain.
+**2. Hand off deployment.** If the agent runs remotely, give the developer the entire output folder and run the server command on the developer’s computer. Open [the local deployer](http://127.0.0.1:8765/deploy.html). Compare the method list, contract source, collection and artifact digest against `plan.json`. Connect Psy Wallet on Staging, check the creator ID and approve deployment once. Record the transaction hash. Verify its inclusion, creator, contract ID and checkpoint in Psy Services. Preserve uncertain submissions and check the original transaction before continuing.
 
-For your integration, import the generated plan. Pin the confirmed contract ID, deployment checkpoint, methods and collection hash. Derive the input limits from your game's actual number of turns. Host the scene in the sandbox and keep the provider in the host. The [sample wallet adapter](src/aster-wallet.js), [grant reader](src/aster-chain.js) and [game loop](src/aster-ui.js) show the separation. Replace the sample game, scene, title, controls, target, deployment and collection together. Verify each winning replay with your own rules. A deployment by itself does not create a Community listing.
+**3. Pin the release.** Create `deployment.json` outside the SDK. Use the confirmed numeric `cid`, inclusion checkpoint `deployCp` and the independently compiled SD Key policy `fingerprint` for this contract. See `aster-sd/deployment.json` for the format. Get the fingerprint from a trusted wallet build operator or run the read-only command in [Relay setup](#relay-setup). Each contract ID changes the policy. A fingerprint copied from an observed delegate cannot independently verify that delegate.
 
-### Request one tab-bound permission
+**4. Package the host.** Set `PIN` to the absolute path to that file. Run these commands from the SDK root in another terminal with the same `GAME` path.
 
-The developer calls the provider from an approved top-level HTTPS page or a loopback development page. Pass the connected account address. Read the current grant nonce from owner leaf 0, starting at zero for a new grant. Supply the deployed method's SHA-256 from the compiler output. This example uses Aster’s eight turns.
-
-```js
-const wallet = window.psy
-const build = await wallet.request({method: 'psy_getWalletBuildInfo', params: []})
-if (build?.capabilities?.sessions !== 'sd-key/1') {
-  throw new Error('Open Psy Wallet on Staging with SD Key sessions enabled.')
-}
-const [address] = await wallet.requestAccounts()
-const policy = {
-  contractId: cid,
-  method: 'settle_moon_pass',
-  methodId: plan.methods.settle_moon_pass,
-  methodHash: plan.codeSha256.settle_moon_pass,
-  expectedNonce: currentNonce,
-  inputMax: [65535, 65535],
-  ttlSeconds: 900
-}
-const session = await wallet.request({
-  method: 'psy_requestSession',
-  params: [address, policy]
-})
+```sh
+npm run build
+HOST="$(mktemp -d)"
+node scripts/arcade-host.mjs "$GAME" "$PIN" "$HOST"
+python3 -m http.server 8766 --bind 127.0.0.1 --directory "$HOST"
 ```
 
-The extension validates the active account, requesting page and deployed code. Approval creates or recovers a distinct, restricted native SD Key account inside the same wallet. The wallet submits the owner's grant and a fixed 1.000064 test PSY fee allocation together. The owner pays a separate grant transaction fee. Budget up to **2.000128 test PSY** in spendable account funds for a new session. If the exact pending allocation is still available, a renewal reuses it. Fees already paid are final. The delegate cannot send unused funds back under this policy.
+The packaging script recompiles your source and checks all three methods at deployment and at the latest confirmed checkpoint. It writes the static host, its assets and `arcade-release.json`. This public manifest contains `game`, `html`, `cid`, `deployCp` and `fingerprint`. Store only public data there. Use literal inline script blocks in your scene so the packager can pin each script in the host’s content security policy.
 
-The result includes `sessionId`, `delegate`, `fingerprint`, `expiresAt` in milliseconds and a transaction hash when available. Keep the session handle in memory, separate from public receipts. Do not share the handle with the scene, analytics or a URL.
+Open [the local game](http://127.0.0.1:8766/aster.html?game=release) and test free practice. For a public release, serve the entire host folder over HTTPS on the developer’s own site. Give players the hosted `aster.html?game=release` link. Append `&owner=UID` for a public receipt. Approval, settlement and hosting require no Arcade publisher key. Community listing is a separate step.
 
-### Play during authorization
+For an independent receipt check, set `OWNER` to the player’s numeric Staging ID. This command reads the release and public chain without connecting a wallet.
 
-For a standard tab-bound session the wallet resolves `psy_requestSession` after the grant is confirmed. It does not emit a separate approval-click event. In [the Aster client](./src/aster-ui.js), local play can start while that promise is pending.
-
-1. Keep a draft in the requesting tab for this owner, contract and next nonce. Label wins as local. Keep at most two winning replays. Never import earlier practice scores.
-2. Wait for both wins **and** the wallet result. Read the confirmed grant and check the owner, delegate, policy fingerprint, incremented nonce, deadline and empty mint. Recheck the selected account and network before executing. A rejected request discards the draft.
-3. Submit once when both conditions hold. The player can practice or switch tabs while the game checks for a receipt. Keep the original tab open and the wallet unlocked. A reload or closed tab can interrupt submission. A submitted transaction may still complete.
-4. Show the NFT only after verifying the on-chain owner, both replays, token ID and metadata. If a response is interrupted, read the existing receipt. Never resubmit on a timer or from a stored pending marker.
-
-Run `python3 -B tests/aster-browser.py` after building to exercise delayed approvals, cancellations, account changes and one-shot settlement with a local wallet fixture.
-
-### Execute or end the session
-
-After two local wins, pack each replay with two bits per turn, earliest move first. Use nonzero action IDs. Each turn must be present, and the highest legal word is `4 ** turns - 1`. The contract validates each score independently.
-
-```js
-const result = await wallet.request({
-  method: 'psy_executeSession',
-  params: [session.sessionId, [firstPacked, secondPacked]]
-})
+```sh
+node scripts/verify-arcade.mjs "$HOST/arcade-release.json" "$OWNER" --require-mint
 ```
 
-The wallet supplies the owner, nonce, contract and destination. It consumes the local permission once. On timeout, check the grant and receipt before taking any further action. A successful wallet response alone does not prove inclusion. To close an unused local session, call `wallet.request({method:'psy_endSession', params:[session.sessionId]})`. This discards browser access. Revoking an on-chain grant is a separate owner call to `revoke_moon(nonce)`. The first grant permanently fixes the delegate for this owner in this collection. Renew with the same owner key and policy.
+Exit code 0 with `verifiedMint: true` means the owner, SD Key policy, scores, token and metadata agree. Exit code 2 means a verified mint was required and is still absent. On an error, stop and check the network and manifest. A missing receipt never authorizes a repeat payment.
 
-| Enforcement layer | Scope |
-| --- | --- |
-| Native SD Key | Exactly three calls per batch with allowed pairs for native claim, the chosen application method and native fee burn. This preset alone does not impose ordering, expiry or a lifetime call count. |
-| Psy Wallet | Connected owner, origin, document and tab. One execution. Up to 900 seconds. Ordered claim, bounded arguments, fixed fee funding and automatic burn. Locking or changing accounts ends local access. |
-| Application contract | Registered delegate as caller, current owner grant, nonce, 360-checkpoint deadline, scoring, token identity and duplicate prevention. |
+To rehearse packaging without a new deployment, use `GAME=examples/asters-return` and `PIN=aster-sd/deployment.json`, or `GAME=examples/moon-mirror` and `PIN=moon-sd/deployment.json`, in step 4. Run `python3 -B tests/aster-browser.py` after building to exercise both games, wallet refusals, delayed responses and receipt checks with simulated providers. Report these tests separately from live Staging transactions.
 
-This first provider version accepts the reviewed two-account grant and revoke methods, plus one application method with an owner, nonce and up to six bounded unsigned inputs. Application contracts must follow this layout. Arbitrary owner calls and transfers are unavailable. The game awards one NFT per owner and delegate per contract. A public winning replay proves valid moves alone. It cannot establish unique human identity.
+### Use the session API
+
+The packaged host already implements this flow. For a custom host, bundle the following code with the SDK source. Keep the provider outside the sandbox. Call `start()` from the player’s authorization button. Enable the session controls when the result arrives. Pass two winning move arrays from that session to `finish`.
+
+```js
+import {openArcadeGame} from './src/arcade-session.js'
+import {evaluate} from './src/creator-rules.js'
+
+const response = await fetch('./arcade-release.json', {
+  credentials: 'omit', redirect: 'error', cache: 'no-store'
+})
+if (!response.ok) throw Error('Release unavailable.')
+const release = await response.json()
+const client = await openArcadeGame(release)
+async function start() {
+  return client.authorize()
+}
+
+async function finish(session, first, second) {
+  const runs = [first, second].map(choices => {
+    const {moves} = evaluate(release.game.rules, choices)
+    client.score(moves) // Reject incomplete, losing or invalid replays.
+    return moves
+  })
+  const ack = await session.settle(...runs)
+  return {safeToCloseTab: ack.safeToCloseTab, runs}
+}
+
+async function checkReceipt(session, runs) {
+  const receipt = await client.read(session.owner)
+  if (!receipt.claimed) return null
+  if (!receipt.policyMatched || receipt.settled !== session.nonce ||
+      receipt.runs.some((run, i) => run !== runs[i])) {
+    throw Error('A different settlement owns this receipt.')
+  }
+  return receipt
+}
+```
+
+Save the result of `await start()` as `session`. Call `await finish(session, first, second)` once, then poll only `checkReceipt(session, runs)` with the returned packed runs. Keep the session handle in memory. To abandon an unused session, call `await session.end()`. To resume a public check after a restart, reopen the same release and call `client.read(owner)` with the numeric owner ID. Compare the returned nonce and moves with your saved public attempt. The SDK verifies the deployed methods, grant, registration, scores, token and collection. Only show a confirmed NFT after these checks. A missing reply calls for read-only checks. Never resubmit on a timer.
+
+**Capability checks.** The client requires `psy_getWalletBuildInfo` to report `capabilities.sessions === 'sd-key/1'` and `capabilities.arcadeSettlement === 'arcade-v2'` on Psy Staging. Use a compatible build of the official Psy Wallet browser extension. If unavailable, offer free practice. The SDK calls `psy_requestSession` once using the compiled `settle_moon_pass` method hash, current nonce, two input limits of `4 ** turns - 1`, the release data and a 900-second lifetime. The wallet independently recompiles the game and checks the chain. The SDK sends exactly two packed replays through `psy_executeSession`. Neither the game nor the scene chooses a funding recipient, relay URL or signing key.
+
+### When players can leave
+
+| Player sees | What has happened | What can close |
+| --- | --- | --- |
+| **Session ready** | The wallet approved a one-use request for this document. No transaction has been sent. Win twice within nine minutes, leaving six minutes of the 15-minute session for wallet work. | Keep the game open. Reloading loses the session. |
+| **Safe to close this tab** | The wallet accepted both winning replays. Registration, grant confirmation and signing may still be pending. | Close the game tab. Keep Chrome running and the same wallet unlocked. |
+| **Safe to quit Chrome** in Psy Wallet | The paired relay acknowledged durable storage of the signed job. Confirmation is still pending. | Chrome can exit. The relay must stay online. A local relay needs this computer awake. |
+| **NFT confirmed** | The receipt matched the owner, delegate, replay pair and collectible on Staging. | Reopen the wallet or use the public receipt at any time. |
+
+The default transport is `wallet`. With a pairing, the extension advertises `arcadeRelay: true` and the SDK requests `relay`. A saved pairing alone does not prove availability. If the readiness check fails, verify the relay or disconnect it in the extension before starting a fresh session. Never change delivery modes automatically after submission.
+
+Until the relay has acknowledged a job, wallet lock, account changes, permission revocation or a browser restart can interrupt signing. Once sent, a job can still settle after disconnection. Wallet startup and alarms resume read-only checks for saved receipts. Desktop notifications depend on browser and operating system permissions. Players who quit Chrome can check the wallet when they reopen it.
+
+### Relay setup
+
+**Optional for players.** In the Psy Wallet Staging extension, open **Extension options → Arcade relay**. Enter the trusted operator’s **Relay origin** and **Pairing code** and choose **Save pairing**. Use a private HTTPS origin without a path or trailing slash, or `http://127.0.0.1:8716` for a local test. Enter the pairing code only in the extension. Keep it out of chat, source files, screenshots and public game packages.
+
+**For operators.** The relay ships separately in the Psy Wallet worktree with `relay/server.mjs`. Use Node 22.17 or newer on a Unix host with the matching vendored Staging SDK. Use a separate instance and pairing code per tester, with one active run per worker. Run the following from that wallet worktree. Set `CID` to the confirmed numeric contract ID. The fingerprint command builds the public policy without signing or registering a user.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+node relay/server.mjs fingerprint "$CID"
+```
+
+After packaging, set `HOST` to the absolute path of the generated static host. Initialize a new, private directory once, outside all web roots. Keep its `pairing-code` and SQLite database private. Start one worker and pass one or more verified release files, each with a different contract ID.
+
+```sh
+DATA="$HOME/.psy-arcade-staging-relay"
+node relay/server.mjs init "$DATA"
+node relay/server.mjs serve "$DATA" "$HOST/arcade-release.json"
+```
+
+Use `pnpm run build:staging` in the wallet worktree to build the test extension. Load its unpacked `dist` directory in a dedicated Chrome profile. See `relay/README.md` in the same worktree for the private operator setup and verification tests.
+
+On restart, rerun only `serve` with the same directory and releases. The service binds to loopback. To let a player turn off their computer, run the worker on a separate always-on host behind private HTTPS access. Preserve exact request bodies, content lengths and authentication headers. Disable body logging and caching. Keep this pilot service private. The relay receives account and contract IDs, two public replays, a sanitized execution trace and a signature proof. Private keys and signing witnesses stay in Psy Wallet. The worker checks the grant and replay, completes proving and attempts submission at most once. A crash near dispatch can leave the result uncertain. Reconcile the receipt before considering any new authorization.
+
+### Fees and compatibility
+
+Budget up to **2.000128 spendable test PSY** for the owner’s first session, including up to 1.000064 for the grant and a 1.000064 allocation to the restricted SD Key for settlement. An incoming transfer may need a separate claim. Deployment has its own fee. A renewal can reuse an exact pending allocation. Paid fees are final and unused funds in the delegate cannot be transferred back under this policy.
+
+The first grant permanently pairs an owner and delegate for this contract. The contract enforces the registered caller, grant nonce, 360-checkpoint deadline and both scores. The native policy restricts the three-call batch to claim, settlement and fee burn. The wallet additionally enforces order, local lifetime and one execution. To revoke an on-chain grant, the owner calls `revoke_moon(nonce)` separately. Revocation cannot undo an existing mint. Each owner and delegate can earn one collectible per contract. A winning replay cannot establish a unique human.
+
+**Older wallets.** The original Aster’s Return page can use `backgroundSettlement: 'aster-v1'` only at the exact reviewed URL and contract 1665. Its **Safe to close** message applies to the tab only. A wallet offering just `sd-key/1` can use Aster’s original tab-bound flow. Keep the tab open and wallet unlocked until confirmation. New standalone releases require `arcade-v2` for settlement. No game-specific extension or native signer is needed.
 
 ### Verify the native SD Key release
 
@@ -375,7 +395,7 @@ For either path, report the verified URL, owner, contract ID, score or scores, a
 - **Only localhost works** — Rerun the export with `--share-preview`. Send `previewUrl` and the game package. No server needs to stay open.
 - **No wallet prompt** — Open the launcher in the desktop browser profile with Psy Wallet Staging installed and unlocked. Choose the game file if necessary, then connect. A preview never prompts for a signature.
 - **Proof or indexing pending** — Keep the original package, browser profile and account. Reopen the launcher, read wallet activity and use **Check Staging**. If needed, enter the original deployment hash under **Recover a deployment**. Never repeat an uncertain submission.
-- **NFT session interrupted** — Open the same game and account. Use **Check on-chain status** and inspect wallet activity. Preserve pending markers. A reload loses the browser permission and wins in that tab. If a grant was confirmed and remains unused with no pending transaction, **Renew in Psy Wallet** starts two new rounds. A confirmed mint survives session expiry.
+- **NFT session interrupted** — Open the same game and account. Use **Check on-chain status** and inspect wallet activity. Preserve pending markers. A reload loses an unused browser permission and unsent wins. An accepted settlement may still complete. See [When players can leave](#when-players-can-leave). If a grant was confirmed and remains unused with no pending transaction, **Renew in Psy Wallet** starts two new rounds. A confirmed mint survives session expiry.
 - **Watcher times out** — Restart only the watcher or use the developer's confirmed Community URL. Check the receipt and owner. Never deploy again just because a listing is delayed.
 
 [Open an existing package](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/preview.html) · [Review a release](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/launch.html) · [Player handbook](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/handbook.html)
@@ -444,7 +464,7 @@ For local development run `npm run dev` and open `http://127.0.0.1:4173/#moon-mi
 
 ## Game Assets SDK
 
-For standard table games, use [Two wins + NFT](#arcade-nft-sessions). The following native template is for custom two-account collections. It uses different rules and signing permissions from V3. To try that template, create `asset.json` outside the SDK. Use a stable public image you control. This example makes a badge for two ten-catch rounds.
+For standard table games, use [Native SD Key sessions](#native-sd-key-sessions) or [legacy V3](#arcade-nft-sessions). The following native template is for custom two-account collections. It uses different rules and signing permissions from V3. To try that template, create `asset.json` outside the SDK. Use a stable public image you control. This example makes a badge for two ten-catch rounds.
 
 ```json
 {

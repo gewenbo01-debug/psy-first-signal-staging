@@ -105,3 +105,8 @@ input,textarea{width:100%;resize:none;display:block;color:white;background:#0c1a
  .wins>div{background:white;border:1px solid #999}
  .wins>div::before,main::before,.play,button,nav,details,.links{display:none}
 }
+#title,.pitch,#controls button,.paper{overflow-wrap:anywhere;min-width:0}
+#controls.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#controls button{gap:7px;padding-inline:6px}
+#controls button span{min-width:0}
+@media(max-width:510px){#controls button{font-size:15px}#controls.three button kbd{display:none}}

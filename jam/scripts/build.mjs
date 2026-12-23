@@ -14,12 +14,12 @@ export const dist = join(root, 'dist');
 // trees, ad hoc receipts and previous builds must stay outside the download.
 function sources() {
   const names = [
-    'aster.html','aster.css',
+    'aster.html','aster.css','moon-sd/deployment.json',
     ...['generate.mjs','compiler.js','template.js','README.md','main.psy','test_contract.py','plan.json','collection.json','deploy.html','deployment.json',
       'build/abi.json','build/contract_code.bin','build/circuit_defs.json','build/compilation_artifact.json'].map(name=>'aster-sd/'+name),
     'index.html', 'style.css', 'passport.css', 'flight.css', 'season.css', 'weekly.css', 'share-card.css', 'rank-rewards.css', 'circuit.css', 'assets/qr.LICENSE.txt', 'launch.html', 'launch.css', 'creator.css', 'preview.html', 'playtest.html', 'playtest.css', 'GAME_JAM.md', 'MOON_MIRROR.md', 'AGENTS.md', 'BUILD.md', 'package.json', 'package-lock.json',
     'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/66.png', 'assets/ghost.png', 'assets/sky-flight.jpg', 'assets/rush-flight.jpg', 'src/poseidon.LICENSE.txt',
-    ...['tango-tow','duskseed','starweave','lantern-reef','asters-return'].flatMap(id=>['game.json','scene.html'].map(name=>'examples/'+id+'/'+name)),
+    ...['tango-tow','duskseed','starweave','lantern-reef','asters-return','moon-mirror'].flatMap(id=>['game.json','scene.html'].map(name=>'examples/'+id+'/'+name)),
     'flight-contract/main.psy.rs', 'flight-contract/test_contract.py', 'flight-contract/collection.json', 'flight-contract/deployment.json',
     ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'flight-contract/build/' + name),
     'pilot-companion/main.psy', 'pilot-companion/test_contract.py', 'pilot-companion/verify_native.rs',

@@ -6,7 +6,7 @@ This contract awards a non-transferable Psy Staging collectible to a player afte
 
 ## Reproduce the release offline
 
-From the SDK root, run this with Node 22. The generator never requests a signature or runs the game scene.
+From the SDK root, run this with Node 22.17 or newer. The generator never requests a signature or runs the game scene.
 
 ```sh
 OUT="$(mktemp -d)"
@@ -17,7 +17,28 @@ cmp "$OUT/build/compilation_artifact.json" aster-sd/build/compilation_artifact.j
 
 The generated directory contains the source, collection, hashes, ABI, circuit definitions, contract binary and deployment artifact. The expected Aster artifact SHA-256 is `826f85b708326a67a70bfa445f0dd458a176fae9d614487f802e732dbfb08f91`.
 
-For a different game, use its directory containing `game.json` and `scene.html` in place of `examples/asters-return`. Always choose a new or empty output directory. The compiler accepts the table format in the developer guide. A game or scene edit changes the collection commitment. The Aster UI and wallet policy check specific release hashes. A custom release requires matching integration and a new deployment. Generating the files makes no change to Staging or Community.
+For a different game, use its directory containing `game.json` and `scene.html` in place of `examples/asters-return`. Always choose a new or empty output directory. The compiler accepts the table format in the developer guide. A game or scene edit changes the collection commitment. Use `examples/moon-mirror` to test a second game with 12 turns, a nine-point target and 24-bit replays. Generate a new deployment for each distinct release. Generation alone makes no change to Staging or Community.
+
+## Package a standalone game
+
+The shared host compiles the game’s own scene and rules, verifies the on-chain code and adapts its buttons, replay limits and receipt checks. Rehearse with the existing Aster deployment at contract 1665. These commands read Staging without requesting a wallet signature.
+
+```sh
+npm run build
+HOST="$(mktemp -d)"
+node scripts/arcade-host.mjs examples/asters-return aster-sd/deployment.json "$HOST"
+python3 -m http.server 8766 --bind 127.0.0.1 --directory "$HOST"
+```
+
+Open [the packaged game](http://127.0.0.1:8766/aster.html?game=release). For your own release, substitute your game directory and a deployment file containing your confirmed `cid`, `deployCp` and independently computed policy `fingerprint`. See [Build a new game with SD Keys](../BUILD.md#build-a-new-game-with-sd-keys). The packaging script checks all three method hashes at deployment and at the confirmed head. The output includes a public `arcade-release.json` with the complete game and scene.
+
+## Session and relay boundaries
+
+Use [the session SDK](../BUILD.md#use-the-session-api) with a Psy Wallet Staging build advertising `sd-key/1` and `arcade-v2`. The player authorizes one session and wins twice within nine minutes. The wallet reserves the rest of the 15-minute session for the grant and settlement. The first acknowledgement permits closing the game tab. Keep Chrome running and Psy Wallet unlocked until confirmation or **Safe to quit Chrome** in the wallet.
+
+[Optional relay pairing](../BUILD.md#relay-setup) happens in the extension’s options. The wallet must confirm the owner grant and sign the exact winning pair before a relay can take over. A trusted worker can finish proving and submit after Chrome exits. A worker on the player’s computer still needs that computer awake. Restarting Chrome resumes public receipt checks, never a signing session. The earlier `aster-v1` tab handoff remains specific to the original public Aster page and contract 1665.
+
+Run `python3 -B tests/aster-browser.py` after the build for simulated browser checks of Aster and Moon Mirror. To check a live release, open `aster.html?game=release&owner=UID` or call `client.read(owner)` with that release. An accepted job can still expire or fail. Check wallet activity and the public receipt before any fresh authorization. Never resubmit an uncertain transaction.
 
 ## How a claim works
 
@@ -31,7 +52,7 @@ The method names preserve the original two-account ABI. Each replay must win, an
 
 ## Verify ownership
 
-Use `node scripts/verify-aster.mjs OWNER` with the owner's numeric Staging ID after deployment. Supply `--fingerprint HEX` to compare the registered SD Key policy with an independently verified fingerprint. A valid registration alone does not establish a particular policy.
+For the original Aster contract 1665, use `node scripts/verify-aster.mjs OWNER` with the owner's numeric Staging ID. Supply `--fingerprint HEX` to compare the registered SD Key policy with an independently verified fingerprint. A valid registration alone does not establish a particular policy.
 
 Read the grant and mint at the same confirmed checkpoint. The contract tree height is four. Each zero-based leaf holds four field elements.
 

@@ -12,7 +12,7 @@ from subprocess import check_output
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
-# Intercept both origins locally. Only the official path may use the handoff.
+# Intercept both origins locally. Only the official path may use the legacy handoff.
 SITE = "https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/"
 LOOPBACK = "http://127.0.0.1:41807/"
 URL = SITE + "aster.html"
@@ -22,6 +22,7 @@ import {readFileSync} from 'node:fs'
 import {assetToken,assetMetadata} from './src/game-assets.js'
 import {hashOutToHex,twoToOneHex,calculateMerkleRoot} from './src/poseidon.js'
 import {encodeCircuit} from './src/arcade-cbor.js'
+import {compileDelegated} from './aster-sd/compiler.js'
 
 const json=path=>JSON.parse(readFileSync('aster-sd/'+path))
 const plan=json('plan.json')
@@ -49,14 +50,24 @@ if(data.proof[1].root!==data.proof[2].root)throw Error('Inconsistent test regist
 const bundle=await build({entryPoints:['src/aster-ui.js'],platform:'browser',target:'es2022',format:'iife',
   bundle:true,write:false,minify:true,loader:{'.html':'text'},plugins:[{name:'fixture',setup(api){
     api.onLoad({filter:/aster-sd\/deployment\.json$/},()=>({
-      contents:JSON.stringify({cid:1665,creator:524288,deployCp:1000}),loader:'json'
+      contents:JSON.stringify({cid:1665,creator:524288,deployCp:1000,fingerprint:data.key[1048576].fingerprint}),loader:'json'
     }))
   }}]})
-console.log(JSON.stringify({...data,script:bundle.outputFiles[0].text}))
+const game=JSON.parse(readFileSync('examples/moon-mirror/game.json')),html=readFileSync('examples/moon-mirror/scene.html','utf8')
+const moon=await compileDelegated(game,html)
+const arcade={
+  release:{game,html,deployCp:1000,cid:9001,fingerprint:data.key[1048576].fingerprint},
+  methodHash:moon.methods[2].hash,
+  code:{state_tree_height:4,functions:moon.artifact.circuit_definitions.map(fn=>({
+    method_id:fn.method_id,num_inputs:fn.circuit_inputs.length,num_outputs:0,vm_type:1,code:[...encodeCircuit(fn)]}))},
+  rows:[data.rows[0],hash([524288,1,1019,21]),hash([10856025,10856038,12,9]),
+    hash(assetToken(9001,524288)),hash(assetMetadata(moon.metadataHash))]
+}
+console.log(JSON.stringify({...data,arcade,script:bundle.outputFiles[0].text}))
 """
 
 PROVIDER = """
-if(top===self&&location.search){window.state='mint'}else if(top===self){
+if(top===self&&new URLSearchParams(location.search).has('owner')){window.state='mint'}else if(top===self){
   window.state='none'
   window.grantCount=window.execCount=0
   window.selected='qa-addr'
@@ -69,14 +80,14 @@ if(top===self&&location.search){window.state='mint'}else if(top===self){
     request:async({method,params})=>{
       if(method==='psy_getNetworkConfig')return {coordinator_configs:[{rpc_url:['https://coordinator-stg.psy-protocol.xyz']}]}
       if(method==='psy_getWalletBuildInfo')return {mode:'staging',capabilities:window.mode==='old'?{}:
-        {sessions:'sd-key/1',backgroundSettlement:window.background}}
+        {sessions:'sd-key/1',backgroundSettlement:window.background,arcadeSettlement:window.arcade,arcadeRelay:window.relay}}
       if(method==='psy_getUserId')return 524288
       if(method==='psy_requestSession'){
         window.grantCount++
         window.grantArgs=params
         if(window.mode==='reject')throw Error('User rejected')
         if(window.mode==='delayed')await gate('grantReply')
-        if(params[1].background)return {background:'aster-v1',sessionId:'fixture-handle',expiresAt:Date.now()+900000,
+        if(params[1].background)return {background:params[1].background,sessionId:'fixture-handle',expiresAt:Date.now()+900000,
           ...window.consentOverride}
         if(!window.staleRead)window.state='grant'
         return {sessionId:'fixture-handle',delegate:1048576,expiresAt:Date.now()+900000,fingerprint:'FINGERPRINT'}
@@ -87,7 +98,7 @@ if(top===self&&location.search){window.state='mint'}else if(top===self){
         if(window.mode==='timeout')throw Error('Response interrupted')
         if(window.mode==='delayed')await gate('settleReply')
         if(window.grantArgs[1].background)
-          return {accepted:true,background:'aster-v1',owner:524288,nonce:1,...window.ackOverride}
+          return {accepted:true,background:window.grantArgs[1].background,owner:524288,nonce:1,...window.ackOverride}
         window.state='mint'
         return {submitted:true}
       }
@@ -103,12 +114,16 @@ def check(browser, data, width, height):
     ctx = browser.new_context(viewport=dict(width=width, height=height), has_touch=touch,
                               is_mobile=touch)
     errors = []
+    release = None
 
     def handle(route):
         req = route.request
         if req.url.startswith((SITE, LOOPBACK)):
             base = SITE if req.url.startswith(SITE) else LOOPBACK
             name = req.url.split('?')[0][len(base):]
+            if name == 'arcade-release.json':
+                assert release
+                return route.fulfill(json=release)
             if name == 'aster.js':
                 return route.fulfill(content_type='text/javascript', body=data['script'])
             if name in ('aster.html', 'aster.css'):
@@ -117,6 +132,7 @@ def check(browser, data, width, height):
                         'assets/archivo.woff2', 'assets/mono.woff2'):
                 return route.fulfill(path=ROOT/'dist'/name)
             raise AssertionError(name)
+        chain = data['arcade'] if release else data
         body = req.post_data_json
         args, method = body['params'], body['method']
         if method == 'psy_get_latest_checkpoint_id':
@@ -125,12 +141,12 @@ def check(browser, data, width, height):
             value = req.url.startswith(f'https://realm{args[0] // 1048576}-')
         elif method == 'psy_get_user_contract_state_tree_leaf_hash':
             state, i = p.evaluate('window.state'), args[-1]
-            assert args == [1020, 1048576 if i else 524288, 1665, i]
-            value = data['rows'][i] if state == 'mint' or (state == 'grant' and i == 0) else '0'*64
+            assert args == [1020, 1048576 if i else 524288, 9001 if release else 1665, i]
+            value = chain['rows'][i] if state == 'mint' or (state == 'grant' and i == 0) else '0'*64
         elif method == 'psy_get_user_leaf_data':
             value = data['realm'][str(args[1])]
         elif method == 'psy_get_contract_code_definition':
-            value = data['code']
+            value = chain['code']
         elif method == 'psy_get_public_key_for_user_id':
             value = data['key'][str(args[0])]
         elif method == 'psy_get_user_registration_tree_merkle_proof':
@@ -457,8 +473,82 @@ def check(browser, data, width, height):
             click('check')
             expect(p.locator('#receipt')).to_be_visible()
             submitted_once()
+    # Aster also negotiates the generic SDK when the extension supports it.
+    # Local wallet mode must not imply a relay accepted anything.
+    p.goto(URL)
+    p.evaluate("window.arcade='arcade-v2';window.background='aster-v1'")
+    click('connect')
+    click('authorize')
+    expect(p.locator('#reward')).to_have_text('Session ready')
+    assert p.evaluate('window.grantArgs[1].background') == 'arcade-v2'
+    assert p.evaluate('window.grantArgs[1].transport') == 'wallet'
+    assert p.evaluate('window.grantArgs[1].methodHash') == data['methodHash']
+    play('11211112')
+    play('11212112')
+    expect(p.locator('#reward')).to_have_text('Safe to close this tab')
+    expect(p.locator('#status')).to_contain_text('Keep Chrome open and Psy Wallet unlocked')
+    assert 'Safe to quit Chrome' not in p.inner_text('#status')
+    submitted_once()
+    p.evaluate("window.state='mint'")
+    click('check')
+    expect(p.locator('#receipt')).to_be_visible()
+    p.goto(URL+'?game=moon-mirror')
+    expect(p.locator('#network')).to_contain_text('#1670')
+    expect(p.locator('#connect')).to_be_visible()
+    expect(p.locator('#reward')).to_have_text('Win twice to collect')
+    p.goto(URL+'?game=moon-mirror&practice=1')
+    expect(p.locator('#title')).to_have_text('Moon Mirror')
+    expect(p.locator('#reward')).to_have_text('Practice only')
+    expect(p.locator('#connect')).to_be_hidden()
+    play('121121221122')
+    expect(p.locator('#score')).to_have_text('12')
+    expect(p.frames[1].locator('#mode')).to_have_text('Moonrise!')
+    assert p.evaluate('window.grantCount') == 0
+
+    # A separate deployment on a creator origin uses its own scene, rules,
+    # fingerprint and score range. The browser sees only a tab acknowledgement.
+    release = data['arcade']['release']
+    host = LOOPBACK + 'aster.html?game=release'
+    p.goto(host)
+    expect(p.locator('#network')).to_contain_text('#9001')
+    click('connect')
+    click('authorize')
+    expect(p.locator('#status')).to_contain_text('Update Psy Wallet')
+    assert p.evaluate('window.grantCount') == 0
+    p.evaluate("window.arcade='arcade-v2';window.relay=true")
+    click('authorize')
+    expect(p.locator('#reward')).to_have_text('Session ready')
+    expect(p.locator('#help')).to_contain_text('at least 9')
+    assert p.evaluate('window.grantArgs') == ['qa-addr', dict(contractId=9001, expectedNonce=0,
+        method='settle_moon_pass', methodId=3969826962, methodHash=data['arcade']['methodHash'],
+        inputMax=[16777215, 16777215], ttlSeconds=900, background='arcade-v2',
+        transport='relay', release={k: release[k] for k in ('game','html','deployCp','fingerprint')})]
+    play('121121221122')
+    expect(p.locator('#first strong')).to_have_text('12 pts')
+    play(''.join(str((10856038 >> (2*i)) & 3) for i in range(12)))
+    expect(p.locator('#second strong')).to_have_text('9 pts')
+    expect(p.locator('#reward')).to_have_text('Safe to close this tab')
+    expect(p.locator('#status')).to_contain_text('until the wallet says')
+    expect(p.locator('#receipt')).to_be_hidden()
+    assert p.evaluate('window.execArgs') == ['fixture-handle', [10856025, 10856038]]
+    assert p.evaluate('[window.grantCount,window.execCount]') == [1, 1]
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    if output := os.environ.get('ASTER_QA_DIR'):
+        p.screenshot(path=Path(output) / f'moon-handoff-{width}.png', full_page=True)
+    p.goto(host+'&owner=524288')
+    expect(p.locator('#reward')).to_have_text('NFT confirmed')
+    assert p.input_value('#token') == '0x'+data['arcade']['rows'][3]
+    assert p.input_value('#receiptURL') == host+'&owner=524288'
+    assert p.evaluate('typeof window.psy') == 'undefined'
+    # Tampering with even a whitespace byte changes the collection commitment.
+    release = {**release,'html': release['html']+' '}
+    p.goto(host)
+    click('connect')
+    expect(p.locator('#status')).to_contain_text('does not match')
+    expect(p.locator('#authorize')).to_be_hidden()
+    assert p.evaluate('window.grantCount') == 0
     assert not errors, errors
-    print('Verified offline play, delayed grants, denials, account change, background handoff and receipt at', width)
+    print('Verified offline play, delayed grants, denials, account change, Aster and Moon Mirror handoffs and receipts at', width)
     ctx.close()
 
 

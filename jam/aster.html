@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#111c4f">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Hs7G9joOKbBKJ9d95YF5Lu60by4K4YvFxDOOLe6toh0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Hs7G9joOKbBKJ9d95YF5Lu60by4K4YvFxDOOLe6toh0=' 'sha256-utmxQuygerXtAwY29mBvZlZwUsZ4fPbjBGHCKmRU5ug='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self' https://coordinator-stg.psy-protocol.xyz https://realm0-stg.psy-protocol.xyz https://realm1-stg.psy-protocol.xyz; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" href="assets/ghost.png">
-<link rel="stylesheet" href="aster.css?v=5552c316a7c6">
-<script defer src="aster.js?v=5552c316a7c6"></script>
+<link rel="stylesheet" href="aster.css?v=10b91d5bdcc9">
+<script defer src="aster.js?v=10b91d5bdcc9"></script>
 <title>Aster’s Return · Psy Arcade</title>
 </head>
 <body>
@@ -17,12 +17,13 @@
   <nav aria-label="Explore"><a href="./#games">All games</a><a href="guide.html">Developer guide ↗</a></nav>
 </header>
 <main>
-<div class="stage">
+<p id="loading" role="status">Loading game…</p>
+<div class="stage" hidden>
   <section class="play" aria-labelledby="title">
     <div class="overline"><span id="network">Psy Staging</span><span id="mode">Free practice</span></div>
     <h1 id="title">Aster’s Return</h1>
     <p class="pitch">Guide a lost comet home. Drift for fuel and ignite on a tailwind.</p>
-    <div class="stats"><span>Turn <b id="turn">0</b> / 8</span><span>Score <b id="score">0</b></span><span>Goal <b>30</b></span></div>
+    <div class="stats"><span>Turn <b id="turn">0</b> / <span id="turns">8</span></span><span>Score <b id="score">0</b></span><span>Goal <b id="goal">30</b></span></div>
     <iframe title="Aster’s flight path" id="scene" sandbox="allow-scripts" referrerpolicy="no-referrer" tabindex="-1"></iframe>
     <div class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <p id="round" aria-live="polite">Eight turns. Watch for double wind on turns 3 and 8.</p>
@@ -64,13 +65,13 @@
     <details id="terms">
       <summary>Session terms and fees</summary>
       <p>The first on-chain grant pairs this owner with a dedicated SD Key for this collection. The session lasts up to 15 minutes. The grant lasts up to 360 checkpoints.</p>
-      <p>Keep the game open until Psy Wallet accepts both wins for background settlement or the NFT is confirmed. After the wallet takes over, keep Chrome open and Psy Wallet unlocked. Closing the game will not cancel settlement.</p>
+      <p>Keep the game open until Psy Wallet accepts both wins for background settlement or the NFT is confirmed. Keep Chrome open and Psy Wallet unlocked. If your wallet uses a relay, you may exit Chrome once the wallet confirms the handoff with “Safe to quit Chrome”. Closing the game will not cancel settlement.</p>
       <p>Allow up to 1.000064 test PSY in fees plus 1.000064 test PSY for the SD Key to settle. Ending an unused session stops automatic submission. Any on-chain grant remains until it expires or is revoked. Fees already paid are final. See Psy Wallet for exact amounts.</p>
       <p>Both winning replays are public. One non-transferable NFT per owner. No payout or Passport rewards.</p>
     </details>
   </section>
 </div>
-<noscript>Enable JavaScript to play Aster’s Return.</noscript>
+<noscript>Enable JavaScript to play.</noscript>
 </main>
 </body>
 </html>

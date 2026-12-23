@@ -1,4 +1,4 @@
-// Public, checkpoint-consistent reads for Aster's Return. No wallet calls.
+// Public, checkpoint-consistent reads for delegated Arcade releases. No wallet calls.
 // The delegate ID always comes from the owner's grant, never a receipt URL.
 import {contractAt, readLeaves} from './chain.js'
 import {verifiedRegistration} from './moon-scope.js'
@@ -18,25 +18,25 @@ export function parseOwner(value) {
 }
 const methods=[['authorize_moon',3901050046,2],['revoke_moon',2984929841,1],['settle_moon_pass',3969826962,4]]
 
-function check(ok,message='Inconsistent Aster records on Psy Staging.') {
+function check(ok,message='Inconsistent Arcade records on Psy Staging.') {
   if(!ok)throw Error(message)
 }
 
-export async function verifyAsterCode(code){
-  function pin(ok){check(ok,'The Staging contract does not match Aster’s Return. Do not sign.')}
+export async function verifyAsterCode(code,release=plan){
+  function pin(ok){check(ok,'The Staging contract does not match this game. Do not sign.')}
   pin(code?.state_tree_height===4&&code.map_layout_opening==null&&Array.isArray(code.functions)&&code.functions.length===3)
   for(const [name,id,inputs] of methods){
     const fn=code.functions.find(row=>row?.method_id===id)
-    pin(plan.methods[name]===id&&fn?.num_inputs===inputs&&fn.num_outputs===0&&fn.vm_type===1&&
-      Array.isArray(fn.code)&&fn.code.every(n=>Number.isInteger(n)&&n>=0&&n<=255))
+    pin(release.methods[name]===id&&fn?.num_inputs===inputs&&fn.num_outputs===0&&fn.vm_type===1&&
+      Array.isArray(fn.code)&&fn.code.length>0&&fn.code.length<=1048576&&fn.code.every(n=>Number.isInteger(n)&&n>=0&&n<=255))
     const bytes=await crypto.subtle.digest('SHA-256',Uint8Array.from(fn.code))
-    pin(Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')===plan.codeSha256[name])
+    pin(Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')===release.codeSha256[name])
   }
 }
 
-export function winningScore(moves){
-  const result=replay(game.rules,moves)
-  for(let i=0;i<game.rules.turns;i++)check(((moves>>>(2*i))&3)!==0)
+export function winningScore(moves,rules=game.rules){
+  const result=replay(rules,moves)
+  for(let i=0;i<rules.turns;i++)check(((moves>>>(2*i))&3)!==0)
   check(result.win)
   return result.points
 }
@@ -45,7 +45,7 @@ function quad(row,valid){return Array.isArray(row)&&row.length===4&&[0,1,2,3].ev
 const same=(row,hash)=>quad(row,n=>typeof n==='string')&&hash.every((n,i)=>row[i]===String(n))
 const empty=row=>row.every(n=>n===0)
 
-export function decodeAster({cid,deployCp,owner,cp,grant,records}){
+export function decodeAster({cid,deployCp,owner,cp,grant,records},release=plan,rules=game.rules){
   check(word(cid)&&cid>0&&word(deployCp)&&deployCp>0&&account(owner)&&word(cp)&&cp>=deployCp&&quad(grant,word))
   const [nonce,delegate,deadline,start]=grant
   const base={cid,owner,cp,nonce,delegate,deadline,start,claimed:false,active:false,tokenId:'',runs:[],scores:[],total:0}
@@ -67,8 +67,8 @@ export function decodeAster({cid,deployCp,owner,cp,grant,records}){
   // Renewals or revocations cannot invalidate a previous immutable mint.
   check(settled===nonce ? execution>=start&&execution<=start+360 : execution<=start)
   const runs=plays.slice(0,2),scores=plays.slice(2)
-  check(runs.every((n,i)=>winningScore(n)===scores[i])&&total===scores[0]+scores[1])
-  check(same(token,assetToken(cid,owner))&&same(metadata,assetMetadata(plan.metadataSha256)))
+  check(runs.every((n,i)=>winningScore(n,rules)===scores[i])&&total===scores[0]+scores[1])
+  check(same(token,assetToken(cid,owner))&&same(metadata,assetMetadata(release.metadataSha256)))
   return {...base,claimed:true,execution,settled,runs,scores,total,tokenId:hashOutToHex(token.map(BigInt))}
 }
 
@@ -78,7 +78,7 @@ export function fingerprintHex(input){
   return input.slice(-64).toLowerCase()
 }
 
-export async function readAster({cid,deployCp,fingerprint},owner,expectedFingerprint){
+export async function readAster({cid,deployCp,fingerprint},owner,expectedFingerprint,release=plan,rules=game.rules){
   check(word(cid)&&cid>0&&word(deployCp)&&deployCp>0,'Deployment not confirmed. Free practice is available.')
   check(account(owner),'Use a registered Staging account.')
   const {cp,leaves:[grant]}=await readLeaves(cid,owner,1,1)
@@ -88,10 +88,10 @@ export async function readAster({cid,deployCp,fingerprint},owner,expectedFingerp
   const [scope,records]=await Promise.all([
     delegate?verifiedRegistration({delegate,cp}):null,
     delegate?readLeaves(cid,delegate,4,2,cp,1):null,
-    contractAt(cp,cid).then(verifyAsterCode),
+    contractAt(cp,cid).then(code=>verifyAsterCode(code,release)),
     verifiedRegistration({delegate:owner,cp}),
   ])
-  const state=decodeAster({...request,records:records?.leaves})
+  const state=decodeAster({...request,records:records?.leaves},release,rules)
   // Registration verifies the public key. Only a separately obtained expected
   // fingerprint identifies the policy. Never treat an observed hash as a pin.
   if(delegate&&fingerprint) {
