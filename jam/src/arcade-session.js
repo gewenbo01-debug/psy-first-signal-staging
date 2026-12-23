@@ -5,6 +5,8 @@ import {activeUid,connectPilot,exclusive,txHash} from './chain.js'
 import {account,fingerprintHex,readAster,winningScore} from './aster-chain.js'
 
 export const arcadeMode='arcade-v2'
+// The wallet reserves the last six minutes of a background session for settlement.
+export const playDeadline=expiresAt=>expiresAt-360_000
 export const pendingKey=(cid,owner)=>['psy-aster','staging',cid,owner].join(':')
 const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=0xffffffff
 const check=(ok,reason)=>{if(!ok)throw Error(reason)}
@@ -72,16 +74,18 @@ export async function openArcadeGame(input){
       const {sessionId,expiresAt,background}=response??{}
       check(background===arcadeMode&&typeof sessionId==='string'&&sessionId&&
         Number.isSafeInteger(expiresAt)&&expiresAt>Date.now(),'Invalid Psy Wallet session.')
+      const playUntil=playDeadline(expiresAt)
+      check(playUntil>Date.now(),'Play window closed. Start a new session.')
       const nonce=state.nonce+1,transport=prompt.transport
       let used=false
       async function settle(first,second){
-        check(!used&&Date.now()<expiresAt,'Session expired or used.')
+        check(!used&&Date.now()<playUntil,'Session expired or used.')
         score(first)
         score(second)
         used=true
         return exclusive(key,async()=>{
           check(wallet===window.psy&&await activeUid(wallet,address)===owner,'Reconnect Psy Wallet.')
-          check(Date.now()<expiresAt,'Session expired or used.')
+          check(Date.now()<playUntil,'Session expired or used.')
           check(localStorage.getItem(key)===null,pendingMessage)
           const runs=[first,second]
           const record=JSON.stringify({action:'settle',nonce,background,transport,runs,startedAt:Date.now()})
@@ -106,7 +110,7 @@ export async function openArcadeGame(input){
         used=true
         return wallet.request({method:'psy_endSession',params:[sessionId]})
       }
-      return Object.freeze({owner,nonce,expiresAt,transport,settle,end})
+      return Object.freeze({owner,nonce,expiresAt,playUntil,transport,settle,end})
     })
   }
   return Object.freeze({cid,binding,artifactHash,read,score,authorize,prepare})

@@ -2409,6 +2409,7 @@
   async function compileDelegated(game, html) {
     const snapshot = structuredClone(game);
     validateEntry({ game: snapshot, html, proof: null }, true);
+    if (/[\p{Bidi_Control}\p{Zl}\p{Zp}]/u.test(snapshot.title)) throw Error("Unsupported wallet title.");
     if (!html.trim()) throw Error("Missing game scene.");
     const binding = await bindingHash(snapshot, html);
     const { rules } = snapshot;
@@ -2434,6 +2435,7 @@
 
   // src/arcade-session.js
   var arcadeMode = "arcade-v2";
+  var playDeadline = (expiresAt) => expiresAt - 36e4;
   var pendingKey2 = (cid, owner) => ["psy-aster", "staging", cid, owner].join(":");
   var positive = (n) => Number.isSafeInteger(n) && n > 0 && n <= 4294967295;
   var check4 = (ok, reason) => {
@@ -2511,16 +2513,18 @@
         const response = await prompt.request();
         const { sessionId, expiresAt, background } = response ?? {};
         check4(background === arcadeMode && typeof sessionId === "string" && sessionId && Number.isSafeInteger(expiresAt) && expiresAt > Date.now(), "Invalid Psy Wallet session.");
+        const playUntil = playDeadline(expiresAt);
+        check4(playUntil > Date.now(), "Play window closed. Start a new session.");
         const nonce = state.nonce + 1, transport = prompt.transport;
         let used = false;
         async function settle(first, second) {
-          check4(!used && Date.now() < expiresAt, "Session expired or used.");
+          check4(!used && Date.now() < playUntil, "Session expired or used.");
           score3(first);
           score3(second);
           used = true;
           return exclusive(key, async () => {
             check4(wallet === window.psy && await activeUid(wallet, address) === owner, "Reconnect Psy Wallet.");
-            check4(Date.now() < expiresAt, "Session expired or used.");
+            check4(Date.now() < playUntil, "Session expired or used.");
             check4(localStorage.getItem(key) === null, pendingMessage);
             const runs = [first, second];
             const record = JSON.stringify({ action: "settle", nonce, background, transport, runs, startedAt: Date.now() });
@@ -2544,7 +2548,7 @@
           used = true;
           return wallet.request({ method: "psy_endSession", params: [sessionId] });
         }
-        return Object.freeze({ owner, nonce, expiresAt, transport, settle, end: end2 });
+        return Object.freeze({ owner, nonce, expiresAt, playUntil, transport, settle, end: end2 });
       });
     }
     return Object.freeze({ cid, binding, artifactHash, read: read2, score: score3, authorize, prepare });
@@ -3277,7 +3281,7 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
     let phase = "intro", moves = [], result = evaluate(rules, moves), attempt;
     const playing = () => phase === "playing";
     const provisional = () => session && pending2?.action === "grant" && session.nonce === pending2.nonce + 1;
-    const authorized = () => session?.sessionId && !pending2 && state && !state.claimed && session.expiresAt > Date.now() && (isBackground(session.background) ? state.nonce + 1 === session.nonce : state.active && state.nonce === session.nonce && state.delegate === session.delegate && state.delegateFingerprint === session.fingerprint);
+    const authorized = () => session?.sessionId && !pending2 && state && !state.claimed && session.playUntil > Date.now() && (isBackground(session.background) ? state.nonce + 1 === session.nonce : state.active && state.nonce === session.nonce && state.delegate === session.delegate && state.delegateFingerprint === session.fingerprint);
     const ready = () => session && session.runs.length < 2 && (provisional() || authorized());
     const backgroundPending = () => pending2?.action === "settle" && isBackground(pending2.background);
     const delayed = () => backgroundPending() && (pending2 === timedOut || !Number.isSafeInteger(pending2.startedAt) || pending2.startedAt > Date.now() || Date.now() - pending2.startedAt >= ttl);
@@ -3315,6 +3319,12 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
         draw();
       }, Math.max(0, request.startedAt + ttl - Date.now()));
     }
+    function updateClock() {
+      const clock = $("timeLeft");
+      if (!clock || !session?.playUntil) return;
+      const secs = Math.max(0, Math.ceil((session.playUntil - Date.now()) / 1e3));
+      clock.textContent = " \xB7 " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0") + " left to play";
+    }
     function draw() {
       const claimed = state?.claimed, active = !!ready();
       const scores = claimed ? state.scores : (backgroundPending() ? pending2.runs : session?.runs ?? []).map(winningScore2);
@@ -3333,9 +3343,15 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
         $(id).classList.toggle("won", scores[i] != null);
         $(id).querySelector("strong").textContent = scores[i] != null ? scores[i] + " pts" : "\u2014";
       }
-      $("help").textContent = claimed ? state.total + " points \xB7 Non-transferable" : receiptMode ? state ? "No NFT for owner " + owner + " at checkpoint " + state.cp + "." : "Checking the public receipt. No wallet required." : delayedJob ? "We could not confirm your NFT. Your two scores are saved. No further transaction will be sent from this page." : handedOff ? "Psy Wallet has both wins. It will settle them in the background and notify you when Twin Orbits arrives." : backgroundPending() ? session ? "Keep this game open until Psy Wallet accepts your wins." : "Your settlement is pending. This page checks Staging for your NFT automatically." : background ? local ? "Play now. Wins stay in this tab until you approve the session in Psy Wallet." : count === 2 ? "Keep this game open until Psy Wallet accepts your wins." : "Win twice within 9 minutes. Score at least " + target + " each time. Psy Wallet will settle both wins and notify you when your NFT arrives." : local ? count === 2 ? "Both wins are saved in this tab. They submit automatically once the grant is verified." : "Score " + target + " or more twice. Your wins stay in this tab until Psy Wallet and Staging confirm the grant." : settling ? "You can switch tabs or practice. Keep this tab open and Psy Wallet unlocked. Your NFT appears here after confirmation." : pending2 ? "Checking a previous request. Keep this tab open. Practice scores do not count." : active ? "Score " + target + " or more to win. A loss keeps your earlier win. Your second win automatically submits both replays." : !live ? "Play for free without a wallet. This version has no Staging deployment and awards no NFT." : pilot ? "Play as soon as you approve. Both winning replays go public automatically. Allow up to 2.000128 test PSY." : "Approve one SD Key session in Psy Wallet. Score " + target + " or more twice to mint automatically. Free practice is separate.";
+      $("help").textContent = claimed ? state.total + " points \xB7 Non-transferable" : receiptMode ? state ? "No NFT for owner " + owner + " at checkpoint " + state.cp + "." : "Checking the public receipt. No wallet required." : delayedJob ? "We could not confirm your NFT. Your two scores are saved. No further transaction will be sent from this page." : handedOff ? "Psy Wallet has both wins. It will settle them in the background and notify you when Twin Orbits arrives." : backgroundPending() ? session ? "Keep this game open until Psy Wallet accepts your wins." : "Your settlement is pending. This page checks Staging for your NFT automatically." : background ? local ? "Play now. Wins stay in this tab until you approve the session in Psy Wallet." : count === 2 ? "Keep this game open until Psy Wallet accepts your wins." : "Win twice within 9 minutes. Score at least " + target + " each time. Psy Wallet will settle both wins and notify you when your NFT arrives." : local ? count === 2 ? "Both wins are saved in this tab. They submit automatically once the grant is verified." : "Score " + target + " or more twice. Your wins stay in this tab until Psy Wallet and Staging confirm the grant." : settling ? "You can switch tabs or practice. Keep this tab open and Psy Wallet unlocked. Your NFT appears here after confirmation." : pending2 ? "Checking a previous request. Keep this tab open. Practice scores do not count." : active ? "Score " + target + " or more to win. A loss keeps your earlier win. Your second win automatically submits both replays." : !live ? "Play for free without a wallet. Practice rounds do not count toward the NFT." : pilot ? "Play as soon as you approve. Both winning replays go public automatically. Allow up to 2.000128 test PSY." : "Approve one SD Key session in Psy Wallet. Score " + target + " or more twice to mint automatically. Free practice is separate.";
       $("grant").hidden = !state;
       if (state) $("grant").textContent = "Owner " + owner + (delayedJob ? " \xB7 Receipt unconfirmed" : background ? " \xB7 " + (local ? "Approval pending" : "One session approved") : backgroundPending() ? " \xB7 Settlement pending" : local ? " \xB7 Grant pending" : state.delegate ? " \xB7 Delegate " + state.delegate + (claimed ? " \xB7 Mint checkpoint " + state.execution : state.active ? " \xB7 Grant through checkpoint " + state.deadline : state.deadline ? " \xB7 Grant expired" : " \xB7 Grant revoked") : " \xB7 No grant");
+      if (active && background && !local && session.playUntil) {
+        const clock = document.createElement("span");
+        clock.id = "timeLeft";
+        $("grant").append(clock);
+        updateClock();
+      }
       $("connect").hidden = !live || receiptMode || !!pilot || playing();
       $("authorize").hidden = receiptMode || !pilot || !state || !!claimed || !!pending2 || active || playing() || settling;
       $("authorize").textContent = state?.nonce ? "Renew in Psy Wallet" : "Authorize in Psy Wallet";
@@ -3442,14 +3458,23 @@ for(let j=1;j<=82;j++)dust.insertAdjacentHTML('beforeend','<circle cx="'+(j*113%
         Object.assign(draft, { delegate, fingerprint: fingerprintHex(response.fingerprint) });
       }
       if (session !== draft) throw Error("The local session changed. Check Psy Wallet.");
-      const saved = Object.assign(draft, { sessionId, expiresAt });
+      const playUntil = isBackground(draft.background) ? playDeadline(expiresAt) : expiresAt;
+      if (playUntil <= Date.now()) throw Error("Session blocked: Play time ended. Renew in Psy Wallet.");
+      const saved = Object.assign(draft, { sessionId, expiresAt, playUntil });
       clearTimeout(expiry);
-      expiry = setTimeout(() => {
+      function tick() {
         if (session !== saved || pending2?.action === "settle") return;
+        const ms = playUntil - Date.now();
+        if (ms > 0) {
+          updateClock();
+          expiry = setTimeout(tick, Math.min(ms, 1e3));
+          return;
+        }
         session = null;
-        status("Session expired. Renew to start two new rounds.", true);
+        status("Play time ended. Renew in Psy Wallet to start two new rounds.", true);
         draw();
-      }, Math.max(0, expiresAt - Date.now()));
+      }
+      tick();
     }
     async function send(action) {
       if (receiptMode || !pilot || pending2 || !state || state.claimed) return;

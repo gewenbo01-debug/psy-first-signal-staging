@@ -149,3 +149,20 @@ test('a mismatched acknowledgement or lost response blocks another submission',a
   assert.ok(localStorage.getItem(storageKey))
   await assert.rejects(client.authorize(),/Do not submit/)
 })
+
+test('reject titles that cannot be displayed in the wallet before deployment',async()=>{
+  const {game,html}=moon()
+  for(const ch of ['\u061c','\u200e','\u200f','\u2028','\u2029']){
+    await assert.rejects(compileDelegated({...game,title:'Moon'+ch+'Mirror'},html),/Unsupported wallet title/)
+  }
+})
+
+test('the play cutoff precedes settlement expiry and never stores a late handoff',async t=>{
+  const {client,submissions}=await fixture(t)
+  const session=await client.authorize()
+  assert.equal(session.playUntil,session.expiresAt-360_000)
+  t.mock.method(Date,'now',()=>session.playUntil)
+  await assert.rejects(session.settle(perfect,exact),/expired/)
+  assert.equal(localStorage.getItem(storageKey),null)
+  assert.equal(submissions.length,0)
+})

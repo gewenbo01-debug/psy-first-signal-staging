@@ -3,7 +3,7 @@ import {sceneDocument} from './creator-player.js'
 import {evaluate,validateGame} from './creator-rules.js'
 import {account,fingerprintHex,parseOwner,publicGame,winningScore as checkedScore} from './aster-chain.js'
 import {backgroundMode,prepareAuthorization,execute,end} from './aster-wallet.js'
-import {arcadeMode,openArcadeGame,pendingKey} from './arcade-session.js'
+import {arcadeMode,openArcadeGame,pendingKey,playDeadline} from './arcade-session.js'
 import moonGame from '../examples/moon-mirror/game.json'
 import moonDeployment from '../moon-sd/deployment.json'
 import moonScene from '../examples/moon-mirror/scene.html'
@@ -95,7 +95,7 @@ const playing=()=>phase==='playing'
 const provisional=()=>session&&pending?.action==='grant'&&session.nonce===pending.nonce+1
 // Background consent covers one handoff. The wallet verifies its grant before
 // submitting. Legacy sessions still require a confirmed grant here as well.
-const authorized=()=>session?.sessionId&&!pending&&state&&!state.claimed&&session.expiresAt>Date.now()&&
+const authorized=()=>session?.sessionId&&!pending&&state&&!state.claimed&&session.playUntil>Date.now()&&
   (isBackground(session.background)?state.nonce+1===session.nonce:
     state.active&&state.nonce===session.nonce&&state.delegate===session.delegate&&state.delegateFingerprint===session.fingerprint)
 const ready=()=>session&&session.runs.length<2&&(provisional()||authorized())
@@ -145,6 +145,13 @@ function watchHandoff(){
   },Math.max(0,request.startedAt+ttl-Date.now()))
 }
 
+function updateClock(){
+  const clock=$('timeLeft')
+  if(!clock||!session?.playUntil)return
+  const secs=Math.max(0,Math.ceil((session.playUntil-Date.now())/1000))
+  clock.textContent=' · '+Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')+' left to play'
+}
+
 function draw(){
   const claimed=state?.claimed,active=!!ready()
   const scores=claimed?state.scores:(backgroundPending()?pending.runs:session?.runs??[]).map(winningScore)
@@ -181,7 +188,7 @@ function draw(){
     settling?'You can switch tabs or practice. Keep this tab open and Psy Wallet unlocked. Your NFT appears here after confirmation.':
     pending?'Checking a previous request. Keep this tab open. Practice scores do not count.':
     active?'Score '+target+' or more to win. A loss keeps your earlier win. Your second win automatically submits both replays.':
-    !live?'Play for free without a wallet. This version has no Staging deployment and awards no NFT.':
+    !live?'Play for free without a wallet. Practice rounds do not count toward the NFT.':
     pilot?'Play as soon as you approve. Both winning replays go public automatically. Allow up to 2.000128 test PSY.':
     'Approve one SD Key session in Psy Wallet. Score '+target+' or more twice to mint automatically. Free practice is separate.'
   $('grant').hidden=!state
@@ -189,6 +196,12 @@ function draw(){
     (delayedJob?' · Receipt unconfirmed':background?' · '+(local?'Approval pending':'One session approved'):backgroundPending()?' · Settlement pending':
       local?' · Grant pending':state.delegate?' · Delegate '+state.delegate+(claimed?' · Mint checkpoint '+state.execution:
       state.active?' · Grant through checkpoint '+state.deadline:state.deadline?' · Grant expired':' · Grant revoked'):' · No grant')
+  if(active&&background&&!local&&session.playUntil){
+    const clock=document.createElement('span')
+    clock.id='timeLeft'
+    $('grant').append(clock)
+    updateClock()
+  }
   $('connect').hidden=!live||receiptMode||!!pilot||playing()
   $('authorize').hidden=receiptMode||!pilot||!state||!!claimed||!!pending||active||playing()||settling
   $('authorize').textContent=state?.nonce?'Renew in Psy Wallet':'Authorize in Psy Wallet'
@@ -293,14 +306,23 @@ function remember(response,draft){
   }
   if(session!==draft)throw Error('The local session changed. Check Psy Wallet.')
   // Preserve object identity so a flight in progress can finish normally.
-  const saved=Object.assign(draft,{sessionId,expiresAt})
+  const playUntil=isBackground(draft.background)?playDeadline(expiresAt):expiresAt
+  if(playUntil<=Date.now())throw Error('Session blocked: Play time ended. Renew in Psy Wallet.')
+  const saved=Object.assign(draft,{sessionId,expiresAt,playUntil})
   clearTimeout(expiry)
-  expiry=setTimeout(()=>{
+  function tick(){
     if(session!==saved||pending?.action==='settle')return
+    const ms=playUntil-Date.now()
+    if(ms>0){
+      updateClock()
+      expiry=setTimeout(tick,Math.min(ms,1000))
+      return
+    }
     session=null
-    status('Session expired. Renew to start two new rounds.',true)
+    status('Play time ended. Renew in Psy Wallet to start two new rounds.',true)
     draw()
-  },Math.max(0,expiresAt-Date.now()))
+  }
+  tick()
 }
 
 async function send(action){

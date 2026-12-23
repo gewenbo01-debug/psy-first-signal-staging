@@ -480,6 +480,7 @@ def check(browser, data, width, height):
     click('connect')
     click('authorize')
     expect(p.locator('#reward')).to_have_text('Session ready')
+    expect(p.locator('#timeLeft')).to_contain_text('left to play')
     assert p.evaluate('window.grantArgs[1].background') == 'arcade-v2'
     assert p.evaluate('window.grantArgs[1].transport') == 'wallet'
     assert p.evaluate('window.grantArgs[1].methodHash') == data['methodHash']

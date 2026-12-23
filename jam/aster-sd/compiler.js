@@ -7,6 +7,8 @@ import {delegatedTemplate} from './template.js'
 export async function compileDelegated(game,html){
   const snapshot=structuredClone(game)
   validateEntry({game:snapshot,html,proof:null},true)
+  // A title must be renderable verbatim in both the approval and the receipt.
+  if(/[\p{Bidi_Control}\p{Zl}\p{Zp}]/u.test(snapshot.title))throw Error('Unsupported wallet title.')
   if(!html.trim())throw Error('Missing game scene.')
   const binding=await bindingHash(snapshot,html)
   const {rules}=snapshot
