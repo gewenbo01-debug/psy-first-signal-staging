@@ -2,14 +2,19 @@
 
 A temporary browser uses the real UI and wallet adapter with fake provider
 responses. Every HTTP request is answered locally. There are no real accounts.
+Set ASTER_QA_DIR to save offline screenshots of each background operation.
 """
 import json
+import os
 from pathlib import Path
+import re
 from subprocess import check_output
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = "http://127.0.0.1:41807/"
+# Intercept both origins locally. Only the official path may use the handoff.
+SITE = "https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/"
+LOOPBACK = "http://127.0.0.1:41807/"
 URL = SITE + "aster.html"
 BUNDLE = r"""
 import {build} from 'esbuild'
@@ -27,7 +32,7 @@ const hash=row=>hashOutToHex(row.map(BigInt)).slice(2)
 const zero=hash([0,0,0,0])
 const data={code,key:{},proof:{},realm:{},methodHash:plan.codeSha256.settle_moon_pass,
   rows:[hash([1,1048576,1370,1010]),hash([524288,1,1019,62]),hash([38245,38501,30,32]),
-    hash(assetToken(321,524288)),hash(assetMetadata(plan.metadataSha256))]}
+    hash(assetToken(1665,524288)),hash(assetMetadata(plan.metadataSha256))]}
 // The two accounts occupy registration paths 2 and 1, in different realms.
 for(const [uid,index] of [[524288,2],[1048576,1]]){
   const key=data.key[uid]={fingerprint:hash([1111,uid,2222,3333]),public_key_param:hash([8181,uid,8833,841])}
@@ -44,7 +49,7 @@ if(data.proof[1].root!==data.proof[2].root)throw Error('Inconsistent test regist
 const bundle=await build({entryPoints:['src/aster-ui.js'],platform:'browser',target:'es2022',format:'iife',
   bundle:true,write:false,minify:true,loader:{'.html':'text'},plugins:[{name:'fixture',setup(api){
     api.onLoad({filter:/aster-sd\/deployment\.json$/},()=>({
-      contents:JSON.stringify({cid:321,creator:524288,deployCp:1000}),loader:'json'
+      contents:JSON.stringify({cid:1665,creator:524288,deployCp:1000}),loader:'json'
     }))
   }}]})
 console.log(JSON.stringify({...data,script:bundle.outputFiles[0].text}))
@@ -53,22 +58,36 @@ console.log(JSON.stringify({...data,script:bundle.outputFiles[0].text}))
 PROVIDER = """
 if(top===self&&location.search){window.state='mint'}else if(top===self){
   window.state='none'
+  window.grantCount=window.execCount=0
+  window.selected='qa-addr'
+  const gate=name=>new Promise((resolve,reject)=>{
+    window[name]={resolve,reject:(message='User rejected')=>reject(Error(message))}
+    document.documentElement.dataset.qaPending=name
+  }).finally(()=>{delete document.documentElement.dataset.qaPending})
   window.psy={
-    requestAccounts:async()=>['qa-addr'],accounts:async()=>['qa-addr'],
+    requestAccounts:async()=>[window.selected],accounts:async()=>[window.selected],
     request:async({method,params})=>{
       if(method==='psy_getNetworkConfig')return {coordinator_configs:[{rpc_url:['https://coordinator-stg.psy-protocol.xyz']}]}
-      if(method==='psy_getWalletBuildInfo')return {mode:'staging',capabilities:window.mode==='old'?{}:{sessions:'sd-key/1'}}
+      if(method==='psy_getWalletBuildInfo')return {mode:'staging',capabilities:window.mode==='old'?{}:
+        {sessions:'sd-key/1',backgroundSettlement:window.background}}
       if(method==='psy_getUserId')return 524288
       if(method==='psy_requestSession'){
+        window.grantCount++
         window.grantArgs=params
         if(window.mode==='reject')throw Error('User rejected')
-        window.state='grant'
+        if(window.mode==='delayed')await gate('grantReply')
+        if(params[1].background)return {background:'aster-v1',sessionId:'fixture-handle',expiresAt:Date.now()+900000,
+          ...window.consentOverride}
+        if(!window.staleRead)window.state='grant'
         return {sessionId:'fixture-handle',delegate:1048576,expiresAt:Date.now()+900000,fingerprint:'FINGERPRINT'}
       }
       if(method==='psy_executeSession'){
         window.execArgs=params
-        window.execCount=(window.execCount||0)+1
+        window.execCount++
         if(window.mode==='timeout')throw Error('Response interrupted')
+        if(window.mode==='delayed')await gate('settleReply')
+        if(window.grantArgs[1].background)
+          return {accepted:true,background:'aster-v1',owner:524288,nonce:1,...window.ackOverride}
         window.state='mint'
         return {submitted:true}
       }
@@ -83,17 +102,13 @@ def check(browser, data, width, height):
     touch = width < 600
     ctx = browser.new_context(viewport=dict(width=width, height=height), has_touch=touch,
                               is_mobile=touch)
-    p = ctx.new_page()
-    p.set_default_timeout(12000)
     errors = []
-    p.on('pageerror', lambda error: errors.append(str(error)))
-    p.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
-    p.add_init_script(PROVIDER.replace('FINGERPRINT', data['key']['1048576']['fingerprint']))
 
     def handle(route):
         req = route.request
-        if req.url.startswith(SITE):
-            name = req.url.split('?')[0][len(SITE):]
+        if req.url.startswith((SITE, LOOPBACK)):
+            base = SITE if req.url.startswith(SITE) else LOOPBACK
+            name = req.url.split('?')[0][len(base):]
             if name == 'aster.js':
                 return route.fulfill(content_type='text/javascript', body=data['script'])
             if name in ('aster.html', 'aster.css'):
@@ -110,7 +125,7 @@ def check(browser, data, width, height):
             value = req.url.startswith(f'https://realm{args[0] // 1048576}-')
         elif method == 'psy_get_user_contract_state_tree_leaf_hash':
             state, i = p.evaluate('window.state'), args[-1]
-            assert args == [1020, 1048576 if i else 524288, 321, i]
+            assert args == [1020, 1048576 if i else 524288, 1665, i]
             value = data['rows'][i] if state == 'mint' or (state == 'grant' and i == 0) else '0'*64
         elif method == 'psy_get_user_leaf_data':
             value = data['realm'][str(args[1])]
@@ -126,16 +141,80 @@ def check(browser, data, width, height):
             raise AssertionError(method)
         route.fulfill(json={'jsonrpc': '2.0', 'id': 1, 'result': value}, headers={'access-control-allow-origin': '*'})
 
-    p.route('**/*', handle)
+    def open_tab():
+        page = ctx.new_page()
+        page.set_default_timeout(12000)
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.on('console', lambda msg: errors.append(msg.text) if msg.type in ('error', 'warning') else None)
+        page.add_init_script(PROVIDER.replace('FINGERPRINT', data['key']['1048576']['fingerprint']))
+        return page
+
+    ctx.route('**/*', handle)
+    p = open_tab()
 
     def click(name):
         (p.tap if touch else p.click)('#' + name)
 
-    def play(moves):
-        click('start')
+    def choose(moves):
         for move in moves:
             click('move' + move)
 
+    def play(moves):
+        click('start')
+        choose(moves)
+
+    def capture(stage):
+        expect(p).to_have_url(URL)
+        expect(p).to_have_title('Aster’s Return · Psy Arcade')
+        expect(p.locator('.stage')).to_be_visible()
+        expect(p.locator('vite-error-overlay, nextjs-portal')).to_have_count(0)
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'), (stage, width)
+        assert not errors, errors
+        if output := os.environ.get('ASTER_QA_DIR'):
+            folder = Path(output)
+            folder.mkdir(parents=True, exist_ok=True)
+            p.screenshot(path=folder / f'{stage}-{width}.png', full_page=True)
+
+    def start_delayed_session(background=False):
+        p.goto(URL)
+        click('connect')
+        expect(p.locator('#authorize')).to_be_enabled()
+        if background:
+            p.evaluate("window.background='aster-v1'")
+        p.evaluate("window.mode='delayed'")
+        click('authorize')
+        expect(p.locator('html')).to_have_attribute('data-qa-pending', 'grantReply')
+        expect(p.locator('#start')).to_contain_text('win 1')
+        expect(p.locator('#start')).to_be_enabled()
+        assert p.evaluate('[window.state, window.grantCount, window.execCount]') == ['none', 1, 0]
+        if background:
+            assert p.evaluate("window.grantArgs[1].background") == 'aster-v1'
+            assert not p.evaluate("localStorage.getItem('psy-aster:staging:1665:524288')")
+
+    def two_wins():
+        play('11211112')
+        expect(p.locator('#start')).to_contain_text('win 2')
+        play('11212112')
+        scores()
+        expect(p.locator('#receipt')).to_be_hidden()
+        assert p.evaluate('[window.state, window.execCount]') == ['none', 0]
+
+    def scores():
+        expect(p.locator('#first strong')).to_have_text('30 pts')
+        expect(p.locator('#second strong')).to_have_text('32 pts')
+
+    def submitted_once():
+        assert p.evaluate('[window.grantCount, window.execCount]') == [1, 1]
+        assert p.evaluate('window.execArgs') == ['fixture-handle', [38245, 38501]]
+        assert 'fixture-handle' not in p.evaluate('JSON.stringify([localStorage, sessionStorage])')
+
+    if width == 1280:
+        p.goto(LOOPBACK + 'aster.html')
+        p.evaluate("window.background='aster-v1'")
+        click('connect')
+        click('authorize')
+        expect(p.locator('#reward')).to_have_text('Session ready')
+        assert 'background' not in p.evaluate('window.grantArgs[1]')
     p.goto(URL)
     expect(p.locator('#connect')).to_be_visible()
     play('11212112')
@@ -154,7 +233,7 @@ def check(browser, data, width, height):
     p.evaluate("window.mode='approve'")
     click('authorize')
     expect(p.locator('#start')).to_contain_text('win 1')
-    assert p.evaluate('window.grantArgs') == ['qa-addr', dict(contractId=321, expectedNonce=0,
+    assert p.evaluate('window.grantArgs') == ['qa-addr', dict(contractId=1665, expectedNonce=0,
         method='settle_moon_pass', methodId=3969826962, methodHash=data['methodHash'],
         inputMax=[65535, 65535], ttlSeconds=900)]
     play('11211112')
@@ -182,8 +261,204 @@ def check(browser, data, width, height):
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
     p.goto(URL + '?owner=1&owner=2')
     assert p.is_hidden('#connect') and p.is_hidden('#authorize')
+
+    # Both flights can finish before the wallet replies. Practice must stay
+    # playable while the grant resolves and while settlement is pending.
+    start_delayed_session()
+    two_wins()
+    capture('queued')
+    expect(p.locator('#start')).to_be_enabled()
+    click('start')
+    choose('112')
+    p.evaluate('window.grantReply.resolve()')
+    expect(p.locator('html')).to_have_attribute('data-qa-pending', 'settleReply')
+    submitted_once()
+    expect(p.locator('#turn')).to_have_text('3')
+    choose('12112')
+    expect(p.locator('#score')).to_have_text('32')
+    scores()
+    expect(p.locator('#start')).to_contain_text(re.compile('practice', re.I))
+    expect(p.locator('#start')).to_be_enabled()
+    expect(p.locator('#receipt')).to_be_hidden()
+    capture('settling')
+    click('start')
+    choose('11')
+    p.evaluate('window.settleReply.resolve()')
+    expect(p.locator('#receipt')).to_be_visible()
+    expect(p.locator('#turn')).to_have_text('2')
+    choose('111111')
+    scores()
+    submitted_once()
+    assert p.input_value('#token') == '0x' + data['rows'][3]
+    capture('mint')
+
+    # A denied request must not donate its flights to the next consent.
+    start_delayed_session()
+    two_wins()
+    p.evaluate('window.grantReply.reject()')
+    expect(p.locator('#status')).to_contain_text('Cancelled')
+    expect(p.locator('#receipt')).to_be_hidden()
+    assert p.evaluate('window.execCount') == 0
+    expect(p.locator('#first strong')).to_have_text('—')
+    expect(p.locator('#second strong')).to_have_text('—')
+    p.evaluate('delete window.grantReply')
+    click('authorize')
+    expect(p.locator('html')).to_have_attribute('data-qa-pending', 'grantReply')
+    expect(p.locator('#start')).to_contain_text('win 1')
+    play('112')
+    p.evaluate('window.grantReply.resolve()')
+    expect(p.locator('#grant')).to_contain_text('1048576')
+    expect(p.locator('#turn')).to_have_text('3')
+    choose('11112')
+    expect(p.locator('#first strong')).to_have_text('30 pts')
+    expect(p.locator('#start')).to_contain_text('win 2')
+    assert p.evaluate('window.execCount') == 0
+    play('11212112')
+    expect(p.locator('html')).to_have_attribute('data-qa-pending', 'settleReply')
+    p.evaluate('window.settleReply.resolve()')
+    expect(p.locator('#receipt')).to_be_visible()
+    assert p.evaluate('[window.grantCount, window.execCount]') == [2, 1]
+    assert p.evaluate('window.execArgs') == ['fixture-handle', [38245, 38501]]
+
+    # The wallet may reply before our RPC sees the grant. Neither the wallet
+    # reply nor the local scores can submit until a later read verifies it.
+    if width == 1280:
+        start_delayed_session()
+        two_wins()
+        p.evaluate('window.staleRead=true;window.grantReply.resolve()')
+        expect(p.locator('#status')).to_contain_text('Do not submit')
+        assert p.evaluate('window.execCount') == 0
+        play('11')
+        p.evaluate("window.state='grant'")
+        expect(p.locator('html')).to_have_attribute('data-qa-pending', 'settleReply', timeout=10000)
+        submitted_once()
+        # An interrupted reply only triggers read-only receipt polling.
+        p.evaluate("window.settleReply.reject('Response interrupted')")
+        expect(p.locator('#status')).to_contain_text('Do not submit')
+        p.evaluate("window.state='mint'")
+        expect(p.locator('#receipt')).to_be_visible(timeout=10000)
+        expect(p.locator('#turn')).to_have_text('2')
+        submitted_once()
+
+    # A late response for the previous account cannot authorize the new one.
+    start_delayed_session()
+    two_wins()
+    p.evaluate("window.selected='other-addr'; window.grantReply.resolve()")
+    expect(p.locator('#status')).to_contain_text(re.compile('reconnect|changed|wallet', re.I))
+    expect(p.locator('#connect')).to_be_visible()
+    expect(p.locator('#receipt')).to_be_hidden()
+    assert p.evaluate('window.execCount') == 0
+
+    # A background-capable wallet can accept both replays without a grant
+    # on the network. A response to the consent prompt alone isn't acceptance.
+    if width == 320:
+        p.clock.install()
+    start_delayed_session(background=True)
+    if width == 1280:
+        two_wins()
+        expect(p.locator('#reward')).to_have_text('Two wins queued')
+        p.evaluate('window.grantReply.resolve()')
+    else:
+        p.evaluate('window.grantReply.resolve()')
+        expect(p.locator('#reward')).to_have_text('Session ready')
+        expect(p.locator('#help')).to_contain_text('Win twice within 9 minutes.')
+        click('check')
+        expect(p.locator('#start')).to_contain_text('win 1')
+        play('11211112')
+        expect(p.locator('#start')).to_contain_text('win 2')
+        play('11212112')
+    expect(p.locator('html')).to_have_attribute('data-qa-pending', 'settleReply')
+    expect(p.locator('#reward')).to_have_text('Sending both wins')
+    submitted_once()
+    p.evaluate('window.settleReply.resolve()')
+    expect(p.locator('#reward')).to_have_text('Safe to close')
+    expect(p.locator('#status')).to_contain_text('Keep Chrome open and Psy Wallet unlocked')
+    assert p.evaluate("window.state") == 'none'
+    expect(p.locator('#receipt')).to_be_hidden()
+    scores()
+    capture('handoff')
+    p.evaluate("window.state='grant'")
+    click('check')
+    expect(p.locator('#check')).to_be_enabled()
+    expect(p.locator('#reward')).to_have_text('Safe to close')
+    submitted_once()
+    key = 'psy-aster:staging:1665:524288'
+    if width == 320:
+        # The same tab eventually stops promising wallet progress. It never
+        # unlocks a second attempt, even if another tab removes the intent.
+        p.clock.fast_forward(20 * 60000 + 1000)
+        expect(p.locator('#reward')).to_have_text('Check Psy Wallet')
+        expect(p.locator('#status')).to_contain_text('Do not submit again')
+        assert p.evaluate('key=>!!localStorage.getItem(key)', key)
+        capture('delayed')
+        p.evaluate('key=>localStorage.removeItem(key)', key)
+        click('check')
+        expect(p.locator('#check')).to_be_enabled()
+        expect(p.locator('#reward')).to_have_text('Check Psy Wallet')
+        expect(p.locator('#authorize')).to_be_hidden()
+        submitted_once()
+    if width != 320:
+        # A reopened game can resume reads, never grant permission or sign.
+        if touch:
+            p.evaluate("""key=>{
+              const m=JSON.parse(localStorage.getItem(key))
+              m.startedAt-=20*60000
+              localStorage.setItem(key,JSON.stringify(m))
+            }""", key)
+            p.reload()
+        else:
+            p.close()
+            assert not ctx.pages
+            p = open_tab()
+            p.goto(URL)
+        p.evaluate("window.state='grant';window.background='aster-v1'")
+        click('connect')
+        expect(p.locator('#reward')).to_have_text('Check Psy Wallet' if touch else 'Checking settlement')
+        expect(p.locator('#authorize')).to_be_hidden()
+        scores()
+    p.evaluate("window.state='mint'")
+    if touch:
+        click('check')
+    expect(p.locator('#receipt')).to_be_visible(timeout=10000)
+    expect(p.locator('#reward')).to_have_text('NFT confirmed')
+    assert p.input_value('#token') == '0x' + data['rows'][3]
+    if width != 320:
+        assert p.evaluate('[window.grantCount,window.execCount]') == [0, 0]
+    else:
+        submitted_once()
+    assert not p.evaluate("localStorage.getItem('psy-aster:staging:1665:524288')")
+
+    if width == 1280:
+        start_delayed_session(background=True)
+        two_wins()
+        p.evaluate('window.grantReply.reject()')
+        expect(p.locator('#status')).to_contain_text('Cancelled')
+        assert not p.evaluate("localStorage.getItem('psy-aster:staging:1665:524288')")
+        assert p.evaluate('window.execCount') == 0
+        start_delayed_session(background=True)
+        two_wins()
+        p.evaluate("window.consentOverride={background:'unexpected'};window.grantReply.resolve()")
+        expect(p.locator('#status')).to_contain_text('Unable to verify consent')
+        assert p.evaluate('window.execCount') == 0
+        for override in [{'accepted': False}, {'owner': 1}, {'nonce': 8}, {'background': 'unexpected'}, None]:
+            start_delayed_session(background=True)
+            two_wins()
+            p.evaluate('window.grantReply.resolve()')
+            expect(p.locator('html')).to_have_attribute('data-qa-pending', 'settleReply')
+            if override:
+                p.evaluate('obj=>{window.ackOverride=obj;window.settleReply.resolve()}', override)
+            else:
+                p.evaluate("window.settleReply.reject('Response interrupted')")
+            expect(p.locator('#status')).to_contain_text('Do not submit again')
+            expect(p.locator('#reward')).to_have_text('Checking settlement')
+            expect(p.locator('#authorize')).to_be_hidden()
+            submitted_once()
+            p.evaluate("window.state='mint'")
+            click('check')
+            expect(p.locator('#receipt')).to_be_visible()
+            submitted_once()
     assert not errors, errors
-    print('Verified offline game, session, automatic settlement and receipt at', width)
+    print('Verified offline play, delayed grants, denials, account change, background handoff and receipt at', width)
     ctx.close()
 
 

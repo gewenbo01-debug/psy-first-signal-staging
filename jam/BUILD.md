@@ -148,6 +148,42 @@ Only the developer performs these steps. Use a desktop profile with the correct 
 
 **Wallet compatibility.** This flow needs a Staging build of the Psy browser extension with the native session provider. The integration was tested from the official Psy Wallet source tree. Check that your installed build exposes the capability before starting a session. Check the capability at runtime. Version strings alone are insufficient. It uses the browser’s bundled WASM prover. No game extension, signing daemon, seed export or native CLI is required. If the capability is absent, offer free practice. Never silently fall back to automatic signing by the owner's account.
 
+### Background settlement for Aster’s Return
+
+The **Safe to close** message is the point at which Psy Wallet takes responsibility for the two wins. Until then, keep the game open. Once accepted, the original tab can close. Keep Chrome running and Psy Wallet unlocked on the same Staging account. The wallet checks the NFT before it shows a receipt in the wallet and requests a desktop notification. Browser and operating system settings control desktop delivery.
+
+**Scope.** This opt-in implementation is available for the reviewed Aster’s Return deployment on Psy Staging, contract **1665**, with the official source build `557a252a`. Only the exact game origin and path are approved. Another deployment still uses a normal tab-bound session. Check the capability on the installed wallet. The extension version alone does not identify this feature.
+
+**Lifecycle.** Start gameplay locally when requesting permission. Bind the two winning replays to that owner and authorization request. A background consent returns a one-use, document-bound handle before registration. Approval alone sends no transactions. Win twice within nine minutes so there is time left within the 15-minute authorization. If the request is rejected, discard the draft. A reload before handoff loses the handle.
+
+```js
+// Use the wallet, address and checked policy from the session example below.
+// Choose this path instead of requesting a foreground session.
+async function requestBackground(wallet, address, policy) {
+  const info = await wallet.request({method: 'psy_getWalletBuildInfo', params: []})
+  const page = 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html'
+  if (location.origin + location.pathname !== page || policy.contractId !== 1665 ||
+      info.capabilities?.sessions !== 'sd-key/1' ||
+      info.capabilities?.backgroundSettlement !== 'aster-v1') {
+    throw Error('Use a tab-bound session and keep the game open.')
+  }
+  return wallet.request({
+    method: 'psy_requestSession',
+    params: [address, {...policy, background: 'aster-v1'}]
+  })
+}
+```
+
+The [Aster client](./src/aster-ui.js) accepts the wallet result and local wins in either order. It checks the account and provider again before handoff. It acquires a per-owner lock and saves a pending marker before calling `psy_executeSession` once. The marker contains no signing handle. Send exactly two packed winning replays. The wallet checks the same document, account, method, nonce, expiry and replay bounds before acknowledging. Check every acknowledgement field before showing **Safe to close**.
+
+```js
+const accepted = result?.accepted === true &&
+  result.background === 'aster-v1' &&
+  result.owner === owner && result.nonce === policy.expectedNonce + 1
+```
+
+The wallet owns the accepted job. It registers or reuses a restricted SD Key, checks the contract, funding and grant, then submits the approved replay pair once. Acknowledgement means the wallet has the replays. It does not guarantee inclusion. A lock, account change, permission revocation, expired authorization or browser shutdown may interrupt the job. Never retry a write because a reply was lost. Check wallet activity and the public receipt at `aster.html?owner=UID`. The receipt checks owner, delegate, scores, token and metadata. On-chain fees already paid cannot be undone.
+
 ### Build a new game with SD Keys
 
 Start with the game files and quickstart above. Keep the score and legacy V3 plans separate. The SD Key template has its own compiler, two-account ABI and collectible. Run these commands in the downloaded SDK.
@@ -162,7 +198,7 @@ Open [the local deployer](http://127.0.0.1:8765/deploy.html) on the machine runn
 
 For your integration, import the generated plan. Pin the confirmed contract ID, deployment checkpoint, methods and collection hash. Derive the input limits from your game's actual number of turns. Host the scene in the sandbox and keep the provider in the host. The [sample wallet adapter](src/aster-wallet.js), [grant reader](src/aster-chain.js) and [game loop](src/aster-ui.js) show the separation. Replace the sample game, scene, title, controls, target, deployment and collection together. Verify each winning replay with your own rules. A deployment by itself does not create a Community listing.
 
-### Request one permission
+### Request one tab-bound permission
 
 The developer calls the provider from an approved top-level HTTPS page or a loopback development page. Pass the connected account address. Read the current grant nonce from owner leaf 0, starting at zero for a new grant. Supply the deployed method's SHA-256 from the compiler output. This example uses Aster’s eight turns.
 
@@ -190,7 +226,18 @@ const session = await wallet.request({
 
 The extension validates the active account, requesting page and deployed code. Approval creates or recovers a distinct, restricted native SD Key account inside the same wallet. The wallet submits the owner's grant and a fixed 1.000064 test PSY fee allocation together. The owner pays a separate grant transaction fee. Budget up to **2.000128 test PSY** in spendable account funds for a new session. If the exact pending allocation is still available, a renewal reuses it. Fees already paid are final. The delegate cannot send unused funds back under this policy.
 
-The result includes `sessionId`, `delegate`, `fingerprint`, `expiresAt` in milliseconds and a transaction hash when available. Keep the session handle in memory, separate from public receipts. Read the confirmed grant and check owner, delegate, policy fingerprint, incremented nonce, deadline and empty mint before enabling play. Do not share the handle with the scene, analytics or a URL.
+The result includes `sessionId`, `delegate`, `fingerprint`, `expiresAt` in milliseconds and a transaction hash when available. Keep the session handle in memory, separate from public receipts. Do not share the handle with the scene, analytics or a URL.
+
+### Play during authorization
+
+For a standard tab-bound session the wallet resolves `psy_requestSession` after the grant is confirmed. It does not emit a separate approval-click event. In [the Aster client](./src/aster-ui.js), local play can start while that promise is pending.
+
+1. Keep a draft in the requesting tab for this owner, contract and next nonce. Label wins as local. Keep at most two winning replays. Never import earlier practice scores.
+2. Wait for both wins **and** the wallet result. Read the confirmed grant and check the owner, delegate, policy fingerprint, incremented nonce, deadline and empty mint. Recheck the selected account and network before executing. A rejected request discards the draft.
+3. Submit once when both conditions hold. The player can practice or switch tabs while the game checks for a receipt. Keep the original tab open and the wallet unlocked. A reload or closed tab can interrupt submission. A submitted transaction may still complete.
+4. Show the NFT only after verifying the on-chain owner, both replays, token ID and metadata. If a response is interrupted, read the existing receipt. Never resubmit on a timer or from a stored pending marker.
+
+Run `python3 -B tests/aster-browser.py` after building to exercise delayed approvals, cancellations, account changes and one-shot settlement with a local wallet fixture.
 
 ### Execute or end the session
 
