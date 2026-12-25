@@ -2,12 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {gunzipSync} from 'node:zlib'
-import {preparePair, quickstart} from '../scripts/quickstart.mjs'
+import {preparePair, quickstart, copyQuickstartSdk} from '../scripts/quickstart.mjs'
+import {collectSdkSources} from '../scripts/sdk-sources.mjs'
 import {compileGame} from '../src/browser-compiler.js'
 import {evaluate} from '../src/creator-rules.js'
 
@@ -94,6 +95,26 @@ test('Unsafe scenes stop before browser execution or creating a handoff',async t
   const output=join(dir,'output')
   await assert.rejects(quickstart(source,output),/self-contained scene/)
   assert(!existsSync(output))
+})
+
+test('private Quickstart SDK contains the exact approved build dependency closure without local-only examples',t=>{
+  const dir=temp(t)
+  const sdk=join(dir,'private-sdk')
+  const required=collectSdkSources(root)
+  copyQuickstartSdk(sdk)
+  const actual=collectSdkSources(sdk)
+  assert.deepEqual([...actual.keys()],[...required.keys()])
+  for(const [name,bytes] of required)assert(actual.get(name).equals(bytes),'Changed SDK source: '+name)
+  for(const name of ['moon-sd/deployment.json','scripts/build.mjs','scripts/sdk-sources.mjs','examples/lantern-reef/game.json']){
+    assert(required.has(name),'Missing required source: '+name)
+    assert(readFileSync(join(sdk,name)).equals(required.get(name)))
+  }
+  for(const local of ['examples/signal-foundry','games','dist'])assert.equal(existsSync(join(sdk,local)),false)
+  assert([...required.keys()].every(name=>!name.startsWith('node_modules/')))
+  assert(existsSync(join(sdk,'node_modules','esbuild')))
+  // A missing mandatory path is diagnosed before a private browser build.
+  renameSync(join(sdk,'moon-sd','deployment.json'),join(dir,'removed-deployment.json'))
+  assert.throws(()=>collectSdkSources(sdk),/Missing SDK source: moon-sd\/deployment.json/)
 })
 
 // Keep the base node suite usable on a machine without Playwright.

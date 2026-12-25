@@ -52,6 +52,9 @@ const bundle=await build({entryPoints:['src/aster-ui.js'],platform:'browser',tar
     api.onLoad({filter:/aster-sd\/deployment\.json$/},()=>({
       contents:JSON.stringify({cid:1665,creator:524288,deployCp:1000,fingerprint:data.key[1048576].fingerprint}),loader:'json'
     }))
+    api.onLoad({filter:/src\/hosted-registry\.js$/},()=>({contents:
+      `export const hostedReleaseIds=Object.freeze([1665]); export function reviewedHostedRelease(cid){return cid===1665?${JSON.stringify({deployCp:1000,fingerprint:data.key[1048576].fingerprint,methodHash:plan.codeSha256.settle_moon_pass,metadata:hashOutToHex(assetMetadata(plan.metadataSha256))})}:null;}`,
+      loader:'js'}))
   }}]})
 const game=JSON.parse(readFileSync('examples/moon-mirror/game.json')),html=readFileSync('examples/moon-mirror/scene.html','utf8')
 const moon=await compileDelegated(game,html)
@@ -143,6 +146,8 @@ def check(browser, data, width, height):
             state, i = p.evaluate('window.state'), args[-1]
             assert args == [1020, 1048576 if i else 524288, 9001 if release else 1665, i]
             value = chain['rows'][i] if state == 'mint' or (state == 'grant' and i == 0) else '0'*64
+            if state == 'revoked' and i == 0:
+                value = ''.join(f'{word:016x}' for word in [1010, 0, 1048576, 1])
         elif method == 'psy_get_user_leaf_data':
             value = data['realm'][str(args[1])]
         elif method == 'psy_get_contract_code_definition':
@@ -223,6 +228,81 @@ def check(browser, data, width, height):
         assert p.evaluate('[window.grantCount, window.execCount]') == [1, 1]
         assert p.evaluate('window.execArgs') == ['fixture-handle', [38245, 38501]]
         assert 'fixture-handle' not in p.evaluate('JSON.stringify([localStorage, sessionStorage])')
+
+    if os.environ.get('ASTER_QA_HOSTED_GUARD_ONLY') == '1':
+        key = 'psy-aster:staging:1665:524288:last-hosted-grant'
+        def hosted_ui():
+            p.goto(URL)
+            p.evaluate("""window.hosted='arcade-hosted/1';window.arcade='arcade-v2';
+                window.mode='approve';window.consentOverride={transport:'hosted',delegate:1048576,nonce:1}""")
+            click('connect')
+        hosted_ui()
+        click('authorize')
+        expect(p.locator('#reward')).to_have_text('Session ready')
+        assert p.evaluate('[window.grantCount,window.execCount]') == [1,0]
+        assert p.evaluate('key=>JSON.parse(localStorage.getItem(key))',key)=={'nonce':1,'delegate':1048576,'minCp':1020}
+        hosted_ui()  # Now the mock coordinator returns the stale pre-grant nonce.
+        expect(p.locator('#authorize')).to_be_hidden()
+        expect(p.locator('#help')).to_contain_text('paid grant may still be active')
+        p.evaluate("window.state='grant'")
+        click('check')
+        expect(p.locator('#authorize')).to_be_hidden()
+        assert p.evaluate('[window.grantCount,window.execCount]') == [0,0]
+        p.evaluate("window.state='revoked'")
+        click('check')
+        expect(p.locator('#authorize')).to_have_text('Check access & prepare renewal')
+        assert p.evaluate('[window.grantCount,window.execCount]') == [0,0]
+        if width == 1280:
+            # Separate fake account history for the complete settle/ACK and
+            # expired recovery case. No such manual reset exists in the app.
+            p.evaluate('key=>localStorage.removeItem(key)',key)
+            hosted_ui()
+            p.evaluate("window.ackOverride={transport:'hosted',durable:true,jobId:'ab'.repeat(32)}")
+            click('authorize')
+            expect(p.locator('#reward')).to_have_text('Session ready')
+            p.evaluate("window.state='grant'")
+            click('check')
+            play('11211112')
+            play('11212112')
+            expect(p.locator('#reward')).to_have_text('Safe to quit Chrome')
+            submitted_once()
+            hosted_ui()
+            expect(p.locator('#authorize')).to_be_hidden()
+            expect(p.locator('#reward')).to_have_text('Checking settlement')
+            p.evaluate("window.state='grant'")
+            click('check')
+            expect(p.locator('#authorize')).to_be_hidden()
+            assert p.evaluate('[window.grantCount,window.execCount]') == [0,0]
+            p.evaluate("window.state='revoked'")
+            click('check')
+            expect(p.locator('#authorize')).to_have_text('Check access & prepare renewal')
+            assert p.evaluate('[window.grantCount,window.execCount]') == [0,0]
+            print('Verified hosted two-win ACK and read-only recovery of exact ended settlement at',width)
+        assert not errors, errors
+        print('Verified hosted grant reload, stale head, active grant and verified revocation at', width)
+        ctx.close()
+        return
+
+    # A slow capability check may overlap free practice. Starting a round
+    # before approval must never book either a win or a wallet request.
+    p.goto(URL)
+    p.evaluate("""() => {
+        const request = window.psy.request
+        window.psy.request = async payload => {
+            if (payload.method === 'psy_getWalletBuildInfo')
+                await new Promise(done => {window.finishSetup = done})
+            return request(payload)
+        }
+    }""")
+    click('connect')
+    expect(p.locator('#start')).to_be_enabled()
+    play('11211112')
+    expect(p.locator('#round')).to_contain_text('Practice win')
+    expect(p.locator('#authorize')).to_be_hidden()
+    p.evaluate('window.finishSetup()')
+    expect(p.locator('#authorize')).to_be_visible()
+    expect(p.locator('#first strong')).to_have_text('—')
+    assert p.evaluate('[window.grantCount,window.execCount]') == [0, 0]
 
     if width == 1280:
         p.goto(LOOPBACK + 'aster.html')
@@ -357,13 +437,23 @@ def check(browser, data, width, height):
         submitted_once()
 
     # A late response for the previous account cannot authorize the new one.
+    # Preserve the wins from the original consent; switch back and explicitly
+    # check the same account. This must not request a new grant.
     start_delayed_session()
     two_wins()
     p.evaluate("window.selected='other-addr'; window.grantReply.resolve()")
-    expect(p.locator('#status')).to_contain_text(re.compile('reconnect|changed|wallet', re.I))
-    expect(p.locator('#connect')).to_be_visible()
+    expect(p.locator('#status')).to_contain_text('Both wins are still in this tab')
+    expect(p.locator('#check')).to_be_visible()
     expect(p.locator('#receipt')).to_be_hidden()
-    assert p.evaluate('window.execCount') == 0
+    scores()
+    assert p.evaluate('[window.grantCount,window.execCount]') == [1,0]
+    p.evaluate("window.selected='qa-addr'")
+    click('check')
+    expect(p.locator('html')).to_have_attribute('data-qa-pending', 'settleReply')
+    submitted_once()
+    p.evaluate('window.settleReply.resolve()')
+    expect(p.locator('#receipt')).to_be_visible()
+    submitted_once()
 
     # A background-capable wallet can accept both replays without a grant
     # on the network. A response to the consent prompt alone isn't acceptance.
@@ -511,7 +601,7 @@ def check(browser, data, width, height):
 
     hosted()
     click('connect')
-    expect(p.locator('#authorize')).to_have_text('Prepare session')
+    expect(p.locator('#authorize')).to_have_text('Check access & prepare session')
     expect(p.locator('#help')).to_contain_text('even if you leave')
     expect(p.locator('#legacyChoice')).to_be_hidden()
     expect(p.locator('#privateTerms')).to_have_attribute('hidden', '')
@@ -533,7 +623,7 @@ def check(browser, data, width, height):
         observer = open_tab()
         observer.goto(URL)
         observer.click('#connect')
-        expect(observer.locator('#status')).to_contain_text('Another tab')
+        expect(observer.locator('#status')).to_contain_text('Do not submit again')
         expect(observer.locator('#authorize')).to_be_hidden()
         assert observer.evaluate('window.grantCount') == 0
         assert p.evaluate('key=>JSON.parse(localStorage.getItem(key)).action', key) == 'grant'
@@ -592,6 +682,19 @@ def check(browser, data, width, height):
     assert p.evaluate('[window.grantCount,window.execCount]') == [0, 0]
     assert not p.evaluate('key=>localStorage.getItem(key)', key)
 
+    # Reopen after the paid grant; simulate an older chain head even after
+    # clearing the settled attempt. The independent public grant marker blocks
+    # a second grant despite the stale empty nonce. No second wallet prompt.
+    hosted()
+    click('connect')
+    expect(p.locator('#authorize')).to_be_hidden()
+    expect(p.locator('#help')).to_contain_text('paid grant may still be active')
+    assert p.evaluate('[window.grantCount,window.execCount]') == [0, 0]
+    assert p.evaluate('key=>JSON.parse(localStorage.getItem(key)).nonce', key+':last-hosted-grant') == 1
+    # Reset the *mock* fixture for the following unrelated cases. The actual
+    # user flow has no such clearing action.
+    p.evaluate('key=>localStorage.removeItem(key)', key+':last-hosted-grant')
+
     if width == 1280:
         # Changing wallet capabilities while the user reads the fees cannot
         # silently upgrade to a paid grant or downgrade to a private mode.
@@ -601,8 +704,8 @@ def check(browser, data, width, height):
         expect(p.locator('#authorize')).to_have_text('Authorize in Psy Wallet')
         p.evaluate("window.hosted='arcade-hosted/1'")
         click('authorize')
-        expect(p.locator('#status')).to_contain_text('Review the grant cost')
-        expect(p.locator('#authorize')).to_have_text('Prepare session')
+        expect(p.locator('#status')).to_contain_text('Hosted support does not establish account admission')
+        expect(p.locator('#authorize')).to_have_text('Check access & prepare session')
         p.evaluate('delete window.hosted')
         click('authorize')
         expect(p.locator('#status')).to_contain_text('Hosted settlement is unavailable')
@@ -613,9 +716,14 @@ def check(browser, data, width, height):
         hosted()
         p.evaluate("window.state='grant';window.mode='reject'")
         click('connect')
+        expect(p.locator('#authorize')).to_be_hidden()
+        expect(p.locator('#help')).to_contain_text('paid grant may still be active')
+        assert p.evaluate('window.grantCount') == 0
+        p.evaluate("window.state='revoked'")
+        click('check')
         expect(p.locator('#legacyChoice')).to_be_visible()
         expect(p.locator('#previousWallet')).not_to_be_checked()
-        expect(p.locator('#authorize')).to_have_text('Prepare renewal')
+        expect(p.locator('#authorize')).to_have_text('Check access & prepare renewal')
         capture('hosted-existing-grant')
         click('authorize')
         expect(p.locator('#status')).to_contain_text('Cancelled')

@@ -1,7 +1,7 @@
 // Public, checkpoint-consistent reads for delegated Arcade releases. No wallet calls.
 // The delegate ID always comes from the owner's grant, never a receipt URL.
 import {contractAt, readLeaves} from './chain.js'
-import {verifiedRegistration} from './moon-scope.js'
+import {verifiedKeys} from './moon-scope.js'
 import {assetMetadata, assetToken} from './game-assets.js'
 import {hashOutToHex} from './poseidon.js'
 import {replay} from './creator-rules.js'
@@ -25,13 +25,13 @@ function check(ok,message='Inconsistent Arcade records on Psy Staging.') {
 export async function verifyAsterCode(code,release=plan){
   function pin(ok){check(ok,'The Staging contract does not match this game. Do not sign.')}
   pin(code?.state_tree_height===4&&code.map_layout_opening==null&&Array.isArray(code.functions)&&code.functions.length===3)
-  for(const [name,id,inputs] of methods){
+  await Promise.all(methods.map(async ([name,id,inputs])=>{
     const fn=code.functions.find(row=>row?.method_id===id)
     pin(release.methods[name]===id&&fn?.num_inputs===inputs&&fn.num_outputs===0&&fn.vm_type===1&&
       Array.isArray(fn.code)&&fn.code.length>0&&fn.code.length<=1048576&&fn.code.every(n=>Number.isInteger(n)&&n>=0&&n<=255))
     const bytes=await crypto.subtle.digest('SHA-256',Uint8Array.from(fn.code))
     pin(Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')===release.codeSha256[name])
-  }
+  }))
 }
 
 export function winningScore(moves,rules=game.rules){
@@ -85,11 +85,10 @@ export async function readAster({cid,deployCp,fingerprint},owner,expectedFingerp
   const delegate=grant[1]
   const request={cid,owner,deployCp,cp,grant}
   check(cp>=deployCp&&(!delegate||(account(delegate)&&owner!==delegate)))
-  const [scope,records]=await Promise.all([
-    delegate?verifiedRegistration({delegate,cp}):null,
+  const [[,scope],records]=await Promise.all([
+    verifiedKeys(cp,delegate?[owner,delegate]:[owner]),
     delegate?readLeaves(cid,delegate,4,2,cp,1):null,
     contractAt(cp,cid).then(code=>verifyAsterCode(code,release)),
-    verifiedRegistration({delegate:owner,cp}),
   ])
   const state=decodeAster({...request,records:records?.leaves},release,rules)
   // Registration verifies the public key. Only a separately obtained expected

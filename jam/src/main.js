@@ -1,7 +1,6 @@
 import { openShareCard } from './share-card.js';
 import { createArcade } from './arcade.js';
 import { createRelayUI } from './duo-ui.js';
-import { createWorld } from './sky.js';
 import { COURSES, COUNT, laneName, laneAt, tally, crossing, clamp, practiceContext } from './game.js';
 import { createSession, verifyReceipt, verifyReplay } from './session.js';
 import { connectPilot, openRun, settleRun, inspectRun, inspectSession } from './chain.js';
@@ -16,7 +15,7 @@ const platformViews = ['rushLobby','rushResult','badRush','studioPanel','gameShe
 const flatViews=['gameShelf','passportPanel','circuitPanel'];
 const offlineViews=[...flatViews,'miniGame','hangarPanel','failed'];
 const sections = {...Object.fromEntries(platformViews.map(id=>[id,id])),team:'team', menu:'welcome', run:'hud', paused:'pauseMenu', wallet:'wallet', result:'result', failed:'failed'};
-let phase, draw, course = COURSES[0], pilot = null, session, replay, saved, pending = false;
+let flight, frameId, phase, draw, course = COURSES[0], pilot = null, session, replay, saved, pending = false;
 let hits = 0, lane = 1, position = 1, travel = 0, countdown = 0, last, hit = false, settleInfo;
 let audio, sound = false, needsCheck = false;
 const live = () => Boolean(replay?.context.cid);
@@ -59,7 +58,10 @@ const lights = Array.from({length: COUNT}, () => $('lights').appendChild(documen
 function show(next) {
   if (unavailable && !offlineViews.includes(next)) next='failed';
   phase = next;
-  if (next !== 'failed' && !flatViews.includes(next) && !draw && !unavailable) requestAnimationFrame(startWorld);
+  if (next === 'failed' || flatViews.includes(next)) {
+    cancelAnimationFrame(frameId);
+    frameId = undefined;
+  } else if (frameId === undefined && !unavailable) requestAnimationFrame(startWorld);
   const inFlight=next==='run'||next==='paused';
   if (!inFlight) racing=false;
   const custom=platformViews.includes(next);
@@ -442,7 +444,7 @@ function gate() {
   announceHit(hit ? '+1' : 'Miss');
 }
 function frame(now) {
-  requestAnimationFrame(frame);
+  frameId = requestAnimationFrame(frame);
   if (unavailable || phase === 'failed' || flatViews.includes(phase) || document.hidden) return;
   if (phase !== 'run' && now-last < (reduced.matches ? 160 : 40)) return;
   const dt = clamp((now-last)/1000,0,.13);
@@ -506,11 +508,25 @@ function graphicsUnavailable() {
 // Let direct puzzle links paint before allocating the flight renderer.
 const initialRoute=arcade.route(location.hash)
 function startWorld() {
-  if (draw || unavailable || flatViews.includes(phase)) return
-  try { draw=createWorld($('sea')) } catch { graphicsUnavailable(); return }
-  $('sea').addEventListener('webglcontextlost', graphicsUnavailable)
-  last=performance.now()
-  requestAnimationFrame(frame)
+  if (frameId !== undefined || unavailable || phase === 'failed' || flatViews.includes(phase)) return;
+  if (!flight) {
+    // A single classic script also works in an unpacked offline preview.
+    flight = document.createElement('script');
+    flight.src = './assets/flight.js?v=' + FLIGHT_VERSION;
+    flight.onload = startWorld;
+    flight.onerror = graphicsUnavailable;
+    document.head.append(flight);
+    return;
+  }
+  if (!flight.createWorld) return;
+  try {
+    if (!draw) {
+      draw = flight.createWorld($('sea'));
+      $('sea').addEventListener('webglcontextlost', graphicsUnavailable);
+    }
+  } catch { graphicsUnavailable(); return; }
+  last = performance.now();
+  frameId = requestAnimationFrame(frame);
 }
 if (!initialRoute) {
   startWorld()

@@ -32,6 +32,8 @@ python3 -m pip install playwright
 python3 -m playwright install chromium
 ```
 
+Before running quickstart, check `node --version`, `python3 --version` and `python3 -c 'import playwright'`. Quickstart invokes the `python3` on your PATH; activate the environment containing Playwright if another interpreter is selected. Use Node 22.17 or later.
+
 **Playtest a game without a wallet.** Run either example to produce a playable link and compile the score and legacy V3 plans locally. The [native SD Key release](#build-a-new-game-with-sd-keys) uses a separate compiler.
 
 ```sh
@@ -156,7 +158,7 @@ The public examples pin Aster’s Return to **#1665** and Moon Mirror to **#1670
 
 Use these vectors for tests. Only submit wins from the player’s current session. The Moon Mirror table has its own scoring and release. Keep [legacy contract 1663](#moon-mirror-session) and its receipts separate.
 
-**Building your own game?** Follow [Build a new game with SD Keys](#build-a-new-game-with-sd-keys). A new deployment can use the wallet or a paired relay. Only the two pinned Staging releases above support [hosted settlement](#hosted-settlement). Copying an example, deploying the same source or publishing a static site does not enroll a new contract.
+**Building your own game?** Follow [Build a new game with SD Keys](#build-a-new-game-with-sd-keys). A new deployment can use the wallet or a paired relay. Only the two operator-reviewed Staging releases above support [hosted settlement](#hosted-settlement) in the current registry. A fresh deployment or remix must pass the [hosted release review](#operator-reviewed-hosted-release-onboarding) before admission.
 
 ### Build a new game with SD Keys
 
@@ -181,7 +183,7 @@ node scripts/arcade-host.mjs "$GAME" "$PIN" "$HOST"
 python3 -m http.server 8766 --bind 127.0.0.1 --directory "$HOST"
 ```
 
-The packaging script recompiles your source and checks all three methods at deployment and at the latest confirmed checkpoint. It writes the static host, its assets and `arcade-release.json`. This public manifest contains `game`, `html`, `cid`, `deployCp` and `fingerprint`. Store only public data there. Use literal inline script blocks in your scene so the packager can pin each script in the host’s content security policy.
+The packaging script recompiles your source and checks all three methods at deployment and at the latest confirmed checkpoint. It writes the static host, its assets and `arcade-release.json`. This public manifest contains `game`, `html`, `cid`, `deployCp` and `fingerprint`. Store only public data there. For the two operator-reviewed CIDs, the packager also refuses any mismatch with the reviewed checkpoint, policy fingerprint, method hash or compiled metadata before any Staging lookup. Its `reviewedRelease` result is `exact` or `unlisted`; this is an identity check, not account admission. Use literal inline script blocks in your scene so the packager can pin each script in the host’s content security policy.
 
 Open [the local game](http://127.0.0.1:8766/aster.html?game=release) and test free practice. For a public release, serve the entire host folder over HTTPS on the developer’s own site. Give players the hosted `aster.html?game=release` link. Append `&owner=UID` for a public receipt. Approval, settlement and hosting require no Arcade publisher key. Community listing is a separate step.
 
@@ -199,7 +201,7 @@ To rehearse packaging without a new deployment, use `GAME=examples/asters-return
 
 For **Aster’s Return #1665** and **Moon Mirror #1670** on Psy Staging, the service can finish the transaction while Chrome is closed. Use a Psy Wallet build advertising `sessions: 'sd-key/1'`, `arcadeSettlement: 'arcade-v2'` and `arcadeHosted: 'arcade-hosted/1'`. The SDK selects `hosted` ahead of a paired relay for these releases. No pairing code or native signer is needed.
 
-1. **Prepare online.** Connect the owner’s wallet and choose **Prepare session** or **Prepare renewal**. The wallet contacts the service before opening the approval prompt. Allow about 1–3 minutes for first-time setup. Keep the game open and the same wallet unlocked. Practice rounds during setup and confirmation do not count.
+1. **Prepare online.** Connect the owner’s wallet and choose **Check access & prepare session** or **Check access & prepare renewal** (older hosts show **Prepare session** or **Prepare renewal**). Access policies vary by deployment. If the operator requires enrollment, use **Hosted enrollment request** in the extension options when available. Contact the verified operator if your wallet lacks that option. Do not pay for an admission request. The wallet contacts the service before opening the approval prompt. Allow about 1–3 minutes for first-time setup. Keep the game open and the same wallet unlocked. Practice rounds during setup and confirmation do not count.
 2. **Review the paid grant.** Check the game, owner, service and dedicated delegate. Approval immediately submits the owner grant and starts the 15-minute timer. Budget up to **2.000128 test PSY** before play, including up to 1.000064 for the grant fee and 1.000064 to fund settlement. You pay the grant fee even if you leave without winning. Unused delegate funds may be lost.
 3. **Wait for Session ready.** A hosted session becomes playable for the NFT only after Staging confirms the grant. Confirmation consumes part of the 15 minutes. Start two new winning rounds and send both replays before the displayed countdown ends. The host submits automatically after the second win.
 4. **Wait for Safe to quit Chrome.** Stay online until the game or wallet confirms the service saved both wins. You can then exit Chrome. The service can sign, prove and submit without another wallet approval. The job can still expire or fail.
@@ -207,7 +209,21 @@ For **Aster’s Return #1665** and **Moon Mirror #1670** on Psy Staging, the ser
 
 **What the player entrusts to the service.** The service controls one restricted SD Key for each owner and contract enrollment. The owner keeps their wallet key. The first grant permanently pairs that owner and delegate for this contract. The service can use the settlement allocation and submit any two valid winning replays for that owner while the grant is active. The contract checks the scores and recipient. It cannot verify who played. Compare the actual replays with your saved attempt when checking a receipt.
 
-**Existing players.** Renew with the same delegate. For a previous on-device grant only, the player can select **Use my previous wallet SD Key** before renewal. A custom host calls `client.authorize({usePreviousWallet: true})` for this explicit choice. It selects `wallet` and requires Chrome to keep running. If setup fails, keep practice available. Never switch delegates, retry an uncertain grant or change transports automatically.
+**Existing players.** Renew with the same delegate only after chain reads prove the previous paid grant is inactive past its deadline (or revoked). A stale checkpoint, missing response, reloaded tab or uncertain job cannot justify another charge. Do not clear storage or change transports to evade the existing attempt. For a previous on-device grant only, the player can select **Use my previous wallet SD Key** before renewal. A custom host calls `client.authorize({usePreviousWallet: true})` for this explicit choice. It selects `wallet` and requires Chrome to keep running. If setup fails, keep practice available. Never switch delegates, retry an uncertain grant or change transports automatically.
+
+### Operator-reviewed hosted release onboarding
+
+Hosted admission is a build-time allowlist, not a public registration endpoint. Developers can build and privately test new standard table games with the existing wallet/relay path. No site-supplied manifest, URL, delegate, credential or fingerprint may silently expand hosted access.
+
+1. Obtain the confirmed Psy Staging contract ID and checkpoint. Independently verify every deployed method against the compiled exact game/table/scene and compile the restricted SD Key fingerprint. Pin the approved release JSON SHA-256, metadata commitment and settlement method hash.
+2. Review deterministic win scoring, scene isolation, replay and expiry behavior, account/delegate funding, and the one NFT per owner/contract rule. Deterministic play does not prove a human played.
+3. An operator and wallet maintainer review and add the release to the shared wallet/service static registry. The service verifies exact release bytes and compiled policy; unknown IDs fail closed. Player approval is separate. In the hardened service candidate, new player enrollment is closed by default; a separately configured operator entitlement binds the exact contract, owner and wallet capability hash, without asking the player to sign twice. A player can copy the four-field public request from **Psy Wallet extension options → Hosted enrollment request**, after opening the game’s Staging review without paying; the player sends it to the verified operator, not to an arbitrary game page. Self-service ownership authentication and public abuse prevention remain production rollout gates. The already-deployed Staging service is unchanged.
+4. From the SDK checkout, run `node scripts/sync-hosted-registry.mjs /absolute/path/to/reviewed-wallet --write`, then repeat with `--check`. This verifies the local release bytes and independently compiles the game before generating the SDK registry. Review the generated change. It does not deploy or contact a service.
+5. Verify the wallet, service and SDK use identical reviewed pins; run offline fault, concurrent request, expiry and recovery tests, then real Staging tests using fresh accounts and authorized test PSY budgets. No deployment, grant or real-asset payment is implied by preparing a candidate.
+
+**Safety semantics.** A durable ACK records acceptance; it is not proof of broadcast or mint. Timeouts and ambiguous dispatch must be reconciled by read-only chain checks, not automatic retries. Any service-reported status is guidance only; use independently verified chain receipts before showing an NFT as confirmed. Keep public contract ID, owner, nonce and replays, never wallet secrets or a settlement capability token in the game.
+
+**Release gates.** A successful local test or two-game pilot does not establish production readiness. Production-network compatibility, security review, key custody/rotation, operational limits and monitored queue, live acceptance and rollback must be independently verified before release.
 
 ### Use the session API
 
@@ -254,7 +270,7 @@ async function checkReceipt({owner, nonce}, runs) {
 
 **Submit once.** Call `await finish(session, first, second)` once. The SDK records a pending attempt before dispatch and validates the live wallet reply. A hosted reply must match the requested transport, owner and nonce, include `accepted: true`, `background: 'arcade-v2'` and `durable: true`, and carry a nonzero 64-digit hexadecimal `jobId`. Only that validated response lets the SDK return `safeToQuitChrome: true`. A job ID, local marker or `safeToCloseTab` alone is insufficient.
 
-**Recover by reading.** Keep the public contract ID, owner, nonce and packed runs for your receipt view. Poll only `checkReceipt(session, runs)`. After a restart, open the same release and call `checkReceipt({owner, nonce}, runs)` with the saved attempt. The SDK verifies deployed methods, grant, registration, scores, token and collection. If an approval or submission response is missing, preserve the pending record. Check Psy Wallet and `client.read(owner)` before considering a new session. Never resubmit on a timer.
+**Recover by reading.** Keep the public contract ID, owner, nonce and packed runs for your receipt view. Poll only `checkReceipt(session, runs)`. After a restart, open the same release and call `checkReceipt({owner, nonce}, runs)` with the saved attempt. The SDK verifies deployed methods, grant, registration, scores, token and collection. If an approval or submission response is missing, preserve the pending record. Check Psy Wallet and `client.read(owner)` before considering a new session. Never resubmit on a timer. For a hosted attempt created by the hardened SDK, `await client.reconcilePending(owner)` is a separate, read-only recovery step. It clears only the exact same independently verified, ended grant or matching chain mint, with the saved nonce/delegate and checkpoint; ambiguous or legacy markers lacking sufficient proof stay blocked. It never calls `authorize` or `settle`. A later new attempt needs a separate explicit player action.
 
 **Capability checks.** The client requires `psy_getWalletBuildInfo` to report `capabilities.sessions === 'sd-key/1'` and `capabilities.arcadeSettlement === 'arcade-v2'` on Psy Staging. Use a compatible build of the official Psy Wallet browser extension. If unavailable, offer free practice. The SDK calls `psy_requestSession` once using the compiled `settle_moon_pass` method hash, current nonce, two input limits of `4 ** turns - 1`, the release data and a 900-second lifetime. The wallet independently recompiles the game and checks the chain. The SDK sends exactly two packed replays through `psy_executeSession`. Neither the game nor the scene chooses a funding recipient, relay URL or signing key.
 
@@ -305,6 +321,17 @@ The first grant permanently pairs an owner and delegate for this contract. The c
 **Older wallets.** The original Aster’s Return page can use `backgroundSettlement: 'aster-v1'` only at the exact reviewed URL and contract 1665. Its **Safe to close** message applies to the tab only. A wallet offering just `sd-key/1` can use Aster’s original tab-bound flow. Keep the tab open and wallet unlocked until confirmation. New standalone releases require `arcade-v2` for settlement. No game-specific extension or native signer is needed.
 
 ### Verified background settlements
+
+**Hosted pilot results.** On December 23, 2026, pilot 1137576 used one Psy Wallet approval per game, won two rounds and exited Chrome after the durable acknowledgement. The hosted worker completed both mints while the browser was closed. These timings include network latency and come from one run per game. They predate the storage optimization below.
+
+| Game and public receipt | Scores | Approval to ready | Last move to safe exit prompt | Last move to Chrome exit | Exit to inclusion | Included at |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Aster’s Return #1665](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html?owner=1137576) | 30 + 32 | 114.96 s | 2.21 s | 3.72 s | 311.95 s | [482949](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/29bc8375385842a4b4a2b53ca5bbc29aeb82444ede465ad93f875f8a496a8e9a) |
+| [Moon Mirror #1670](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html?game=moon-mirror&owner=1137576) | 12 + 9 | 146.73 s | 1.28 s | 2.80 s | 204.22 s | [483132](https://services-stg.psy-protocol.xyz/api/v1/transaction/hash/a4247b0f0b43e39c7cbe716979447b5c8c6e60d2603d04a6dcf1b53a6d844295) |
+
+**Integration checks.** Free practice can start while the wallet is checking access. A round that starts in practice stays in practice. Keep the profile and its local extension storage intact until the receipt is verified. Clearing the profile can lose the credential for a permanently paired delegate. A player may quit Chrome as soon as the wallet confirms the durable handoff. An OS notification may wait until Chrome restarts.
+
+The [Staging service health endpoint](https://psy-arcade-staging.vercel.app/api/arcade) reports the protocol and network only. The wallet pins the host. Never send wallet credentials to this endpoint. The service now combines admission, quota, nonce reservation and the queue ticket in one conditional write. It records acceptance after broker confirmation. A retry of the identical job reuses the saved acknowledgement. A missing response never authorizes another payment.
 
 **Paired relay results.** These runs measured the private paired relay. Hosted settlement uses a different approval sequence. The same Psy Wallet Staging test build handled both games. The tester approved one session per game. An automated browser played two rounds through the visible controls and closed the game tab after the wallet accepted the wins. After the paired worker saved the signed job, the tester quit the dedicated Chrome instance. The SDK verified each collectible while that browser was closed. Reopening Psy Wallet showed the confirmation.
 

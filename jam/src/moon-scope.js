@@ -37,17 +37,29 @@ async function read(method, params, signal) {
  * the Realm account at the same checkpoint. The returned fingerprint is an
  * observation only. It does not identify a policy without an independent pin.
  */
-export async function verifiedRegistration({delegate, cp}) {
-  if (!uid(delegate) || !Number.isSafeInteger(cp) || cp <= 0 || cp > 0xffffffff)
+export async function verifiedRegistration({delegate,cp}) {
+  return (await verifiedKeys(cp,[delegate]))[0]
+}
+
+// A grant and its delegate must share the same coordinator root. Scope
+// the promise to this one snapshot, including failed or concurrent reads.
+export async function verifiedKeys(cp,accounts) {
+  if (!Array.isArray(accounts) || !accounts.length || accounts.length>2 || !Array.from(accounts).every(uid) ||
+      !Number.isSafeInteger(cp) || cp<=0 || cp>0xffffffff)
     throw Error('Invalid session wallet or Staging checkpoint.')
+  const signal=AbortSignal.timeout(12000)
+  const roots=read('psy_get_checkpoint_global_state_roots',[cp],signal)
+  return Promise.all(accounts.map(id=>verifyKey(id,cp,signal,roots)))
+}
+
+async function verifyKey(delegate,cp,signal,root) {
   // mcp-16 UserIdBitsStrategy5, 20 user bits and one realm bit on Staging.
   let index = 0
   for (let bit = 0; bit < 21; bit++) index = index * 2 + ((delegate >>> bit) & 1)
-  const signal = AbortSignal.timeout(12000)
   const [key, proof, roots, realmKey] = await Promise.all([
     read('psy_get_public_key_for_user_id', [delegate], signal),
     read('psy_get_user_registration_tree_merkle_proof', [cp, index], signal),
-    read('psy_get_checkpoint_global_state_roots', [cp], signal),
+    root,
     // A newly registered wallet has no Realm state until its first write.
     // The registration proof remains mandatory in both cases.
     registeredKey(delegate, cp, {allowUntouched: true}),

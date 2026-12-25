@@ -5,13 +5,14 @@ import {spawnSync} from 'node:child_process'
 import {cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
   realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs'
 import {homedir, tmpdir} from 'node:os'
-import {basename, dirname, join, relative, resolve, sep} from 'node:path'
+import {dirname, join, relative, resolve, sep} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
 import {gunzipSync} from 'node:zlib'
 import {bindingHash} from '../src/browser-compiler.js'
 import {evaluate, validateEntry} from '../src/creator-rules.js'
 import {encodeCircuit} from '../src/arcade-cbor.js'
+import {collectSdkSources} from './sdk-sources.mjs'
 
 const ROOT = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
 const PUBLIC = 'https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/'
@@ -47,27 +48,25 @@ function destination(work, game) {
   return out
 }
 
-// arcade.py browser calls build.mjs, which normally replaces dist/. Run it
-// against a private SDK copy. Only the requested game files go to the tester.
+// arcade.py browser calls build.mjs, which normally replaces dist/. Its
+// private copy uses the exact same approved source manifest as the build.
+// Never copy arbitrary working-directory files or a local-only game candidate.
+export function copyQuickstartSdk(sdk) {
+  const modules = join(ROOT,'node_modules')
+  require(existsSync(join(modules,'esbuild')), 'Run npm ci in the extracted Psy Arcade SDK first.')
+  const project = collectSdkSources(ROOT)
+  mkdirSync(sdk,{mode:0o700})
+  for(const [name,bytes] of project){
+    const file=join(sdk,name)
+    mkdirSync(dirname(file),{recursive:true,mode:0o700})
+    writeFileSync(file,bytes,{flag:'wx',mode:0o600})
+  }
+  symlinkSync(modules,join(sdk,'node_modules'),'junction')
+}
 function testGame(scratch, game) {
   const sdk = join(scratch,'sdk')
   const work = join(scratch,'output')
-  const modules = join(ROOT,'node_modules')
-  require(existsSync(join(modules,'esbuild')), 'Run npm ci in the extracted Psy Arcade SDK first.')
-  const folders = new Set(['assets','src','scripts','tests','tools','receipts','examples','contract',
-    'duo-contract','flight-contract','moon-contract','moon-pass','aster-sd','moon-browser','pilot-companion'])
-  mkdirSync(sdk,{mode:0o700})
-  for (const name of readdirSync(ROOT)) {
-    if (!folders.has(name) && !/^(?:package(?:-lock)?\.json|[\w.-]+\.(?:css|html|md))$/.test(name)) continue
-    cpSync(join(ROOT,name), join(sdk,name), {
-      recursive:true, filter:path => {
-        const item = lstatSync(path)
-        return (item.isFile() || item.isDirectory()) && !basename(path).startsWith('.') && basename(path)!=='__pycache__' &&
-          !/(^|[_.-])(?:secrets?|keystore|credentials?|private[-_]?key|mnemonic|seed)([_.-]|$)/i.test(basename(path))
-      }
-    })
-  }
-  symlinkSync(modules,join(sdk,'node_modules'),'junction')
+  copyQuickstartSdk(sdk)
   const env = {TMPDIR:scratch}
   for (const key of ['HOME','PATH','LANG','PLAYWRIGHT_BROWSERS_PATH']) {
     if (process.env[key]) env[key] = process.env[key]

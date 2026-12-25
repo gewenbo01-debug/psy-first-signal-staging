@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
-import {openArcadeGame,pendingKey,hostedAvailable,validHandoff,validHostedGrant} from '../src/arcade-session.js'
+import {openArcadeGame,pendingKey,hostedAvailable,validHandoff,validHostedGrant,hostedGrantKey,hostedRenewalBlocked,rememberHostedGrant,canClearHostedSettlement} from '../src/arcade-session.js'
 import {compileDelegated} from '../aster-sd/compiler.js'
+import {reservePendingIntent,requireActivePilot} from '../src/arcade-session.js'
+import {execute,end,sendWinsOnce,prepareAuthorization,offersHosted,hostedAdmissionNotice} from '../src/aster-wallet.js'
+import {exclusive} from '../src/chain.js'
 import {encodeCircuit} from '../src/arcade-cbor.js'
 import {calculateMerkleRoot,hashOutToHex,twoToOneHex} from '../src/poseidon.js'
 
@@ -20,23 +23,28 @@ const storageKey=pendingKey(9001,owner)
 // The RPC and extension are fakes. The release compiler, registration proof
 // reader, score checks, pending guard and SDK requests are real.
 async function fixture(t,cid=9001){
-  const release={...moon(),cid}
+  const release=cid===1670?input('moon-mirror',JSON.parse(read('moon-sd/deployment.json'))):{...moon(),cid}
   const {artifact,methods}=await compileDelegated(release.game,release.html)
   const code={state_tree_height:4,functions:artifact.circuit_definitions.map(fn=>({
     method_id:fn.method_id,num_inputs:fn.circuit_inputs.length,num_outputs:0,vm_type:1,code:[...encodeCircuit(fn)]
   }))}
-  const key={fingerprint:'1'.repeat(64),public_key_param:hashOutToHex([3n,4n,5n,6n]).slice(2)}
-  const value=twoToOneHex(key.fingerprint,key.public_key_param).slice(2)
-  const siblings=Array(32).fill(zero)
-  const proof={index:2,value,siblings,root:calculateMerkleRoot(2,value,siblings).slice(2)}
+  const keys={},proofs={},values={}
+  for(const [uid,index] of [[owner,2],[1048576,1]]){
+    const key=keys[uid]={fingerprint:release.fingerprint,public_key_param:hashOutToHex([BigInt(uid),4n,5n,6n]).slice(2)}
+    const value=values[uid]=twoToOneHex(key.fingerprint,key.public_key_param).slice(2)
+    proofs[index]={index,value,siblings:Array(32).fill(zero)}
+  }
+  for(const [index,other] of [[1,2],[2,1]]){
+    const proof=proofs[index],sibling=proofs[other]
+    proof.siblings[1]=calculateMerkleRoot(other,sibling.value,[zero]).slice(2)
+    proof.root=calculateMerkleRoot(index,proof.value,proof.siblings).slice(2)
+  }
+  assert.equal(proofs[1].root,proofs[2].root)
   const responses={
-    psy_get_latest_checkpoint_id:1020,
+    psy_get_latest_checkpoint_id:release.deployCp+20,
     psy_get_user_contract_state_tree_leaf_hash:zero,
     psy_get_contract_code_definition:code,
-    psy_get_public_key_for_user_id:key,
-    psy_get_user_registration_tree_merkle_proof:proof,
-    psy_get_checkpoint_global_state_roots:{user_registration_tree_root:proof.root},
-    psy_get_user_leaf_data:{user_id:owner,public_key:value},
+    psy_get_checkpoint_global_state_roots:{user_registration_tree_root:proofs[2].root},
   }
   const config={coordinator_configs:[{rpc_url:['https://coordinator-stg.psy-protocol.xyz']}]}
   const state={release,methods,code,selected:'pilot',requests:[],submissions:[],relay:true,ack:{
@@ -70,8 +78,14 @@ async function fixture(t,cid=9001){
     getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)
   }
   const fetch=async(url,init)=>{
-    const {method}=JSON.parse(init.body)
-    const result=method==='psy_check_user_id_in_realm'?url.includes('realm0'):responses[method]
+    const {method,params}=JSON.parse(init.body)
+    const result=method==='psy_check_user_id_in_realm'?url.includes(Number(params[0])>=2**20?'realm1':'realm0'):
+      method==='psy_get_latest_checkpoint_id'&&state.cp!==undefined?state.cp:
+      method==='psy_get_user_leaf_data'?{user_id:params[1],public_key:values[params[1]]}:
+      method==='psy_get_public_key_for_user_id'?keys[params[0]]:
+      method==='psy_get_user_registration_tree_merkle_proof'?proofs[params[1]]:
+      method==='psy_get_user_contract_state_tree_leaf_hash'&&params[1]===owner&&params[3]===0&&state.grant?
+        hashOutToHex(state.grant.map(BigInt)).slice(2):responses[method]
     assert.notEqual(result,undefined)
     return Response.json({id:1,jsonrpc:'2.0',result})
   }
@@ -211,6 +225,7 @@ test('a legacy SD Key opt-in applies only to an existing grant',async t=>{
   state.hosted=hostedCaps.arcadeHosted
   await assert.rejects(client.authorize({usePreviousWallet:true}),/existing grant/)
   assert.equal(requests.length,0)
+  state.grant=[1,1048576,0,state.release.deployCp+10] // previous revoked grant, verified before renewal
   const prepare=choice=>client.prepare(wallet,'pilot',owner,1,hostedCaps,choice)
   assert.equal((await prepare()).transport,'hosted')
   const local=await prepare(true)
@@ -266,4 +281,363 @@ test('only the exact job acknowledgement permits quitting, with no automatic ret
   assert.equal(requests.length,1)
   assert.equal(submissions.length,1)
   assert.equal(JSON.parse(localStorage.getItem(pendingKey(1670,owner))).action,'settle')
+})
+
+
+test('paid hosted grant survives refresh and stale checkpoints; no second wallet approval before verified chain expiry',async t=>{
+  const {client,state,requests}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  await client.authorize()
+  const key=hostedGrantKey(1670,owner)
+  assert.deepEqual(JSON.parse(localStorage.getItem(key)),{nonce:1,delegate:1048576,minCp:state.release.deployCp+20})
+  // Stale head still shows zero nonce after the wallet has confirmed payment.
+  await assert.rejects(client.authorize(),/paid grant may still be active/)
+  state.grant=[1,1048576,state.release.deployCp+370,state.release.deployCp+10]
+  await assert.rejects(client.authorize(),/paid grant may still be active/)
+  // Selecting legacy transport or changing capability does not bypass the guard.
+  await assert.rejects(client.authorize({usePreviousWallet:true}),/paid grant may still be active/)
+  state.hosted=undefined
+  await assert.rejects(client.authorize(),/paid grant may still be active/)
+  state.hosted=hostedCaps.arcadeHosted
+  state.cp=state.release.deployCp+370
+  await assert.rejects(client.authorize(),/paid grant may still be active/)
+  assert.equal(requests.length,1)
+  state.cp=state.release.deployCp+371
+  await client.authorize()
+  assert.equal(requests.length,2)
+  assert.equal(requests[1][1].expectedNonce,1)
+  assert.deepEqual(JSON.parse(localStorage.getItem(key)),{nonce:2,delegate:1048576,minCp:state.release.deployCp+371})
+})
+
+test('invalid or conflicting hosted recovery markers fail closed; records do not leak handles',async t=>{
+  const {client,state,requests}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  const key=hostedGrantKey(1670,owner)
+  localStorage.setItem(key,'{"nonce":1,"delegate":1048576,"sessionId":"untrusted"}')
+  await assert.rejects(client.authorize(),/Do not submit/)
+  assert.equal(requests.length,0)
+  localStorage.removeItem(key)
+  rememberHostedGrant(1670,owner,2,1048576)
+  assert.throws(()=>rememberHostedGrant(1670,owner,1,1048576),/Do not submit/)
+  assert.throws(()=>rememberHostedGrant(1670,owner,2,1048577),/Do not submit/)
+  assert.equal(hostedRenewalBlocked(1670,owner,{nonce:2,delegate:1048577,deadline:0,cp:1400,active:false}),true)
+  assert.equal(hostedRenewalBlocked(1670,owner,{nonce:2,delegate:1048576,deadline:0,cp:1400,active:false}),false)
+  assert.equal(hostedRenewalBlocked(1670,owner,{nonce:2,delegate:1048576,deadline:0,cp:1400}),true)
+})
+
+
+test('a forged Cid with valid-looking Staging code and wallet capability is not an operator-reviewed hosted release',async t=>{
+  const {client,state,requests}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  const forged=await openArcadeGame({...state.release,deployCp:state.release.deployCp-1})
+  await assert.rejects(forged.authorize(),/does not match the reviewed deployment/)
+  assert.equal(requests.length,0)
+  assert.ok(client)
+})
+
+
+test('recovery of a hosted settlement is read-only and unlocks only the exact ended grant',async t=>{
+  const {client,state,requests,submissions}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  state.ack=saved
+  const session=await client.authorize()
+  await session.settle(perfect,exact)
+  const key=pendingKey(1670,owner)
+  assert.ok(localStorage.getItem(key))
+  assert.equal((await client.reconcilePending(owner)).pending,true)
+  state.grant=[1,1048576,state.release.deployCp+370,state.release.deployCp+10]
+  assert.equal((await client.reconcilePending(owner)).pending,true)
+  state.cp=state.release.deployCp+370
+  assert.equal((await client.reconcilePending(owner)).pending,true)
+  state.cp=state.release.deployCp+371
+  const result=await client.reconcilePending(owner)
+  assert.equal(result.cleared,true)
+  assert.equal(result.state.claimed,false)
+  assert.equal(localStorage.getItem(key),null)
+  assert.equal(requests.length,1)
+  assert.equal(submissions.length,1)
+  // Only a separate new call explicitly asks the wallet to authorize again.
+  await client.authorize()
+  assert.equal(requests.length,2)
+})
+
+test('recovery rejects service-only or stale state and legacy markers missing checkpoint',async t=>{
+  const {state}=await fixture(t,1670)
+  const marker={action:'settle',transport:'hosted',background:'arcade-v2',nonce:1,runs:[perfect,exact]}
+  const result={cid:1670,owner,policyMatched:true,cp:state.release.deployCp+371,nonce:1,delegate:1048576,deadline:state.release.deployCp+370,claimed:false,active:false}
+  rememberHostedGrant(1670,owner,1,1048576)
+  assert.equal(canClearHostedSettlement(1670,owner,result,marker),false)
+  rememberHostedGrant(1670,owner,1,1048576,state.release.deployCp+20)
+  assert.equal(canClearHostedSettlement(1670,owner,result,marker),true)
+  for(const patch of [{policyMatched:false},{nonce:2},{delegate:1048577},{owner:owner+1},{cid:1665},{cp:state.release.deployCp+5},{active:true},{claimed:true},{deadline:result.cp}]){
+    assert.equal(canClearHostedSettlement(1670,owner,{...result,...patch},marker),false)
+  }
+  assert.equal(canClearHostedSettlement(1670,owner,{phase:'confirmed'},marker),false)
+})
+
+test('predispatch: reconnect original account and complete an already paid hosted session',async t=>{
+  const {state,client,submissions,requests}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  state.ack=saved
+  const session=await client.authorize()
+  assert.equal(session.transport,'hosted')
+  state.selected='another account'
+  await assert.rejects(session.settle(perfect,exact),/changed/)
+  assert.equal(submissions.length,0)
+  state.selected='pilot'
+  assert.equal((await session.settle(perfect,exact)).accepted,true)
+  await assert.rejects(session.settle(perfect,exact),/used/)
+  assert.equal(requests.length,1)
+  assert.equal(submissions.length,1)
+})
+
+test('predispatch: refuse a non-persisted settlement marker, retry the same session after storage recovers',async t=>{
+  const {client,submissions,requests}=await fixture(t)
+  const session=await client.authorize()
+  const dropped=t.mock.method(localStorage,'setItem',()=>{})
+  await assert.rejects(session.settle(perfect,exact),/Do not submit/)
+  assert.equal(submissions.length,0)
+  dropped.mock.restore()
+  assert.equal((await session.settle(perfect,exact)).accepted,true)
+  assert.equal(submissions.length,1)
+  assert.equal(requests.length,1)
+})
+
+test('predispatch: do not request a paid hosted grant without a persisted reservation',async t=>{
+  const {state,client,requests}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  t.mock.method(localStorage,'setItem',()=>{})
+  await assert.rejects(client.authorize(),/Do not submit/)
+  assert.equal(requests.length,0)
+})
+
+test('predispatch: an occupied Web Lock does not retire this unsubmitted session',async t=>{
+  const {client,submissions}=await fixture(t)
+  const session=await client.authorize()
+  const original=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  let busy=true
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
+    locks:{request:async(key,options,callback)=>callback(busy?null:{name:key})}
+  }})
+  t.after(()=>original?Object.defineProperty(globalThis,'navigator',original):delete globalThis.navigator)
+  await assert.rejects(session.settle(perfect,exact),/Another tab/)
+  assert.equal(submissions.length,0)
+  busy=false
+  assert.equal((await session.settle(perfect,exact)).accepted,true)
+  assert.equal(submissions.length,1)
+})
+
+test('predispatch: a replaced provider during identity check cannot receive a settlement',async t=>{
+  const {wallet,client,submissions}=await fixture(t)
+  const session=await client.authorize()
+  const readAccounts=wallet.accounts
+  const replacement=t.mock.method(wallet,'accounts',async()=>{
+    window.psy={request:wallet.request}
+    return readAccounts()
+  })
+  await assert.rejects(session.settle(perfect,exact),/Reconnect/)
+  assert.equal(submissions.length,0)
+  replacement.mock.restore()
+  window.psy=wallet
+  assert.equal((await session.settle(perfect,exact)).accepted,true)
+  assert.equal(submissions.length,1)
+})
+
+test('host low-level: hosted preparation cannot request a grant without its exact durable intent',async t=>{
+  const {wallet,client,requests,state}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  const key=pendingKey(1670,owner)
+  const prepare=()=>client.prepare(wallet,'pilot',owner,0,hostedCaps)
+  const intent={action:'grant',nonce:0,background:'arcade-v2',transport:'hosted'}
+  await assert.rejects((await prepare()).request(),/Do not submit/)
+  assert.equal(requests.length,0)
+  localStorage.setItem(key,JSON.stringify({...intent,nonce:1}))
+  await assert.rejects((await prepare()).request(),/Do not submit/)
+  assert.equal(requests.length,0)
+  localStorage.setItem(key,JSON.stringify(intent))
+  const approved=await prepare()
+  assert.equal((await approved.request()).transport,'hosted')
+  await assert.rejects(approved.request())
+  assert.equal(requests.length,1)
+})
+
+test('host low-level: changing account after prepare cannot reach the wallet grant request',async t=>{
+  const {wallet,client,requests,state}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  const prompt=await client.prepare(wallet,'pilot',owner,0,hostedCaps)
+  localStorage.setItem(pendingKey(1670,owner),JSON.stringify({action:'grant',nonce:0,background:'arcade-v2',transport:'hosted'}))
+  state.selected='another account'
+  await assert.rejects(prompt.request(),/Session blocked/)
+  assert.equal(requests.length,0)
+})
+
+test('host low-level: account switch during the long prepare read is a safe refusal from high-level authorize',async t=>{
+  const {client,requests,state}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  const realFetch=fetch
+  let reads=0
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    const {method}=JSON.parse(init.body)
+    if(method==='psy_get_latest_checkpoint_id'&&++reads===2)state.selected='another account'
+    return realFetch(url,init)
+  })
+  const key=pendingKey(1670,owner)
+  await assert.rejects(client.authorize(),/Session blocked/)
+  assert.equal(requests.length,0)
+  assert.equal(localStorage.getItem(key),null)
+})
+
+test('host callbacks: temporary lock/identity/storage failures preserve two wins, lost wallet reply remains one-shot',async t=>{
+  const {wallet,client,submissions,state}=await fixture(t)
+  const consent=await client.authorize()
+  const session={runs:[perfect,exact],nonce:consent.nonce,sessionId:'single-ticket'}
+  let storage=t.mock.method(localStorage,'setItem',()=>{})
+  const work=mark=>exclusive(storageKey,async()=>{
+    await requireActivePilot(wallet,'pilot',owner)
+    reservePendingIntent(storageKey,{action:'settle',nonce:session.nonce,background:'arcade-v2',transport:'relay',runs:session.runs})
+    return execute(session.sessionId,owner,session.nonce,...session.runs,wallet,mark)
+  })
+  // A competing lock leaves the local two wins intact and makes no request.
+  await exclusive(storageKey,async()=>{
+    await assert.rejects(sendWinsOnce(session,work),/Another tab/)
+  })
+  state.selected='another account'
+  await assert.rejects(sendWinsOnce(session,work),/same Psy Staging account/)
+  state.selected='pilot'
+  await assert.rejects(sendWinsOnce(session,work),/Do not submit/)
+  assert.equal(session.dispatched,undefined)
+  assert.equal(session.submitting,false)
+  assert.deepEqual(session.runs,[perfect,exact])
+  assert.equal(submissions.length,0)
+  storage.mock.restore()
+  // A marker already reserved by any other attempt must not be overwritten.
+  localStorage.setItem(storageKey,'other-attempt')
+  await assert.rejects(sendWinsOnce(session,work),/Do not submit/)
+  assert.equal(localStorage.getItem(storageKey),'other-attempt')
+  localStorage.removeItem(storageKey)
+  state.failure='Connection lost'
+  await assert.rejects(sendWinsOnce(session,work),/Connection lost/)
+  assert.equal(session.dispatched,true)
+  assert.equal(submissions.length,1)
+  assert.equal(JSON.parse(localStorage.getItem(storageKey)).action,'settle')
+  // Even marker loss does not let this in-memory handle submit again.
+  localStorage.removeItem(storageKey)
+  await sendWinsOnce(session,work)
+  assert.equal(submissions.length,1)
+})
+
+test('host callbacks: single in-flight attempt and no wallet handle handed to replacement provider',async t=>{
+  const {wallet,submissions}=await fixture(t)
+  const session={runs:[perfect,exact],nonce:1,sessionId:'single-ticket'}
+  let received=0
+  window.psy={request:async()=>{received++;return {}}}
+  await assert.rejects(sendWinsOnce(session,mark=>execute(session.sessionId,owner,1,...session.runs,wallet,mark)),/Reconnect/)
+  assert.equal(received,0)
+  assert.equal(session.dispatched,undefined)
+  assert.throws(()=>end(session.sessionId,wallet),/Reconnect/)
+  window.psy=wallet
+  const send=mark=>execute(session.sessionId,owner,1,...session.runs,wallet,mark)
+  const values=await Promise.all([sendWinsOnce(session,send),sendWinsOnce(session,send)])
+  assert.equal(values[0].accepted,true)
+  assert.equal(values[1],undefined)
+  assert.equal(submissions.length,1)
+})
+
+test('host legacy: same-account verification before the one-shot request',async t=>{
+  const {wallet,state,requests}=await fixture(t)
+  const wrong=await prepareAuthorization('pilot',owner,9001,0,null,true)
+  state.selected='another account'
+  await assert.rejects(wrong.request(),/same Psy Staging account/)
+  assert.equal(requests.length,0)
+  state.selected='pilot'
+  const correct=await prepareAuthorization('pilot',owner,9001,0,null,true)
+  await correct.request()
+  await assert.rejects(correct.request(),/already used/)
+  assert.equal(requests.length,1)
+  assert.equal(wallet,window.psy)
+})
+
+test('pinned admission: a known CID with the wrong checkpoint is also blocked on wallet or relay transport',async t=>{
+  const {state,requests}=await fixture(t,1670)
+  const forged=await openArcadeGame({...state.release,deployCp:state.release.deployCp-1})
+  state.hosted=undefined
+  state.relay=false
+  await assert.rejects(forged.authorize(),/does not match the reviewed deployment/)
+  assert.equal(requests.length,0)
+  state.relay=true
+  await assert.rejects(forged.authorize(),/does not match the reviewed deployment/)
+  assert.equal(requests.length,0)
+})
+
+test('pinned admission: prepared legacy or unknown-version wallets cannot bypass a reviewed release mismatch',async t=>{
+  const {wallet,state,requests}=await fixture(t,1670)
+  const forged=await openArcadeGame({...state.release,deployCp:state.release.deployCp-1})
+  const unrecognized={...hostedCaps,arcadeHosted:'arcade-hosted/2'}
+  await assert.rejects(forged.prepare(wallet,'pilot',owner,0,unrecognized),/does not match the reviewed deployment/)
+  assert.equal(requests.length,0)
+})
+
+test('pinned admission: current reviewed releases expose transport offer only, not enrollment status',async t=>{
+  const {wallet,client,state,requests}=await fixture(t,1670)
+  const a=await openArcadeGame(aster())
+  const m=client
+  assert.equal(a.reviewedRelease,'exact')
+  assert.equal(m.reviewedRelease,'exact')
+  assert.equal(Object.isFrozen(a),true)
+  assert.equal(Object.isFrozen(m),true)
+  const methods=[]
+  let capabilities={...hostedCaps,admission:'approved',arcadeEnrollment:'psy-arcade-enrollment-scope/1'}
+  t.mock.method(wallet,'request',async({method})=>{
+    methods.push(method)
+    assert.equal(method,'psy_getWalletBuildInfo')
+    return {capabilities}
+  })
+  assert.equal(await offersHosted(wallet,a.cid,a),true)
+  assert.equal(await offersHosted(wallet,m.cid,m),true)
+  capabilities={sessions:'sd-key/1',arcadeSettlement:'arcade-v2',arcadeEnrollment:'psy-arcade-enrollment-scope/1',admission:'approved'}
+  assert.equal(await offersHosted(wallet,m.cid,m),false)
+  capabilities={...hostedCaps,arcadeHosted:'arcade-hosted/2',arcadeEnrollment:'psy-arcade-enrollment-scope/1'}
+  assert.equal(await offersHosted(wallet,m.cid,m),false)
+  // Use an already distributed, unlisted example; public SDK tests must not
+  // depend on a local-only third-game candidate.
+  const third=await openArcadeGame(input('lantern-reef',{cid:9002,deployCp:9000,fingerprint:'2'.repeat(64)}))
+  assert.equal(third.reviewedRelease,'unlisted')
+  assert.equal(await offersHosted(wallet,third.cid,third),false)
+  assert.equal(await offersHosted(wallet,1665,third),false)
+  assert.equal(methods.length,4)
+  assert.match(hostedAdmissionNotice,/does not establish account admission/)
+  assert.match(hostedAdmissionNotice,/extension options/)
+  assert.equal(requests.length,0)
+})
+
+test('pinned admission: reviewed release variants cannot get hosted offer or legacy preparation',async t=>{
+  const {wallet,state,client,requests}=await fixture(t,1670)
+  state.hosted=hostedCaps.arcadeHosted
+  for(const changes of [{deployCp:state.release.deployCp-1},{fingerprint:'5'.repeat(64)},{html:state.release.html+' '}]) {
+    const wrong=await openArcadeGame({...state.release,...changes})
+    assert.equal(wrong.reviewedRelease,'mismatch')
+    assert.equal(await offersHosted(wallet,wrong.cid,wrong),false)
+    await assert.rejects(prepareAuthorization('pilot',owner,wrong.cid,0,wrong,true),/does not match the reviewed deployment/)
+    await assert.rejects(wrong.authorize({usePreviousWallet:true}),/does not match the reviewed deployment/)
+  }
+  assert.equal(requests.length,0)
+  assert.equal(await offersHosted(wallet,client.cid,client),true)
+})
+
+test('pinned admission: legacy wrapper, unsupported game and local recovery cannot bypass a reviewed CID',async t=>{
+  const {wallet,state,client,requests}=await fixture(t,1670)
+  await assert.rejects(prepareAuthorization('pilot',owner,1670,0,null,true),/does not match the reviewed deployment/)
+  await assert.rejects(prepareAuthorization('pilot',owner,1665,0,client,true),/deployment changed/)
+  const impostor=await openArcadeGame(input('lantern-reef',{cid:1670,deployCp:state.release.deployCp,fingerprint:state.release.fingerprint}))
+  assert.equal(impostor.reviewedRelease,'mismatch')
+  assert.equal(await offersHosted(wallet,1670,impostor),false)
+  await assert.rejects(impostor.authorize(),/does not match the reviewed deployment/)
+  const wrong=await openArcadeGame({...state.release,deployCp:state.release.deployCp-1})
+  const key=pendingKey(1670,owner)
+  const raw=JSON.stringify({action:'settle',nonce:1,background:'arcade-v2',transport:'hosted',runs:[perfect,exact]})
+  localStorage.setItem(key,raw)
+  await assert.rejects(wrong.read(owner),/does not match the reviewed deployment/)
+  await assert.rejects(wrong.reconcilePending(owner),/does not match the reviewed deployment/)
+  assert.equal(localStorage.getItem(key),raw)
+  assert.equal(requests.length,0)
 })

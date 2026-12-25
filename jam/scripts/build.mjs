@@ -1,64 +1,16 @@
 import {developerGuide} from './developer-guide.mjs';
+import {collectSdkSources} from './sdk-sources.mjs';
 import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import { marked, Renderer } from 'marked';
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
+import {buildSeal,sealName} from './arcade-build-seal.mjs';
 
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
 export const dist = join(root, 'dist');
-
-// Never archive the working directory. In particular, wallet files, dependency
-// trees, ad hoc receipts and previous builds must stay outside the download.
-function sources() {
-  const names = [
-    'aster.html','aster.css','moon-sd/deployment.json',
-    ...['generate.mjs','compiler.js','template.js','README.md','main.psy','test_contract.py','plan.json','collection.json','deploy.html','deployment.json',
-      'build/abi.json','build/contract_code.bin','build/circuit_defs.json','build/compilation_artifact.json'].map(name=>'aster-sd/'+name),
-    'index.html', 'style.css', 'passport.css', 'flight.css', 'season.css', 'weekly.css', 'share-card.css', 'rank-rewards.css', 'circuit.css', 'assets/qr.LICENSE.txt', 'launch.html', 'launch.css', 'creator.css', 'preview.html', 'playtest.html', 'playtest.css', 'GAME_JAM.md', 'MOON_MIRROR.md', 'AGENTS.md', 'BUILD.md', 'package.json', 'package-lock.json',
-    'assets/psy-wordmark.svg', 'assets/psychonaut.png', 'assets/66.png', 'assets/ghost.png', 'assets/sky-flight.jpg', 'assets/rush-flight.jpg', 'src/poseidon.LICENSE.txt',
-    ...['tango-tow','duskseed','starweave','lantern-reef','asters-return','moon-mirror'].flatMap(id=>['game.json','scene.html'].map(name=>'examples/'+id+'/'+name)),
-    'flight-contract/main.psy.rs', 'flight-contract/test_contract.py', 'flight-contract/collection.json', 'flight-contract/deployment.json',
-    ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'flight-contract/build/' + name),
-    'pilot-companion/main.psy', 'pilot-companion/test_contract.py', 'pilot-companion/verify_native.rs',
-    'pilot-companion/build_vm.sh', 'pilot-companion/deployment.json',
-    ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'pilot-companion/build/' + name),
-    'moon-browser/main.psy', 'moon-browser/README.md', 'moon-browser/collection.json',
-    'moon-browser/deploy.html', 'moon-browser/test_contract.py',
-    ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'moon-browser/build/' + name),
-    'moon-pass/main.psy', 'moon-pass/README.md', 'moon-pass/LEGACY.md', 'moon-pass/collection.json', 'moon-pass/deployment.json',
-    'moon-pass/staging.json', 'scripts/moon_policy.py', 'scripts/moon_session.py', 'scripts/moon_grant.py',
-    'scripts/moon_play.py', 'scripts/game_assets.py', 'tests/game_assets.py',
-    ...['contract','play','grant','session'].map(name => 'moon-pass/test_' + name + '.py'),
-    ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'moon-pass/build/' + name),
-    'moon-contract/main.psy.rs',
-    ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'moon-contract/build/' + name),
-    'duo-contract/main.psy.rs', 'duo-contract/test_contract.py', 'duo-contract/vectors.json',
-    'scripts/psy_output.py', 'scripts/check_toolchain.py',
-    ...['abi.json','contract_code.bin','circuit_defs.json','compilation_artifact.json'].map(name => 'duo-contract/build/' + name),
-    'tests/rush-browser.py', 'tests/duo-browser.py', 'tests/duo-provider.py', 'contract/main.psy.rs', 'tests/contract.py', 'tests/browser.py', 'scripts/simulate.py', 'tools/deploy.html',
-    ...['abi.json', 'circuit_defs.json', 'compilation_artifact.json', 'contract_code.bin']
-      .map(name => 'contract/build/' + name),
-  ];
-  for (const name of ['tests/aster-browser.py','tests/pair-compiler.py','moon-browser/test_browser.py','moon-browser/deployment.json','moon-pass/test_browser.py','tests/preview.py','tests/social.py','tests/season.py','tests/browser_compiler.py','tests/browser-launch.py','scripts/arcade.py','scripts/arcade_metadata.py','tests/arcade_metadata.py','tests/arcade_circuit.py','tests/launch.py','scripts/rules_contract.py','scripts/stage_game.py','scripts/play_game.py','scripts/publish_game.py',
-    'tests/arcade.py','tests/rules_contract.py','tests/stage_game.py','tests/publish_game.py','moon-contract/test_contract.py', 'scripts/moon-staging.py', 'tests/moon-cli.py', 'receipts/moon-proof.json', 'contract/verify_vm.rs', 'tools/settle-policy.json', 'receipts/replay.json', 'receipts/proof.json', 'receipts/duo.json', 'receipts/duo-proof.json', 'receipts/solo-staging.json', 'receipts/solo-proof.json']) {
-    if (existsSync(join(root, name))) names.push(name);
-  }
-  for (const [dir, suffix] of [['src', '.js'], ['tests', '.test.js'], ['scripts', '.mjs']]) {
-    for (const file of readdirSync(join(root, dir), { withFileTypes:true })) {
-      if (!file.isFile() || !/^[a-z\d][a-z\d_.-]*$/i.test(file.name) || !file.name.endsWith(suffix)) continue;
-      if (/(^|[_.-])(secrets?|keystore|credentials?|private[-_]?key|mnemonic|seed)([_.-]|$)/i.test(file.name)) continue;
-      names.push(dir + '/' + file.name);
-    }
-  }
-  return new Map(names.sort().map(name => {
-    const file = join(root, name);
-    if (file !== realpathSync(file)) throw Error('Refusing to package a symlink at ' + name);
-    return [name, readFileSync(file)];
-  }));
-}
 
 // A deterministic, single-disk ZIP with UTF-8 filenames and raw DEFLATE.
 // Keeping this small subset here lets the Node 20 build run without a system zip executable.
@@ -222,7 +174,7 @@ article img{max-width:100%;height:auto}
 </html>\n`;
 }
 
-const project = sources();
+const project = collectSdkSources(root);
 const site = new Map();
 for (const [name, contents] of project) {
   // Scene examples belong only in the download. Never serve a raw scene on the host origin.
@@ -256,36 +208,27 @@ for (const pkg of ['three', '@noble/curves', '@noble/hashes']) {
   const name = pkg.split('/').at(-1);
   site.set('assets/' + name + '.LICENSE.txt', readFileSync(join(root, 'node_modules', pkg, 'LICENSE')));
 }
-const bundle = await build({
-  absWorkingDir:root, entryPoints:['src/main.js'], loader:{'.svg':'text'}, bundle:true, write:false, format:'iife',
-  platform:'browser', target:'es2022', minify:true, legalComments:'eof',
-});
-site.set('sky-relay.js', bundle.outputFiles[0].contents);
-// Keep the HTML and cached wallet flow on the same release.
-const cacheTag=createHash('sha256').update(site.get('sky-relay.js')).update(site.get('style.css')).digest('hex').slice(0,12);
-site.set('index.html',Buffer.from(project.get('index.html').toString().replace(/(sky-relay\.js|style\.css)"/g,'$1?v='+cacheTag+'"')));
-const audit = await build({
-  absWorkingDir:root, entryPoints:['src/verify-sample.js'], bundle:true, write:false, format:'iife',
-  platform:'browser', target:'es2022', minify:true, legalComments:'eof',
-});
-site.set('verify-sample.js', audit.outputFiles[0].contents);
-const launch = await build({
-  absWorkingDir:root, entryPoints:['src/launch.js'], bundle:true, write:false, format:'iife',
-  platform:'browser', target:'es2022', minify:true, legalComments:'eof',
-});
-site.set('launch.js', launch.outputFiles[0].contents);
-const aster=await build({
-  absWorkingDir:root,entryPoints:['src/aster-ui.js'],loader:{'.html':'text'},bundle:true,write:false,format:'iife',
-  target:'es2022',legalComments:'none',
-});
-site.set('aster.js',aster.outputFiles[0].contents);
-const asterVersion=createHash('sha256').update(site.get('aster.js')).update(site.get('aster.css')).digest('hex').slice(0,12);
-site.set('aster.html',Buffer.from(project.get('aster.html').toString().replace(/(aster\.js|aster\.css)"/g,'$1?v='+asterVersion+'"')));
-const preview=await build({
-  absWorkingDir:root, entryPoints:['src/preview.js'], loader:{'.html':'text'}, bundle:true,
-  write:false, format:'iife', platform:'browser', target:'es2022', minify:true, legalComments:'eof'
-});
-site.set('preview.js',preview.outputFiles[0].contents);
+// Keep the renderer out of the catalog and wallet paths. The preview server
+// copies assets/ verbatim, including the same standalone flight script.
+async function bundle(name, options) {
+  const input=typeof options==='string'?{entryPoints:['src/'+options+'.js']}:options
+  const result=await build({absWorkingDir:root, ...input, loader:{'.html':'text','.svg':'text'},
+    bundle:true, write:false, format:'iife', platform:'browser', target:'es2022',
+    minify:true, legalComments:'eof'})
+  site.set(name+'.js',result.outputFiles[0].contents)
+}
+const versionOf=(...files)=>files.reduce((h,f)=>h.update(site.get(f)),createHash('sha256')).digest('hex').slice(0,12)
+await bundle('assets/flight',{stdin:{resolveDir:root,contents:
+  "import {createWorld} from './src/sky.js';document.currentScript.createWorld=createWorld"}})
+await Promise.all([
+  bundle('sky-relay',{entryPoints:['src/main.js'],define:{FLIGHT_VERSION:JSON.stringify(versionOf('assets/flight.js'))}}),
+  ...['launch','preview','verify-sample'].map(name=>bundle(name,name)),bundle('aster','aster-ui')
+])
+for(const [name,js,css] of [['index.html','sky-relay.js','style.css'],['aster.html','aster.js','aster.css']]){
+  const tag=versionOf(js,css)
+  const page=project.get(name).toString().replaceAll(js+'"',js+'?v='+tag+'"').replaceAll(css+'"',css+'?v='+tag+'"')
+  site.set(name,Buffer.from(page))
+}
 const revision=createHash('sha256');
 for(const asset of ['src/agent-prompt.js','preview.js','creator.css','launch.js','launch.css'])revision.update(site.get(asset));
 const version=revision.digest('hex').slice(0,12);
@@ -309,6 +252,7 @@ if (registry.includes(solution) && registry.includes('  entrymoon_mirror,\n')) {
   kit.delete('moon-contract/test_contract.py');
 }
 site.set('agent-starter.zip', zip(kit));
+site.set(sealName,buildSeal(project,site));
 rmSync(dist, { recursive:true, force:true });
 for (const [name, data] of site) {
   const out = join(dist, name);

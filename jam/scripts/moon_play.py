@@ -97,7 +97,7 @@ def server_for(grant, submit, root):
         files['/' + name] = (body, mimetypes.guess_type(name)[0] or 'application/octet-stream')
     files['/'] = files['/index.html']
     for path in (root / 'assets').iterdir():
-        if not path.is_symlink() and path.is_file() and path.suffix in ('.woff2','.svg','.jpg','.png'):
+        if not path.is_symlink() and path.is_file() and (path.name == 'flight.js' or path.suffix in ('.woff2','.svg','.jpg','.png')):
             files['/assets/'+path.name] = (path.read_bytes(), mimetypes.guess_type(path.name)[0])
     server = ThreadingHTTPServer(('127.0.0.1', 0), Game)
     server.daemon_threads = False

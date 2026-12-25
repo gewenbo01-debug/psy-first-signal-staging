@@ -10,13 +10,13 @@ import {compileDelegated} from '../aster-sd/compiler.js'
 import {fingerprintHex,verifyAsterCode} from '../src/aster-chain.js'
 import {contractAt} from '../src/chain.js'
 import {stagingRead} from '../src/staging-read.js'
+import {reviewedReleaseStatus} from '../src/arcade-session.js'
+import {collectSdkSources} from './sdk-sources.mjs'
+import {checkSeal,hostFiles} from './arcade-build-seal.mjs'
 
 const usage='Usage: node scripts/arcade-host.mjs GAME_DIR deployment.json EMPTY_OUTPUT_DIR'
 const dist=fileURLToPath(new URL('../dist/',import.meta.url))
 const site='https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/'
-const hostFiles=['aster.html','aster.js','aster.css','assets/ghost.png','assets/psy-wordmark.svg',
-  ...['archivo','mono','space'].flatMap(name=>['assets/'+name+'.woff2','assets/'+name+'.LICENSE.txt']),
-  'src/poseidon.LICENSE.txt']
 const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=0xffffffff
 
 function readInput(path){
@@ -35,12 +35,14 @@ function checkOutput(out){
 export async function verifyRelease({game,html,cid,deployCp,fingerprint,network}){
   if(!positive(cid)||!positive(deployCp)||(network!==undefined&&network!=='Psy Staging'))
     throw Error('Expected a confirmed Psy Staging contract ID and deployment checkpoint.')
-  const release={cid,deployCp,fingerprint:fingerprintHex(fingerprint),game,html}
-  const {methods,binding,artifactHash}=await compileDelegated(game,html)
+  const release={cid,deployCp,fingerprint:fingerprintHex(fingerprint),game:structuredClone(game),html}
+  const {methods,binding,artifactHash,metadataHash}=await compileDelegated(release.game,release.html)
   const plan={
     methods:Object.fromEntries(methods.map(({name,id})=>[name,id])),
     codeSha256:Object.fromEntries(methods.map(({name,hash})=>[name,hash]))
   }
+  const reviewedRelease=reviewedReleaseStatus({...release,methodHash:plan.codeSha256.settle_moon_pass,metadataHash})
+  if(reviewedRelease==='mismatch')throw Error('This game does not match the reviewed deployment. Do not package.')
   const response=await stagingRead('https://coordinator-stg.psy-protocol.xyz',{
     method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),
     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'psy_get_latest_checkpoint_id',params:[]})
@@ -51,7 +53,7 @@ export async function verifyRelease({game,html,cid,deployCp,fingerprint,network}
   const verifiedAt=data.result
   await Promise.all([...new Set([deployCp,verifiedAt])].map(async cp=>
     verifyAsterCode(await contractAt(cp,cid),plan)))
-  return {release,verifiedAt,binding,artifactHash,codeSha256:plan.codeSha256}
+  return {release,verifiedAt,binding,artifactHash,codeSha256:plan.codeSha256,reviewedRelease}
 }
 
 // srcdoc inherits the parent's script-src in addition to its own sandbox.
@@ -98,6 +100,8 @@ export async function buildHost(dir,deployment,out,build=dist){
   }
   if(!files.get('aster.js').includes('arcade-release.json'))
     throw Error('The host bundle predates Arcade support. Run npm run build first.')
+  const sdkRoot=realpathSync(fileURLToPath(new URL('../',import.meta.url)))
+  const provenance=checkSeal(root,collectSdkSources(sdkRoot),files)
   files.set('aster.html',hostPage(files.get('aster.html').toString(),html))
   const {release,...verified}=await verifyRelease(inputs)
   // Prevent markup interpretation even on a misconfigured static server.
@@ -107,7 +111,7 @@ export async function buildHost(dir,deployment,out,build=dist){
   for(const folder of ['assets','src'])mkdirSync(join(out,folder))
   for(const [name,data] of files)writeFileSync(join(out,name),data,{flag:'wx'})
   return {network:'Psy Staging',game:game.id,cid:release.cid,deployCp:release.deployCp,
-    fingerprint:release.fingerprint,fingerprintSource:'operator',...verified,
+    fingerprint:release.fingerprint,fingerprintSource:'operator',...verified,...provenance,
     output:resolve(out),entry:'aster.html?game=release',registry:'arcade-release.json'}
 }
 

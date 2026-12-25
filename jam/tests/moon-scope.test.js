@@ -116,3 +116,17 @@ test('reject malformed, inconsistent and substituted registration data', async t
     await assert.rejects(verifyMoonScope(invite))
   }
 })
+
+test('a pair shares a checkpoint root only within one verification', async t => {
+  const {verifiedKeys} = await import('../src/moon-scope.js')
+  const data = fixture(t)
+  const read = () => verifiedKeys(invite.cp, [invite.delegate, invite.delegate])
+  const [a,b] = await read()
+  assert.deepEqual(a,b)
+  const count = () => fetch.mock.calls.filter(c =>
+    JSON.parse(c.arguments[1].body).method === 'psy_get_checkpoint_global_state_roots').length
+  assert.equal(count(),1)
+  data.roots.user_registration_tree_root = param
+  await assert.rejects(read(), /mismatch/)
+  assert.equal(count(),2)
+})

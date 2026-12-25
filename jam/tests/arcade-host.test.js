@@ -8,6 +8,8 @@ import {fileURLToPath} from 'node:url'
 import {buildHost,hostPage,verifyRelease} from '../scripts/arcade-host.mjs'
 import {encodeCircuit} from '../src/arcade-cbor.js'
 import {compileDelegated} from '../aster-sd/compiler.js'
+import {collectSdkSources} from '../scripts/sdk-sources.mjs'
+import {archiveFiles,buildSeal,hostFiles,sealName} from '../scripts/arcade-build-seal.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const file=path=>readFileSync(join(root,path),'utf8')
@@ -57,7 +59,8 @@ test('the release checks every circuit at deployment and at the confirmed head',
   }
   edit=()=>{}
   await assert.rejects(verifyRelease({...input,html:html+' '}),/does not match/)
-  await assert.rejects(verifyRelease({...input,deployCp:latest+1}),/Unconfirmed/)
+  await assert.rejects(verifyRelease({...input,deployCp:latest+1}),/does not match the reviewed deployment/)
+  await assert.rejects(verifyRelease({...input,cid:777,deployCp:latest+1}),/Unconfirmed/)
   for(const change of [{cid:0},{cid:'1665'},{deployCp:-1},{network:'mainnet'},{fingerprint:'0'.repeat(64)},{fingerprint:null}]){
     await assert.rejects(verifyRelease({...input,...change}),/Staging|fingerprint/)
   }
@@ -110,6 +113,10 @@ test('standalone package includes only host files, licenses and the public regis
   await assert.rejects(packageGame(),/npm run build/)
   assert.equal(existsSync(out),false)
   save('aster.js','fetch("./arcade-release.json")')
+  await assert.rejects(packageGame(),/Run npm run build/)
+  for(const n of archiveFiles)save(n,'fixture distribution '+n)
+  const artifacts=new Map([...hostFiles,...archiveFiles].map(n=>[n,readFileSync(join(build,n))]))
+  save(sealName,buildSeal(collectSdkSources(root),artifacts))
   let mismatch=true
   mockStaging(t,()=>mismatch?{}:codeFor(deployed))
   await assert.rejects(packageGame(),/does not match/)
@@ -126,4 +133,19 @@ test('standalone package includes only host files, licenses and the public regis
   const link=join(work,'link')
   symlinkSync(deployment,link)
   await assert.rejects(buildHost(join(root,sample),link,join(work,'new'),build),/regular file/)
+})
+
+test('known reviewed release rejects valid-looking wrong pins before RPC; compiler and host share exact gate',async t=>{
+  const noNetwork=t.mock.method(globalThis,'fetch',async()=>{assert.fail('Unexpected Staging request.')})
+  for(const change of [{deployCp:pin.deployCp-1},{fingerprint:'5'.repeat(64)}]){
+    await assert.rejects(verifyRelease({...input,...change}),/does not match the reviewed deployment/)
+    assert.equal(noNetwork.mock.callCount(),0)
+  }
+  noNetwork.mock.restore()
+  const history=mockStaging(t)
+  const result=await verifyRelease(input)
+  assert.equal(result.reviewedRelease,'exact')
+  assert.deepEqual(history,[[pin.deployCp,pin.cid],[latest,pin.cid]])
+  const unlisted=await verifyRelease({...input,cid:777})
+  assert.equal(unlisted.reviewedRelease,'unlisted')
 })
