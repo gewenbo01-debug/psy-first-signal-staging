@@ -89,6 +89,55 @@ def fly(page, mobile, output):
     return link, targets, points
 
 
+def check_renderer(context, url):
+    """Race navigation against the flight download in a separate tab."""
+    page = context.new_page()
+    downloads = []
+    page.route('**/assets/flight.js*', lambda route: downloads.append(route))
+    page.add_init_script("""{
+        const raf = requestAnimationFrame, cancel = cancelAnimationFrame, pending = new Set()
+        window.requestAnimationFrame = fn => {
+            const id = raf(t => { pending.delete(id); fn(t) })
+            pending.add(id)
+            return id
+        }
+        window.cancelAnimationFrame = id => { pending.delete(id); cancel(id) }
+        window.stats = () => [pending.size, window.worlds || 0]
+        window.paint = () => new Promise(resolve => raf(() => raf(() => resolve(stats()))))
+    }""")
+    page.goto(url + '#games')
+    assert page.evaluate('paint()') == [0, 0] and not downloads
+    # A progress update from another tab must not rebuild unchanged cards or steal focus.
+    assert page.evaluate("""() => {
+        const pulse = document.querySelector('#catalog [data-game="pulse"]')
+        pulse.focus()
+        window.dispatchEvent(new StorageEvent('storage', {key:'psy-arcade:best:v1:pulse'}))
+        return document.activeElement === pulse
+    }""")
+    with page.expect_request('**/assets/flight.js*'):
+        assert page.evaluate("""() => {
+            for (let i = 0; i < 10; i++) document.getElementById('hangar').click()
+            return stats()
+        }""") == [1, 0]
+    page.locator('#games').click()
+    assert len(downloads) == 1
+    downloads[0].fulfill(content_type='application/javascript', body="""
+        document.currentScript.createWorld = () => { window.worlds = (window.worlds || 0) + 1; return () => {} }
+    """)
+    assert page.evaluate('paint()') == [0, 0]
+    page.locator('#hangar').click()
+    assert page.evaluate('paint()') == [1, 1]
+    for hidden in (True, False):
+        assert page.evaluate("""value => {
+            Object.defineProperty(document, 'hidden', {value, configurable: true})
+            document.dispatchEvent(new Event('visibilitychange'))
+            return stats()
+        }""", hidden) == [int(not hidden), 1]
+    page.locator('#sea').dispatch_event('webglcontextlost')
+    assert page.evaluate('paint()') == [0, 1]
+    page.close()
+
+
 def exercise(pilot, friend, args, output):
     pilot.goto(args.url)
     expect(pilot).to_have_title(re.compile('Sky Relay|Psy Arcade'))
@@ -182,6 +231,7 @@ def main():
 
         pilot, friend = profile(), profile()
         try:
+            check_renderer(pilot, args.url)
             exercise(pilot.new_page(), friend, args, output)
             assert not errors, errors
         except Exception:

@@ -1,5 +1,5 @@
 import plan from '../aster-sd/plan.json' with {type:'json'}
-import {arcadeMode,hostedAvailable,requireActivePilot,oneShotGrant} from './arcade-session.js'
+import {arcadeMode,grantPolicy,hostedAvailable,oneShotGrant,requireActivePilot,walletCapabilities} from './arcade-session.js'
 import {publicGame} from './aster-chain.js'
 import {reviewedHostedRelease} from './hosted-registry.js'
 export const backgroundMode='aster-v1'
@@ -8,21 +8,13 @@ function provider() {
   if(typeof window.psy?.request !== 'function') throw blocked('Open Psy Wallet with SD Key session support.')
   return window.psy
 }
-export function sessionPolicy(contractId,expectedNonce) {
-  return {contractId,expectedNonce,method:'settle_moon_pass',methodId:plan.methods.settle_moon_pass,
-    methodHash:plan.codeSha256.settle_moon_pass,inputMax:[65535,65535],ttlSeconds:900}
-}
-function backgroundPage(contractId){
-  return contractId===1665&&location.origin+location.pathname===publicGame
-}
-// This is only a transport offer, not a verified admission or authority to
-// charge. The game never receives scoped tickets, proofs, or wallet secrets.
+export const sessionPolicy=(contractId,expectedNonce)=>grantPolicy(contractId,expectedNonce,plan,65535)
+// Capability alone cannot establish account admission.
 export const hostedAdmissionNotice='Hosted support does not establish account admission. If access is unavailable, use Psy Wallet extension options → Hosted enrollment request. Do not pay to request admission here. The separate game grant approval costs up to 2.000128 test PSY even if you leave before winning.'
 export async function offersHosted(wallet,contractId,arcade){
   if(arcade?.cid!==contractId||arcade.reviewedRelease!=='exact')return false
   try {
-    const info=await wallet.request({method:'psy_getWalletBuildInfo',params:[]})
-    return wallet===provider()&&hostedAvailable(contractId,info?.capabilities)
+    return hostedAvailable(contractId,await walletCapabilities(wallet))
   }catch{return false}
 }
 export async function prepareAuthorization(address,owner,contractId,expectedNonce,arcade,legacy=true,usePreviousWallet=false) {
@@ -31,15 +23,15 @@ export async function prepareAuthorization(address,owner,contractId,expectedNonc
     throw blocked('This game does not match the reviewed deployment. Do not sign.')
   const wallet=provider()
   try {
-    const info=await wallet.request({method:'psy_getWalletBuildInfo',params:[]})
-    if(info?.capabilities?.sessions!=='sd-key/1')throw blocked('Update Psy Wallet to the Staging version with SD Key sessions.')
-    if(arcade&&info.capabilities.arcadeSettlement===arcadeMode){
+    const caps=await walletCapabilities(wallet)
+    if(caps?.sessions!=='sd-key/1')throw blocked('Update Psy Wallet to the Staging version with SD Key sessions.')
+    if(arcade&&caps.arcadeSettlement===arcadeMode){
       if(arcade.cid!==contractId)throw blocked('Game deployment changed.')
-      return await arcade.prepare(wallet,address,owner,expectedNonce,info.capabilities,usePreviousWallet)
+      return await arcade.prepare(wallet,address,owner,expectedNonce,caps,usePreviousWallet)
     }
     if(!legacy||usePreviousWallet)throw blocked('Update Psy Wallet to the Staging build with Arcade support.')
     const policy=sessionPolicy(contractId,expectedNonce)
-    if(info.capabilities.backgroundSettlement===backgroundMode&&backgroundPage(contractId))
+    if(caps.backgroundSettlement===backgroundMode&&contractId===1665&&location.origin+location.pathname===publicGame)
       policy.background=backgroundMode
     await requireActivePilot(wallet,address,owner)
     return oneShotGrant(wallet,address,owner,policy)

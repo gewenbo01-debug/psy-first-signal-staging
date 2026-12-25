@@ -283,6 +283,21 @@ def check(browser, data, width, height):
         ctx.close()
         return
 
+    if width == 1280:
+        # Keyboard control survives a round transition. The incremental HUD
+        # must agree with the canonical final replay on every turn.
+        p.goto(URL)
+        p.locator('#start').press('Enter')
+        expect(p.locator('#move1')).to_be_focused()
+        for turn, (key, score) in enumerate(zip('11211112', [1, 2, 14, 15, 16, 17, 18, 30]), 1):
+            p.keyboard.press(key)
+            expect(p.locator('#score')).to_have_text(str(score))
+            expect(p.locator('.ticks .filled')).to_have_count(turn)
+        expect(p.locator('#start')).to_be_focused()
+        p.keyboard.press('Enter')
+        expect(p.locator('.ticks .filled')).to_have_count(0)
+        expect(p.locator('#score')).to_have_text('0')
+
     # A slow capability check may overlap free practice. Starting a round
     # before approval must never book either a win or a wallet request.
     p.goto(URL)

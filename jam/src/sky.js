@@ -32,7 +32,7 @@ float fbm(vec2 p){return noise(p)*.56+noise(2.07*p)*.27+noise(4.1*p)*.12+noise(8
 `;
 function skydome(scene){
  const mat=new T.ShaderMaterial({
-   depthWrite:false,depthTest:false,
+   depthWrite:false,
    uniforms:{time:{value:0},aspect:{value:1},horizon:{value:.58},menu:{value:1},rush:{value:0}},
    vertexShader:`varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,1.,1.);}`,
    fragmentShader:`varying vec2 coord;uniform float time,aspect,horizon,menu,rush;
@@ -81,7 +81,9 @@ function skydome(scene){
    }`
  });
  const obj=mesh(new T.PlaneGeometry(2,2),mat,scene);
- obj.frustumCulled=false;obj.renderOrder=-100;
+ // The sky sits at the far plane. Draw it after the opaque water and terrain
+ // so covered pixels can skip cloud and planet shading.
+ obj.frustumCulled=false;obj.renderOrder=100;
  return mat.uniforms;
 }
 function water(scene){
@@ -121,10 +123,11 @@ function water(scene){
 }
 
 function coast(scene){
- const rand=randomGenerator(),parts=[];
+ const rand=randomGenerator(),p=[],colors=[];
  function tri(a,b,d,color){
    const col=c(color).multiplyScalar(.87+rand()*.18);
-   parts.push(...a,...b,...d,col.r,col.g,col.b);
+   p.push(...a,...b,...d);
+   for(let i=0;i<3;i++)colors.push(col.r,col.g,col.b);
  }
  // Faceted volcanic islands. Repeat exactly one track length beyond the fog.
  for(const side of [-1,1]){
@@ -155,11 +158,6 @@ function coast(scene){
    }
   }
  }
- const p=[],colors=[];
- for(let i=0;i<parts.length;i+=12){
-   p.push(...parts.slice(i,i+9));
-   for(let k=0;k<3;k++)colors.push(...parts.slice(i+9,i+12));
- }
  const geom=new T.BufferGeometry();
  geom.setAttribute('position',new T.Float32BufferAttribute(p,3));
  geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));
@@ -171,35 +169,36 @@ function coast(scene){
    group.add(new T.Mesh(geom,mat));scene.add(group);groups.push(group);
  }
  // Long rows of race buoys and aerodynamic wind towers.
- const pieces=[],whites=[],blue=[],orange=[];
+ const fixtures=[];
  for(let side of [-1,1])for(let i=0;i<44;i++){
    const x=side*8.55,z=-i*350/44;
    const spike=i%4===0;
-   pieces.push(new T.CylinderGeometry(.28,.48,.66,8).translate(x,.22,z));
-   whites.push(new T.CylinderGeometry(.15,.29,spike?4:.85,8).translate(x,spike?2.44:.9,z));
-   orange.push(new T.CylinderGeometry(.16,.18,.26,8).translate(x,spike?4.47:1.35,z));
+   fixtures.push(painted(new T.CylinderGeometry(.28,.48,.66,8).translate(x,.22,z),0x203a69));
+   fixtures.push(painted(new T.CylinderGeometry(.15,.29,spike?4:.85,8).translate(x,spike?2.44:.9,z),0xf3fbff));
+   fixtures.push(painted(new T.CylinderGeometry(.16,.18,.26,8).translate(x,spike?4.47:1.35,z),0xff7025));
    if(spike){
-     blue.push(new T.BoxGeometry(.08,2.95,.74).translate(x,2.78,z+.35));
-     whites.push(new T.BoxGeometry(.1,.28,.75).translate(x,3.5,z+.35));
+     fixtures.push(painted(new T.BoxGeometry(.08,2.95,.74).translate(x,2.78,z+.35),0x1760fa));
+     fixtures.push(painted(new T.BoxGeometry(.1,.28,.75).translate(x,3.5,z+.35),0xf3fbff));
    }
  }
- for(const [set,color] of [[pieces,0x203a69],[whites,0xf3fbff],[blue,0x1760fa],[orange,0xff7025]]){
-   const g=mergeGeometries(set),m=armor(color);
-   for(const group of groups)group.add(new T.Mesh(g,m));
- }
+ // All fixtures use the same finish. Bake their paint into one draw per coast.
+ const buoys=mergeGeometries(fixtures);
+ const finish=armor(0xffffff);
+ finish.vertexColors=true;
+ for(const group of groups)group.add(new T.Mesh(buoys,finish));
  return {groups,land:mat};
 }
 
-function arch(scene){
- const g=new T.Group();scene.add(g);
- const band=armor(0x284581);
- const white=armor(0xeaf8ff);
- const energy=flat(0x79fff7);
- const glow=flat(0xffffff);
- const gold=flat(0xff9134);
- mesh(new T.TorusGeometry(2.73,.206,8,64),band,g);
- mesh(new T.TorusGeometry(2.48,.083,8,64),energy,g,0,0,.035);
- mesh(new T.TorusGeometry(2.377,.024,6,64),glow,g);
+function painted(geometry,color){
+ const tint=c(color),rgb=new Float32Array(geometry.attributes.position.count*3);
+ for(let i=0;i<rgb.length;i+=3)tint.toArray(rgb,i);
+ return geometry.deleteAttribute('uv').setAttribute('color',new T.BufferAttribute(rgb,3));
+}
+
+function arches(scene){
+ // Share the geometry and fixed paint across all arches within sight.
+ const band=armor(0x284581),trim=flat(0xffffff);
+ const rim=new T.TorusGeometry(2.73,.206,8,64);
  const shells=[],accents=[],stripes=[];
  for(let i=0;i<8;i++){
    const a=i*Math.PI/4;
@@ -207,14 +206,30 @@ function arch(scene){
    accents.push(new T.TorusGeometry(2.73,.234,8,4,.051).rotateZ(a+.015));
    stripes.push(new T.TorusGeometry(2.73,.238,8,4,.057).rotateZ(a+.61));
  }
- mesh(mergeGeometries(shells),white,g);mesh(mergeGeometries(stripes),gold,g);mesh(mergeGeometries(accents),energy,g);
- const wash=mesh(new T.RingGeometry(2.4,3.31,64),new T.ShaderMaterial({
+ const shell=mergeGeometries(shells);
+ const core=mergeGeometries([new T.TorusGeometry(2.48,.083,8,64).translate(0,0,.035),...accents]);
+ const details=mergeGeometries([
+   painted(new T.TorusGeometry(2.377,.024,6,64),0xffffff),
+   painted(mergeGeometries(stripes),0xff9134)
+ ]);
+ trim.vertexColors=true;
+ const ring=new T.RingGeometry(2.4,3.31,64);
+ const halo=new T.ShaderMaterial({
    uniforms:{tint:{value:new T.Color(.06,.88,1.)}},
    vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
    fragmentShader:`varying vec3 p;uniform vec3 tint;void main(){gl_FragColor=vec4(tint,.33*exp(-4.5*abs(length(p.xy)-2.5)));}`,
-   transparent:true,blending:T.AdditiveBlending,depthWrite:false}),g);
- g.userData={glow,energy,wash,white};
- return g;
+   transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+ // Only the current arch can glow, so one halo material suffices.
+ return Array.from({length:Math.ceil(150/gap)+1},()=>{
+   const g=new T.Group(),white=armor(0xeaf8ff),energy=flat(0x79fff7);
+   scene.add(g);
+   mesh(rim,band,g);
+   mesh(core,energy,g);
+   mesh(details,trim,g);
+   mesh(shell,white,g);
+   g.userData={energy,white,wash:mesh(ring,halo,g)};
+   return g;
+ });
 }
 
 // Reuse the live ship geometry. Holographic stripes and the pink edge are
@@ -329,8 +344,7 @@ export function createWorld(canvas){
  const ship=makeCraft();scene.add(ship);
  const rival=makeRival(scene,ship);
  const {wind,sparks}=flightEffects(scene);
- // Reuse only the arches within sight, regardless of the course length.
- const gates=Array.from({length:Math.ceil(150/gap)+1},()=>arch(scene));
+ const gates=arches(scene);
  const shadow=mesh(new T.PlaneGeometry(5,8),new T.ShaderMaterial({
    vertexShader:`varying vec2 p;void main(){p=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
    fragmentShader:`varying vec2 p;void main(){gl_FragColor=vec4(.015,.12,.32,.42*max(0.,1.-length(p)*2.4));}`,
@@ -340,11 +354,11 @@ export function createWorld(canvas){
  return function draw({dt,travel,position,turn,course,active,hit,gateIndex,firstGate=0,speed=0,reduced=false,
    route=null,ghostLane=null,boost=0,combo=0,skin='azure',burst=0}){
    const width=canvas.clientWidth,heightPx=canvas.clientHeight;
-   if(width!==w||heightPx!==h){
+   if(!width||!heightPx)return;
+   const ratio=Math.min(devicePixelRatio||1,1.65,1920/width);
+   if(width!==w||heightPx!==h||ratio!==renderer.getPixelRatio()){
      w=width;h=heightPx;
-     if(!w||!h)return;
-     renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65,1920/w));
-     renderer.setSize(w,h,false);
+     renderer.setDrawingBufferSize(w,h,ratio);
    }
    const a=w/h,portrait=a<1.04,rush=Boolean(route);
    const pulse=active&&!reduced?clamp(boost,0,1):0;
@@ -353,19 +367,19 @@ export function createWorld(canvas){
    const move=active?travel*gap:0;
    const x=(position-1)*dx;
    const z=9.1+Math.max(0,1.6-a)*5.35-menu*(portrait?1.85:.36);
-   camera.aspect=a;
    camera.fov=52+clamp((1.38-a)*30,0,24)+speed*3+pulse*4;
    const pitch=.092+(1-menu)*.035;
    camera.position.set(x*.58,6.92+Math.max(0,1.45-a)*3, z);
    camera.rotation.set(-pitch,0,0);
    camera.setViewOffset(w,h,portrait?0:-w*.175*menu,portrait?-h*.115*menu:0,w,h);
-   camera.updateProjectionMatrix();
    const horizon=.5+.5*Math.tan(pitch)/Math.tan(camera.fov*Math.PI/360)+(portrait?-.115*menu:0);
    sky.aspect.value=a;sky.time.value=elapsed;sky.horizon.value=horizon;sky.menu.value=menu;
    sea.time.value=elapsed;sea.travel.value=move;
-   sky.rush.value=sea.rush.value=Number(rush);
-   scene.fog.color.setHex(rush?0xef9dbb:0xb8dffa);
-   coasts.land.color.setHex(rush?0xc996f4:0xffffff);
+   if(sky.rush.value!==Number(rush)){
+     sky.rush.value=sea.rush.value=Number(rush);
+     scene.fog.color.setHex(rush?0xef9dbb:0xb8dffa);
+     coasts.land.color.setHex(rush?0xc996f4:0xffffff);
+   }
    for(const part of coasts.groups)part.position.z=part.userData.offset+move%350;
    const bob=reduced?0:Math.sin(elapsed*2.3)*.075;
    ship.position.set(x,height+bob,0);
@@ -398,11 +412,18 @@ export function createWorld(canvas){
      const passed=i<gateIndex;
      const gold=canPulse&&i===gateIndex;
      const {energy,wash,white}=g.userData;
-     energy.color.setHex(passed?(hit?0x84ffc2:0xff5858):gold?0xffb111:i===gateIndex?0x00efef:0x93caff);
-     white.color.setHex(gold?0xffcc38:0xeaf8ff);
+     const tint=passed?(hit?0x84ffc2:0xff5858):gold?0xffb111:i===gateIndex?0x00efef:0x93caff;
+     if(g.userData.tint!==tint){
+       g.userData.tint=tint;
+       energy.color.setHex(tint);
+       white.color.setHex(gold?0xffcc38:0xeaf8ff);
+     }
      wash.visible=i===gateIndex;
-     if(gold)wash.material.uniforms.tint.value.setRGB(1.,.54,.04);
-     else wash.material.uniforms.tint.value.setRGB(.06,.88,1.);
+     if(wash.visible){
+       const color=wash.material.uniforms.tint.value;
+       if(gold)color.setRGB(1,.54,.04);
+       else color.setRGB(.06,.88,1);
+     }
    }
    renderer.render(scene,camera);
  };

@@ -146,10 +146,34 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     }
   }
   $('communityNext').onclick=()=>discover(!more)
+  // A verified replacement gets its own card, even for a previously seen ID.
+  // Only the progress label can change on an existing game object.
+  const cards=new WeakMap()
+  function card(game) {
+    if(!cards.has(game)){
+      const item=document.createElement(game.mount?'button':'a')
+      if (game.mount) item.onclick=()=>game===circuit?circuitView('#daily'):launchGame(game)
+      else item.href=new URL('arcade/#'+game.id,base).href
+      item.dataset.game=game.id
+      const drawing=game===circuit?'circuit':game.cid===1584?'starweave':game.cid===1583?'duskseed':game.parent?'remix':null
+      const label=text('span',''), progress=text('small','')
+      label.append(progress,text('strong',game.title),text('span',game.pitch))
+      item.append(icon(game.id,game.author ? game.genre : null,drawing),label,text('b','↗'))
+      cards.set(game,{item,progress})
+    }
+    const {item,progress}=cards.get(game)
+    const done=profile.cleared(game.id)
+    const meta=game.author ? (game.parent?'Remix':'Community')+' · '+game.author+(done?' · Best '+profile.best(game):'')
+      : game.genre+'  ·  '+(done ? game.mount ? 'Best '+profile.best(game) : 'Cleared' : game.crew)
+    const label=meta+(game.snapshot?' · Saved':'')
+    if(progress.textContent!==label)progress.textContent=label
+    return item
+  }
   function drawList() {
+    const best=rush.todayBest()
     $('shelfMint').textContent=profile.available('mint',catalog)?'Unlocked · Equip in Hangar →':
       profile.count(catalog)+' / 3 games finished · View paints →'
-    $('shelfRace').textContent=rush.todayBest() ? 'Today’s best · '+rush.todayBest()+' pts →':'Take on Daily Rush →'
+    $('shelfRace').textContent=best ? 'Today’s best · '+best+' pts →':'Take on Daily Rush →'
     const community=filter==='Community'
     const stats=readPassport()
     $('dailyBest').textContent=stats.today?'Today · '+stats.todayBest+' pts':'Daily puzzle'
@@ -166,20 +190,9 @@ export function createArcade({show,home,launch,tone,canBoost}) {
     $('communityNext').textContent=more?'More releases':'Refresh releases'
     $('totalGames').textContent=list.length+' '+(list.length===1?'game':'games')
     for(const button of $('categories').children) button.setAttribute('aria-pressed',String(filter===button.textContent))
-    $('catalog').replaceChildren(...list.map(game=>{
-      const item=document.createElement(game.mount?'button':'a')
-      if (game.mount) item.onclick=()=>game===circuit?circuitView('#daily'):launchGame(game)
-      else item.href=new URL('arcade/#'+game.id,base).href
-      item.dataset.game=game.id
-      const drawing=game===circuit?'circuit':game.cid===1584?'starweave':game.cid===1583?'duskseed':game.parent?'remix':null
-      const art=icon(game.id,game.author ? game.genre : null,drawing)
-      const label=text('span','')
-      const status=profile.cleared(game.id)
-      const meta=game.parent ? 'Remix · '+game.author+(status?' · Best '+profile.best(game):'') : game.author ? 'Community · '+game.author+(status?' · Best '+profile.best(game):'') : game.genre+(status ? game.mount ? '  ·  Best '+profile.best(game) : '  ·  Cleared' : '  ·  '+game.crew)
-      label.append(text('small',meta+(game.snapshot?' · Saved':'')),text('strong',game.title),text('span',game.pitch))
-      item.append(art,label,text('b','↗'))
-      return item
-    }))
+    const root=$('catalog'), items=list.map(card)
+    if(root.childElementCount!==items.length || items.some((item,i)=>root.children[i]!==item))
+      root.replaceChildren(...items)
     if(community&&!list.length&&!notice)$('catalog').append(text('p','No verified releases on this page.'))
     if (!community&&!list.length) $('catalog').append(text('p','Finish a game to see it here. Try Pulse Lab for a five-tap warmup.'))
   }

@@ -58,10 +58,7 @@ const lights = Array.from({length: COUNT}, () => $('lights').appendChild(documen
 function show(next) {
   if (unavailable && !offlineViews.includes(next)) next='failed';
   phase = next;
-  if (next === 'failed' || flatViews.includes(next)) {
-    cancelAnimationFrame(frameId);
-    frameId = undefined;
-  } else if (frameId === undefined && !unavailable) requestAnimationFrame(startWorld);
+  syncWorld();
   const inFlight=next==='run'||next==='paused';
   if (!inFlight) racing=false;
   const custom=platformViews.includes(next);
@@ -348,7 +345,7 @@ $('sea').addEventListener('pointerdown', e => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
-  last = performance.now();
+  syncWorld();
 });
 document.addEventListener('keydown', e => {
   if ($('inspector').open || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
@@ -445,7 +442,6 @@ function gate() {
 }
 function frame(now) {
   frameId = requestAnimationFrame(frame);
-  if (unavailable || phase === 'failed' || flatViews.includes(phase) || document.hidden) return;
   if (phase !== 'run' && now-last < (reduced.matches ? 160 : 40)) return;
   const dt = clamp((now-last)/1000,0,.13);
   last = now;
@@ -504,31 +500,33 @@ function graphicsUnavailable() {
   document.body.classList.add('noGraphics');
   say('reason','Sky Relay needs WebGL 2. Enable graphics acceleration and reload, or choose a 2D game.');
   if(!offlineViews.includes(phase)) fail($('reason').textContent);
+  else syncWorld();
 }
-// Let direct puzzle links paint before allocating the flight renderer.
-const initialRoute=arcade.route(location.hash)
+// Only one pending callback, including during navigation and script loading.
+function syncWorld() {
+  if (unavailable || document.hidden || phase === 'failed' || flatViews.includes(phase)) {
+    if (frameId !== undefined) cancelAnimationFrame(frameId);
+    frameId = undefined;
+  } else if (frameId === undefined && (!flight || flight.createWorld)) {
+    last = performance.now();
+    frameId = requestAnimationFrame(draw ? frame : startWorld);
+  }
+}
 function startWorld() {
-  if (frameId !== undefined || unavailable || phase === 'failed' || flatViews.includes(phase)) return;
+  frameId = undefined;
   if (!flight) {
     // A single classic script also works in an unpacked offline preview.
     flight = document.createElement('script');
     flight.src = './assets/flight.js?v=' + FLIGHT_VERSION;
-    flight.onload = startWorld;
+    flight.onload = () => flight.createWorld ? syncWorld() : graphicsUnavailable();
     flight.onerror = graphicsUnavailable;
     document.head.append(flight);
     return;
   }
-  if (!flight.createWorld) return;
   try {
-    if (!draw) {
-      draw = flight.createWorld($('sea'));
-      $('sea').addEventListener('webglcontextlost', graphicsUnavailable);
-    }
-  } catch { graphicsUnavailable(); return; }
-  last = performance.now();
-  frameId = requestAnimationFrame(frame);
+    draw = flight.createWorld($('sea'));
+    $('sea').addEventListener('webglcontextlost', graphicsUnavailable);
+    syncWorld();
+  } catch { graphicsUnavailable(); }
 }
-if (!initialRoute) {
-  startWorld()
-  if (!unavailable) team.launch()
-} else requestAnimationFrame(()=>requestAnimationFrame(startWorld))
+if (!arcade.route(location.hash)) team.launch();

@@ -38,18 +38,30 @@ async function read(method, params, signal) {
  * observation only. It does not identify a policy without an independent pin.
  */
 export async function verifiedRegistration({delegate,cp}) {
-  return (await verifiedKeys(cp,[delegate]))[0]
+  return registrationAt(cp)(delegate)
 }
 
 // A grant and its delegate must share the same coordinator root. Scope
 // the promise to this one snapshot, including failed or concurrent reads.
 export async function verifiedKeys(cp,accounts) {
-  if (!Array.isArray(accounts) || !accounts.length || accounts.length>2 || !Array.from(accounts).every(uid) ||
-      !Number.isSafeInteger(cp) || cp<=0 || cp>0xffffffff)
+  if (!Array.isArray(accounts) || !accounts.length || accounts.length>2 || !Array.from(accounts).every(uid))
     throw Error('Invalid session wallet or Staging checkpoint.')
-  const signal=AbortSignal.timeout(12000)
-  const roots=read('psy_get_checkpoint_global_state_roots',[cp],signal)
-  return Promise.all(accounts.map(id=>verifyKey(id,cp,signal,roots)))
+  const verify = registrationAt(cp)
+  const first = verify(accounts[0])
+  return Promise.all(accounts.map(id => id === accounts[0] ? first : verify(id)))
+}
+
+// The grant can reveal the second account after verification has started.
+export function registrationAt(cp) {
+  if (!Number.isSafeInteger(cp) || cp<=0 || cp>0xffffffff)
+    throw Error('Invalid session wallet or Staging checkpoint.')
+  let roots
+  return id => {
+    if (!uid(id)) throw Error('Invalid session wallet or Staging checkpoint.')
+    const signal=AbortSignal.timeout(12000)
+    roots ??= read('psy_get_checkpoint_global_state_roots',[cp],signal)
+    return verifyKey(id,cp,signal,roots)
+  }
 }
 
 async function verifyKey(delegate,cp,signal,root) {

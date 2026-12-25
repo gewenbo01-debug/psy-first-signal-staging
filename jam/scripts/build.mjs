@@ -6,7 +6,7 @@ import { marked, Renderer } from 'marked';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deflateRawSync } from 'node:zlib';
+import * as zlib from 'node:zlib';
 import {buildSeal,sealName} from './arcade-build-seal.mjs';
 
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
@@ -14,24 +14,33 @@ export const dist = join(root, 'dist');
 
 // A deterministic, single-disk ZIP with UTF-8 filenames and raw DEFLATE.
 // Keeping this small subset here lets the Node 20 build run without a system zip executable.
+const crc32 = zlib.crc32 ?? (bytes => {
+  let crc = -1;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return (~crc) >>> 0;
+});
+// Both archives share the same source buffers. The starter replaces edited files
+// with fresh buffers, so a changed file with the same path gets a new checksum.
+const compressed = new Map();
 function zip(files) {
   const entries = [], directory = [];
   let offset = 0;
   for (const [name, bytes] of files) {
     const path = Buffer.from(name);
-    const data = deflateRawSync(bytes, { level:9 });
-    let crc = -1;
-    for (const byte of bytes) {
-      crc ^= byte;
-      for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
-    }
+    if (!compressed.has(bytes)) compressed.set(bytes, {
+      data: zlib.deflateRawSync(bytes, { level:9 }), crc: crc32(bytes)
+    });
+    const { data, crc } = compressed.get(bytes);
     // Header fields shared by a file entry and its central directory record.
     const fields = Buffer.alloc(26);
     fields.writeUInt16LE(20, 0);
     fields.writeUInt16LE(0x800, 2);
     fields.writeUInt16LE(8, 4);
     fields.writeUInt16LE(33, 8); // 1980-01-01, the earliest valid DOS date
-    fields.writeUInt32LE((~crc) >>> 0, 10);
+    fields.writeUInt32LE(crc, 10);
     fields.writeUInt32LE(data.length, 14);
     fields.writeUInt32LE(bytes.length, 18);
     fields.writeUInt16LE(path.length, 22);
@@ -252,6 +261,7 @@ if (registry.includes(solution) && registry.includes('  entrymoon_mirror,\n')) {
   kit.delete('moon-contract/test_contract.py');
 }
 site.set('agent-starter.zip', zip(kit));
+compressed.clear();
 site.set(sealName,buildSeal(project,site));
 rmSync(dist, { recursive:true, force:true });
 for (const [name, data] of site) {

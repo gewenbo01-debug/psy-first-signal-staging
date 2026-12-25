@@ -9,6 +9,16 @@ import {assetMetadata} from './game-assets.js'
 import {hashOutToHex} from './poseidon.js'
 
 export const arcadeMode='arcade-v2'
+const method='settle_moon_pass'
+export function grantPolicy(contractId,expectedNonce,plan,max){
+  return {contractId,expectedNonce,method,methodId:plan.methods[method],
+    methodHash:plan.codeSha256[method],inputMax:[max,max],ttlSeconds:900}
+}
+export async function walletCapabilities(wallet){
+  const info=await wallet.request({method:'psy_getWalletBuildInfo',params:[]})
+  check(wallet===window.psy&&typeof wallet.request==='function','Session blocked: Reconnect Psy Wallet.')
+  return info?.capabilities
+}
 // Hosted play begins after the owner grant and uses the remaining time.
 // Legacy transports need the last six minutes to register, grant and sign.
 export const playDeadline=(expiresAt,transport)=>transport==='hosted'?expiresAt:expiresAt-360_000
@@ -113,6 +123,7 @@ export async function requireActivePilot(wallet,address,owner){
 const grantIntent=(nonce,transport)=>({action:'grant',nonce,background:arcadeMode,transport})
 export function oneShotGrant(wallet,address,owner,policy){
   const {contractId,expectedNonce,background,transport}=policy
+  if(background===arcadeMode)check(['wallet','relay','hosted'].includes(transport),'Unsupported settlement transport.')
   let used=false
   async function request(){
     check(!used,'Session blocked: Authorization already used.')
@@ -146,9 +157,8 @@ export async function openArcadeGame(input){
   check(positive(cid)&&positive(deployCp),'Missing a confirmed Psy Staging deployment.')
   const fingerprint=fingerprintHex(pin)
   // Validate even on a hit. JSON alone drops unexpected undefined fields.
-  const signature=JSON.stringify(validateGame(game))
   if(previous?.cid===cid&&previous.deployCp===deployCp&&previous.fingerprint===fingerprint&&
-    previous.html===html&&previous.signature===signature)return previous.client
+    previous.html===html&&previous.signature===JSON.stringify(validateGame(game)))return previous.client
   const {methods,metadataHash,binding,artifactHash}=await compileDelegated(game,html)
   const deployment={cid,deployCp,fingerprint}
   const plan={metadataSha256:metadataHash,methods:{},codeSha256:{}}
@@ -157,8 +167,7 @@ export async function openArcadeGame(input){
     plan.codeSha256[name]=hash
   }
   const score=moves=>winningScore(moves,game.rules)
-  const method='settle_moon_pass',methodHash=plan.codeSha256[method]
-  const max=4**game.rules.turns-1
+  const methodHash=plan.codeSha256[method],max=4**game.rules.turns-1
   // A listed CID must match its reviewed game and HTML on every transport.
   const reviewedRelease=reviewedReleaseStatus({...deployment,methodHash,metadataHash})
   const requireReviewed=()=>check(reviewedRelease!=='mismatch',
@@ -167,17 +176,7 @@ export async function openArcadeGame(input){
     requireReviewed()
     return readAster(deployment,owner,undefined,plan,game.rules)
   }
-  function policy(expectedNonce,transport){
-    check(Number.isSafeInteger(expectedNonce)&&expectedNonce>=0&&expectedNonce<0xffffffff,
-      'Read the current Staging nonce.')
-    check(transport==='wallet'||transport==='relay'||transport==='hosted','Unsupported settlement transport.')
-    return {contractId:cid,expectedNonce,method,methodId:plan.methods[method],
-      methodHash,inputMax:[max,max],ttlSeconds:900,
-      background:arcadeMode,transport,release:{game:structuredClone(game),html,deployCp,fingerprint}}
-  }
-
-  // Low-level host path. The included host adds local play while the wallet
-  // prompts and shares the same persistent per-account guard as authorize().
+  // The standalone host and authorize() use the same approval and paid grant checks.
   async function prepare(wallet,address,owner,nonce,capabilities,usePreviousWallet=false){
     requireReviewed()
     check(wallet===globalThis.window?.psy&&account(owner)&&await activeUid(wallet,address)===owner,
@@ -188,13 +187,14 @@ export async function openArcadeGame(input){
     check(usePreviousWallet===false||(usePreviousWallet===true&&hosted&&nonce>0),
       'The previous wallet option requires an existing grant.')
     const transport=usePreviousWallet?'wallet':hosted?'hosted':capabilities.arcadeRelay===true?'relay':'wallet'
-    const request=policy(nonce,transport)
+    check(Number.isSafeInteger(nonce)&&nonce>=0&&nonce<0xffffffff,'Read the current Staging nonce.')
     // Re-read under the lock. An earlier snapshot cannot authorize a debit.
     if(hosted||localStorage.getItem(hostedGrantKey(cid,owner))!==null){
       const latest=await read(owner)
       check(!latest.claimed&&latest.nonce===nonce&&!hostedRenewalBlocked(cid,owner,latest,hosted),grantBlockedMessage)
     }
-    return oneShotGrant(wallet,address,owner,request)
+    return oneShotGrant(wallet,address,owner,{...grantPolicy(cid,nonce,plan,max),background:arcadeMode,
+      transport,release:{game:structuredClone(game),html,deployCp,fingerprint}})
   }
 
   async function authorize({usePreviousWallet=false}={}){
@@ -205,9 +205,7 @@ export async function openArcadeGame(input){
     return exclusive(key,async()=>{
       check(localStorage.getItem(key)===null,pendingMessage)
       check(wallet===window.psy,'Reconnect Psy Wallet.')
-      const [state,{capabilities}]=await Promise.all([
-        read(owner),wallet.request({method:'psy_getWalletBuildInfo',params:[]})
-      ])
+      const [state,capabilities]=await Promise.all([read(owner),walletCapabilities(wallet)])
       check(!state.claimed,'This pilot already owns the collectible.')
       const prompt=await prepare(wallet,address,owner,state.nonce,capabilities,usePreviousWallet)
       const nonce=state.nonce+1,transport=prompt.transport,hosted=transport==='hosted'
@@ -281,7 +279,9 @@ export async function openArcadeGame(input){
       return {state,cleared:false,pending:true}
     })
   }
-  const client=Object.freeze({cid,binding,artifactHash,reviewedRelease,read,score,authorize,prepare,reconcilePending})
-  previous={...deployment,signature,html,client}
+  // The packager and receipt CLI get copies, never the live approval policy.
+  const describeRelease=()=>structuredClone({release:{...deployment,game,html},plan})
+  const client=Object.freeze({cid,binding,artifactHash,reviewedRelease,read,score,authorize,prepare,reconcilePending,describeRelease})
+  previous={...deployment,signature:JSON.stringify(game),html,client}
   return client
 }

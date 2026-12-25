@@ -6,11 +6,10 @@ import {createHash} from 'node:crypto'
 import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {compileDelegated} from '../aster-sd/compiler.js'
-import {fingerprintHex,verifyAsterCode} from '../src/aster-chain.js'
+import {verifyAsterCode} from '../src/aster-chain.js'
 import {contractAt} from '../src/chain.js'
 import {stagingRead} from '../src/staging-read.js'
-import {reviewedReleaseStatus} from '../src/arcade-session.js'
+import {openArcadeGame} from '../src/arcade-session.js'
 import {collectSdkSources} from './sdk-sources.mjs'
 import {checkSeal,hostFiles} from './arcade-build-seal.mjs'
 
@@ -32,17 +31,12 @@ function checkOutput(out){
 
 // Check both the supplied checkpoint and the current confirmed deployment.
 // None of the release's URLs or user-provided hashes select code to trust.
-export async function verifyRelease({game,html,cid,deployCp,fingerprint,network}){
-  if(!positive(cid)||!positive(deployCp)||(network!==undefined&&network!=='Psy Staging'))
-    throw Error('Expected a confirmed Psy Staging contract ID and deployment checkpoint.')
-  const release={cid,deployCp,fingerprint:fingerprintHex(fingerprint),game:structuredClone(game),html}
-  const {methods,binding,artifactHash,metadataHash}=await compileDelegated(release.game,release.html)
-  const plan={
-    methods:Object.fromEntries(methods.map(({name,id})=>[name,id])),
-    codeSha256:Object.fromEntries(methods.map(({name,hash})=>[name,hash]))
-  }
-  const reviewedRelease=reviewedReleaseStatus({...release,methodHash:plan.codeSha256.settle_moon_pass,metadataHash})
+export async function verifyRelease(input,owner){
+  const client=await openArcadeGame(input)
+  const {binding,artifactHash,reviewedRelease}=client
   if(reviewedRelease==='mismatch')throw Error('This game does not match the reviewed deployment. Do not package.')
+  const {release,plan}=client.describeRelease()
+  const {cid,deployCp}=release
   const response=await stagingRead('https://coordinator-stg.psy-protocol.xyz',{
     method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),
     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'psy_get_latest_checkpoint_id',params:[]})
@@ -51,9 +45,19 @@ export async function verifyRelease({game,html,cid,deployCp,fingerprint,network}
   if(!response.ok||data?.jsonrpc!=='2.0'||data.id!==1||data.error!=null||
       !positive(data.result)||data.result<deployCp)throw Error('Unconfirmed Psy Staging checkpoint.')
   const verifiedAt=data.result
-  await Promise.all([...new Set([deployCp,verifiedAt])].map(async cp=>
-    verifyAsterCode(await contractAt(cp,cid),plan)))
-  return {release,verifiedAt,binding,artifactHash,codeSha256:plan.codeSha256,reviewedRelease}
+  const result={release,verifiedAt,binding,artifactHash,codeSha256:plan.codeSha256,reviewedRelease}
+  const verify=async cp=>verifyAsterCode(await contractAt(cp,cid),plan)
+  // read() verifies all three methods at the receipt checkpoint. Reuse
+  // that verdict only for the identical head in this invocation.
+  if(owner===undefined){
+    await Promise.all([...new Set([deployCp,verifiedAt])].map(verify))
+  }else{
+    const [state]=await Promise.all([client.read(owner),verify(deployCp)])
+    if(state.cp<verifiedAt)throw Error('Stale checkpoint. Check again.')
+    if(state.cp!==verifiedAt&&verifiedAt!==deployCp)await verify(verifiedAt)
+    result.state=state
+  }
+  return result
 }
 
 // srcdoc inherits the parent's script-src in addition to its own sandbox.

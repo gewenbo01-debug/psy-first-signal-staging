@@ -641,3 +641,44 @@ test('pinned admission: legacy wrapper, unsupported game and local recovery cann
   assert.equal(localStorage.getItem(key),raw)
   assert.equal(requests.length,0)
 })
+
+test('receipt verification shares one compiled plan and checks each distinct checkpoint',async t=>{
+  const {verifyRelease}=await import('../scripts/arcade-host.mjs')
+  const {release,client,requests}=await fixture(t,1670)
+  const snapshot=client.describeRelease()
+  snapshot.plan.codeSha256.settle_moon_pass=zero
+  snapshot.release.game.title='Tampered'
+  const head=release.deployCp+20,read=globalThis.fetch
+  let next=head,corrupt
+  const history=[]
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    const {method,params}=JSON.parse(init.body)
+    if(method==='psy_get_latest_checkpoint_id'&&history.length===0){
+      history.push('head')
+      return Response.json({jsonrpc:'2.0',id:1,result:head})
+    }
+    if(method==='psy_get_latest_checkpoint_id')
+      return Response.json({jsonrpc:'2.0',id:1,result:next})
+    if(method==='psy_get_contract_code_definition'){
+      history.push(params[0])
+      if(params[0]===corrupt)return Response.json({jsonrpc:'2.0',id:1,result:{}})
+    }
+    return read(url,init)
+  })
+  async function verify(cp=head,invalid){
+    history.length=0
+    next=cp
+    corrupt=invalid
+    return verifyRelease(release,owner)
+  }
+  const verified=await verify()
+  assert.equal(verified.release.game.title,release.game.title)
+  assert.notEqual(verified.codeSha256.settle_moon_pass,zero)
+  assert.equal(verified.state.cp,head)
+  assert.deepEqual(history,['head',release.deployCp,head])
+  assert.equal((await verify(head+1)).state.cp,head+1)
+  assert.deepEqual(history,['head',release.deployCp,head+1,head])
+  await assert.rejects(verify(head-1),/Stale checkpoint/)
+  for(const cp of [head,head+1])await assert.rejects(verify(head+1,cp),/does not match/)
+  assert.equal(requests.length,0)
+})

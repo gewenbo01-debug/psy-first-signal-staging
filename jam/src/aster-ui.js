@@ -166,14 +166,24 @@ function watchHandoff(){
   },Math.max(0,request.startedAt+ttl-Date.now()))
 }
 
-const clock=Object.assign(document.createElement('span'),{id:'timeLeft'})
+const grantLabel=document.createElement('span'),clock=document.createElement('span')
+clock.id='timeLeft'
+$('grant').append(grantLabel,clock)
 function updateClock(){
-  if(!clock.isConnected||!session?.playUntil)return
+  if(clock.hidden||!session?.playUntil)return
   const secs=Math.max(0,Math.ceil((session.playUntil-Date.now())/1000))
   text(clock,' · '+duration(secs)+' left to play')
 }
 
-function draw(){
+function draw(roundOnly=false){
+  hide('connect',readOnly||pilot||playing())
+  hide('start',playing())
+  hide('controls',!playing())
+  $('start').toggleAttribute('disabled',!canPlay())
+  const practice=phase==='done'?'Practice again':'Free practice'
+  // Guest rounds change only the game controls. Account and receipt reads
+  // always do a full render, including any that finish during practice.
+  if(roundOnly&&!owner&&!receiptMode)return text('start',practice)
   const claimed=state?.claimed,active=!!ready(),queued=backgroundPending()
   const scores=claimed?state.scores:(queued?pending.runs:session?.runs??[]).map(winningScore)
   const local=!!provisional()
@@ -232,16 +242,14 @@ function draw(){
     pilot?'Play on approval. Both winning replays go public automatically. Allow up to 2.000128 test PSY.':
     'Approve one SD Key session in Psy Wallet. Score at least '+target+' twice to mint automatically. Practice does not count.')
   hide('grant',!state)
-  if(state)$('grant').textContent='Owner '+owner+
+  if(state)text(grantLabel,'Owner '+owner+
     (delayedJob?' · Receipt unconfirmed':saved?' · Job '+accepted.jobId.slice(0,10)+'…':
       preparing?' · Setup pending':background?' · '+(local?'Approval pending':'One session approved'):queued?' · Settlement pending':
       local?' · Grant pending':state.delegate?' · Delegate '+state.delegate+(claimed?' · Execution checkpoint '+state.execution:
-      state.active?' · Grant through checkpoint '+state.deadline:state.deadline?' · Grant expired':' · Grant revoked'):' · No grant')
-  if(active&&background&&!local){
-    $('grant').append(clock)
-    updateClock()
-  }
-  hide('connect',readOnly||pilot||playing())
+      state.active?' · Grant through checkpoint '+state.deadline:state.deadline?' · Grant expired':' · Grant revoked'):' · No grant'))
+  hide('timeLeft',!active||!background||local)
+  if(clock.hidden)text(clock,'')
+  else updateClock()
   hide('authorize',readOnly||!pilot||!state||claimed||pending||active||playing()||settling||renewalBlocked)
   text('authorize',hostedOffer?(state?.nonce?'Check access & prepare renewal':'Check access & prepare session'):
     state?.nonce?'Renew in Psy Wallet':'Authorize in Psy Wallet')
@@ -259,19 +267,16 @@ function draw(){
     text('verified','Verified at checkpoint '+state.cp)
     $('receiptURL').value=playURL+(legacy?'?':'&')+'owner='+owner
   }
-  hide('start',playing())
   text('start',active?'Play for win '+(count+1)+' of 2':delayedJob?'Free practice':
-    settling||local||preparing?'Practice while you wait':phase==='done'?'Practice again':'Free practice')
-  hide('controls',!playing())
-  $('start').toggleAttribute('disabled',!canPlay())
+    settling||local||preparing?'Practice while you wait':practice)
   for(const id of ['previousWallet','connect','authorize','check','end'])$(id).toggleAttribute('disabled',busy)
 }
 
 function snapshot(){
   text('turn',String(moves.length))
   text('score',String(result.points))
-  if(moves.length)ticks[moves.length-1].classList.add('filled')
-  else ticks.forEach(tick=>tick.classList.remove('filled'))
+  if(moves.length)ticks[moves.length-1].classList.toggle('filled',true)
+  else ticks.forEach(tick=>tick.classList.toggle('filled',false))
   $('scene').contentWindow?.postMessage({type:'psy:state',phase,turn:moves.length,state:result.state,
     points:result.points,target:rules.target,turns:rules.turns,last:moves.at(-1)??null,won:phase==='done'&&result.win},'*')
 }
@@ -307,8 +312,10 @@ async function refresh(read=arcade.read(owner)){
     watchHandoff()
   }
   const background=isBackground(session?.background)
-  if(background?!next.claimed&&!matchesBackgroundGrant(next):session&&next.nonce===session.nonce&&
-    (next.delegate!==session.delegate||next.delegateFingerprint!==session.fingerprint)){
+  const changed=background
+    ? !next.claimed&&!matchesBackgroundGrant(next)
+    : session&&next.nonce===session.nonce&&(next.delegate!==session.delegate||next.delegateFingerprint!==session.fingerprint)
+  if(changed){
     session=null
     throw Error(background?'The grant changed. Check Psy Wallet before continuing.':
       'The delegate or registered fingerprint changed. Check Psy Wallet.')
@@ -489,6 +496,19 @@ async function send(action,markDispatched){
   await refresh()
 }
 
+// Focus only once per visible transition. Moving focus synchronously just
+// after changing hidden controls forces layout on every fast restart.
+let focusFrame
+function renderRound(){
+  draw(true)
+  cancelAnimationFrame(focusFrame)
+  const source=document.activeElement,round=phase
+  focusFrame=requestAnimationFrame(()=>{
+    if(phase!==round||document.hidden)return
+    if(document.activeElement===source||document.activeElement===document.body)
+      $(playing()?'move1':'start').focus({preventScroll:true})
+  })
+}
 function begin(){
   if(playing()||!canPlay())return
   attempt=ready()?session:null
@@ -497,21 +517,23 @@ function begin(){
   result=evaluate(rules,moves)
   $('round').textContent=legacy?'Drift to fill both fuel cells before the wind.':route==='moon-mirror'?'Direct follows the moon. Mirror swaps sides.':'Reach '+target+' points in '+rules.turns+' turns.'
   snapshot()
-  draw()
-  $('move1').focus({preventScroll:true})
+  renderRound()
 }
 function choose(button){
   if(!playing()||document.hidden)return
-  const before=result.points
   moves.push(button)
+  if(moves.length<rules.turns){
+    const [state,gain]=rules.table[result.state][button]
+    result={state,points:result.points+gain}
+    $('round').textContent=buttons[button-1]+' · +'+gain+' points'
+    return snapshot()
+  }
+  // Only the canonical replay can award a win or supply the packed moves.
+  phase='done'
   result=evaluate(rules,moves)
-  const done=moves.length===rules.turns
-  if(done)phase='done'
   const forReward=attempt&&attempt===session&&ready()
-  $('round').textContent=done?(result.win?(forReward?'You won!':'Practice win'):'Try again')+' · '+result.points+' points':
-    buttons[button-1]+' · +'+(result.points-before)+' points'
+  $('round').textContent=(result.win?(forReward?'You won!':'Practice win'):'Try again')+' · '+result.points+' points'
   snapshot()
-  if(!done)return
   attempt=null
   if(forReward){
     if(result.win){
@@ -520,8 +542,7 @@ function choose(button){
       if(session.runs.length===1&&!pending)status('First win saved in this tab. Keep Psy Wallet unlocked.')
     }else if(!pending)status(session.runs.length?'Your first win is kept in this tab for this session. Try again before it expires.':'Try again in this session.')
   }
-  draw()
-  $('start').focus({preventScroll:true})
+  renderRound()
 }
 
 $('previousWallet').onchange=()=>{if(!busy)draw()}

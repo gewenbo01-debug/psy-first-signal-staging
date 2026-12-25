@@ -1,7 +1,7 @@
 // Public, checkpoint-consistent reads for delegated Arcade releases. No wallet calls.
 // The delegate ID always comes from the owner's grant, never a receipt URL.
-import {contractAt, readLeaves} from './chain.js'
-import {verifiedKeys} from './moon-scope.js'
+import {arcadeSnapshot, contractAt} from './chain.js'
+import {registrationAt} from './moon-scope.js'
 import {assetMetadata, assetToken} from './game-assets.js'
 import {hashOutToHex} from './poseidon.js'
 import {replay} from './creator-rules.js'
@@ -81,16 +81,24 @@ export function fingerprintHex(input){
 export async function readAster({cid,deployCp,fingerprint},owner,expectedFingerprint,release=plan,rules=game.rules){
   check(word(cid)&&cid>0&&word(deployCp)&&deployCp>0,'Deployment not confirmed. Free practice is available.')
   check(account(owner),'Use a registered Staging account.')
-  const {cp,leaves:[grant]}=await readLeaves(cid,owner,1,1)
-  const delegate=grant[1]
-  const request={cid,owner,deployCp,cp,grant}
-  check(cp>=deployCp&&(!delegate||(account(delegate)&&owner!==delegate)))
-  const [[,scope],records]=await Promise.all([
-    verifiedKeys(cp,delegate?[owner,delegate]:[owner]),
-    delegate?readLeaves(cid,delegate,4,2,cp,1):null,
+  const snapshot=await arcadeSnapshot(cid,owner)
+  const {cp}=snapshot
+  check(cp>=deployCp)
+  const verify=registrationAt(cp)
+  async function readGrant() {
+    const [grant]=await snapshot.grant()
+    const delegate=grant[1]
+    if(!delegate)return {grant}
+    check(account(delegate)&&owner!==delegate)
+    const [scope,records]=await Promise.all([verify(delegate),snapshot.records(delegate)])
+    return {grant,scope,records}
+  }
+  const [{grant,scope,records}]=await Promise.all([
+    readGrant(),verify(owner),
     contractAt(cp,cid).then(code=>verifyAsterCode(code,release)),
   ])
-  const state=decodeAster({...request,records:records?.leaves},release,rules)
+  const delegate=grant[1]
+  const state=decodeAster({cid,owner,deployCp,cp,grant,records},release,rules)
   // Registration verifies the public key. Only a separately obtained expected
   // fingerprint identifies the policy. Never treat an observed hash as a pin.
   if(delegate&&fingerprint) {

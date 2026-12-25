@@ -135,8 +135,7 @@ function decodeLeaf(hex, isRouteKey) {
   });
 }
 
-export async function readLeaves(cid, uid, count, firstKeyLeaf, checkpoint, startLeaf = 0) {
-  if (!Number.isSafeInteger(startLeaf) || startLeaf < 0 || startLeaf + count > 2**32) throw Error('Invalid leaf offset.');
+async function locatePilot(cid, uid, checkpoint) {
   if (!Number.isSafeInteger(cid) || cid <= 0 || !validUid(uid)) throw Error('Invalid contract or pilot ID.');
   const [latest, ...hosts] = await Promise.all([
     rpc(coordinator, 'get_latest_checkpoint_id', []),
@@ -144,11 +143,41 @@ export async function readLeaves(cid, uid, count, firstKeyLeaf, checkpoint, star
   ]);
   const cp = checkpoint ?? latest;
   if (!Number.isSafeInteger(latest) || !Number.isSafeInteger(cp) || cp <= 0 || cp > latest) throw Error('Invalid Staging checkpoint.');
-  if (hosts.filter(value => value === true).length !== 1) throw Error('Could not locate this Staging pilot.');
-  const host = realms[hosts.indexOf(true)];
-  const leaves = await Promise.all(Array.from({ length: count }, async (_, i) =>
+  if (!hosts.includes(true) || !hosts.includes(false)) throw Error('Could not locate this Staging pilot.');
+  return { cp, host: realms[hosts.indexOf(true)] };
+}
+
+function leafRange(host, cp, cid, uid, count, firstKeyLeaf, startLeaf) {
+  return Promise.all(Array.from({ length: count }, async (_, i) =>
     decodeLeaf(await rpc(host, 'get_user_contract_state_tree_leaf_hash', [cp, uid, cid, startLeaf + i]), i >= firstKeyLeaf)));
-  return { cp, leaves };
+}
+
+export async function readLeaves(cid, uid, count, firstKeyLeaf, checkpoint, startLeaf = 0) {
+  if (!Number.isSafeInteger(startLeaf) || startLeaf < 0 || startLeaf + count > 2**32) throw Error('Invalid leaf offset.');
+  const { cp, host } = await locatePilot(cid, uid, checkpoint);
+  return { cp, leaves: await leafRange(host, cp, cid, uid, count, firstKeyLeaf, startLeaf) };
+}
+
+// Keep this reader local to one Arcade receipt. The account key and its
+// contract records must resolve to the same Staging realm (UID bit 20).
+export async function arcadeSnapshot(cid, owner) {
+  const { cp, host } = await locatePilot(cid, owner);
+  if (host !== realms[owner >>> 20]) throw Error('Could not locate this Staging pilot.');
+  return {
+    cp,
+    grant: () => leafRange(host, cp, cid, owner, 1, 1, 0),
+    async records(uid) {
+      const realm = realms[uid >>> 20];
+      if (!validUid(uid) || !realm) throw Error('Unknown Staging account.');
+      // Fetch only public leaves. Both realm answers and a fresh head check
+      // must agree before any of those leaves can be accepted.
+      const [pilot, leaves] = await Promise.all([
+        locatePilot(cid, uid, cp), leafRange(realm, cp, cid, uid, 4, 2, 1),
+      ]);
+      if (pilot.host !== realm) throw Error('Could not locate this Staging pilot.');
+      return leaves;
+    },
+  };
 }
 
 export async function readRun(cid, uid) {
