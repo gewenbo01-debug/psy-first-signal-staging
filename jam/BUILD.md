@@ -2,6 +2,8 @@
 
 Give your coding agent one idea and this guide. It can return a playable link, source files and a compiled Staging contract. For one player approval and automatic NFT settlement, choose [Native SD Key sessions](#native-sd-key-sessions). Playtesting is free. You choose a release type and control every wallet approval on Psy Staging.
 
+**Building for two devices?** Give your agent the [sponsored multiplayer guide](https://psy-series-staging.vercel.app/BUILD.md) and [Tandem client kit](https://psy-series-staging.vercel.app/tandem-client.zip). Use the [two-game prompt](#sponsored-multiplayer-series) below. Each pilot approves one grant for both games. The sponsor pays for the final settlement.
+
 ## Start with one prompt
 
 > Build an original game about running a lighthouse in a storm. Let the player charge the lamp or guide ships home. Follow https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/BUILD.md and run the SDK quickstart. Give me a tested playtest link, the source and game package, desktop and touch screenshots, and a native SD Key release using aster-sd/generate.mjs. Give me the complete output folder and deployment instructions. After I supply deployment details and the independently compiled SD Key fingerprint, package my standalone game with scripts/arcade-host.mjs. Verify the deployed methods and show me the public NFT receipt after I approve in Psy Wallet and win twice. Keep all wallet actions with me.
@@ -15,6 +17,7 @@ Replace the game idea with your own. For a score release, ask for **Score only**
 | Goal | What the creator does | Wallet |
 | --- | --- | --- |
 | Playtest | Share the preview link and `game.psy.json`. Both include the source and winning solution. | None |
+| Sponsored multiplayer series | [Build a two-device game](#sponsored-multiplayer-series) on your own HTTPS origin. Two games share one settlement. | Each pilot pays for one grant in Psy Wallet on Staging. The platform enrolls the sponsor and writer. |
 | Shared multiplayer world | Use [Tandem and hosted batch settlement](#shared-multiplayer-world) for local co-signing and persistent scores after Chrome exits. | Two official Psy Wallet Staging profiles and an enrolled writer |
 | Native SD Key sessions | Approve deployment once as creator. Players approve one session, win twice and receive the NFT automatically. See [the working example](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html). | Psy Wallet on Staging with `sd-key/1` and `arcade-v2` |
 | Two wins + NFT (legacy V3) | Approve deployment, then approve one session. Win twice in that session. The wallet settles both wins automatically. The creator’s verified NFT claim unlocks Community. | **Psy · Arcade Staging 0.4.50.2**, a privately distributed test build |
@@ -146,6 +149,19 @@ Only the developer performs these steps. Use a desktop profile with the correct 
 4. For **Two wins + NFT**, choose **Play for your NFT**. Follow [Arcade NFT sessions](#arcade-nft-sessions) using the same creator account. For **Score only**, choose **Settle in Psy Wallet**. Confirm the ID, fee and first example replay from `game.json`. Preview scores stay separate.
 5. After confirmation, return to the launcher with the same package, mode and account. Use **Check Staging** if necessary. Download `release.json` when verified. Open **Play in Community** to check the public game.
 
+## Sponsored multiplayer series
+
+Use this path to host a game on your own site with matchmaking and settlement provided by the platform. Start with the [series developer Markdown](https://psy-series-staging.vercel.app/BUILD.md) and its separate [Tandem client kit](https://psy-series-staging.vercel.app/tandem-client.zip). Copy this prompt to your coding agent and replace the game idea.
+
+> Build a cooperative reef rescue for two devices. Turn Twin Peaks and Halo Run into two dives of eight decisions each. Keep the three paths and the handoff after four decisions. Preserve the contract rules, signed turns and automatic transition between games. Run the offline tests. Prepare my static site, a browser wallet deployment and a sponsorship request. After enrollment, verify both grants and one sponsored settlement on Psy Staging. Return the source, public game link, transaction links and before-and-after score. Label simulations and any pending steps.
+
+1. **Build and deploy.** Test offline, review the compiled contract and deploy it with your creator wallet. Publish the game on your own HTTPS origin. The [guest client](https://psy-guest-staging.vercel.app/play/) and [public dashboard](https://psy-series-staging.vercel.app/) show how the game and platform can run on separate sites.
+2. **Enroll the release.** Supply the game ID, exact origin, contract details, ordered player pair and requested budget to the platform operator. Each release needs an approved adapter and a dedicated SD Key writer. The reference release reserves one series for the QA pair. Its receipts are public. Check availability before prompting anyone to pay.
+3. **Play both games.** Pair two eligible Psy Wallet accounts on separate devices. Compare the series code and both player IDs. Each wallet signs one paid grant valid for 360 checkpoints from execution. Both browsers verify every move. The second game starts without another wallet prompt.
+4. **Settle once.** Keep both browsers open until the signed batch is stored and queued and **Safe to close Chrome** appears. Save the receipt. The hosted writer can then finish while both browsers are closed. Verify the transaction and the updated shared score on Staging. Both games advance the world by one version in total.
+
+The reference sponsor allocates 1.1 test PSY per series and caps the settlement fee at 1.000064 test PSY. Unused credit stays with the restricted writer. Deployment, player grants and the sponsor's transfer fee are separate costs. This release records scores and awards no NFT. A new series needs fresh grants and another available credit.
+
 ## Shared multiplayer world
 
 Give the [shared state developer Markdown](https://psy-shared-staging.vercel.app/BUILD.md) to your agent for a cooperative game that persists across matches. The [Tandem dashboard](https://psy-shared-staging.vercel.app/) and [public history](https://psy-shared-staging.vercel.app/api/shared?game=tandem) require no wallet.
@@ -169,7 +185,7 @@ The public examples pin Aster’s Return to **#1665** and Moon Mirror to **#1670
 
 Use these vectors for tests. Only submit wins from the player’s current session. The Moon Mirror table has its own scoring and release. Keep [legacy contract 1663](#moon-mirror-session) and its receipts separate.
 
-**Building your own game?** Follow [Build a new game with SD Keys](#build-a-new-game-with-sd-keys). A new deployment can use the wallet or a paired relay. Only the two operator-reviewed Staging releases above support [hosted settlement](#hosted-settlement) in the current registry. A fresh deployment or remix must pass the [hosted release review](#operator-reviewed-hosted-release-onboarding) before admission.
+**Building your own game?** Follow [Build a new game with SD Keys](#build-a-new-game-with-sd-keys). A new deployment can use the wallet or a paired relay. Only the two operator-reviewed Staging releases above support [hosted settlement](#hosted-settlement) in the current registry. A fresh deployment or remix must pass the [hosted release review](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/guide.html#operatorreviewed-hosted-release-onboarding) before admission.
 
 ### Build a new game with SD Keys
 
