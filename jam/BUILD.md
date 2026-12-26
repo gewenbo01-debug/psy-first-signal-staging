@@ -15,6 +15,7 @@ Replace the game idea with your own. For a score release, ask for **Score only**
 | Goal | What the creator does | Wallet |
 | --- | --- | --- |
 | Playtest | Share the preview link and `game.psy.json`. Both include the source and winning solution. | None |
+| Shared multiplayer world | Use [Tandem and hosted batch settlement](#shared-multiplayer-world) for local co-signing and persistent scores after Chrome exits. | Two official Psy Wallet Staging profiles and an enrolled writer |
 | Native SD Key sessions | Approve deployment once as creator. Players approve one session, win twice and receive the NFT automatically. See [the working example](https://gewenbo01-debug.github.io/psy-first-signal-staging/jam/aster.html). | Psy Wallet on Staging with `sd-key/1` and `arcade-v2` |
 | Two wins + NFT (legacy V3) | Approve deployment, then approve one session. Win twice in that session. The wallet settles both wins automatically. The creator’s verified NFT claim unlocks Community. | **Psy · Arcade Staging 0.4.50.2**, a privately distributed test build |
 | Score only (V2) | Approve deployment and the example score separately. Arcade verifies the first settlement before listing the game. | [Standard Psy Wallet Staging extension](https://wallet-stg.psy-protocol.xyz/) |
@@ -144,6 +145,16 @@ Only the developer performs these steps. Use a desktop profile with the correct 
 3. Choose **Deploy in Psy Wallet**. Review the deployment and fee, confirm, and keep the tab open while the proof is generated. The launcher registers the rules, scene and solution publicly. Wait for verification of the contract ID, author, code and metadata. Record the ID and checkpoint.
 4. For **Two wins + NFT**, choose **Play for your NFT**. Follow [Arcade NFT sessions](#arcade-nft-sessions) using the same creator account. For **Score only**, choose **Settle in Psy Wallet**. Confirm the ID, fee and first example replay from `game.json`. Preview scores stay separate.
 5. After confirmation, return to the launcher with the same package, mode and account. Use **Check Staging** if necessary. Download `release.json` when verified. Open **Play in Community** to check the public game.
+
+## Shared multiplayer world
+
+Give the [shared state developer Markdown](https://psy-shared-staging.vercel.app/BUILD.md) to your agent for a cooperative game that persists across matches. The [Tandem dashboard](https://psy-shared-staging.vercel.app/) and [public history](https://psy-shared-staging.vercel.app/api/shared?game=tandem) require no wallet.
+
+> Build an original cooperative game for two pilots using the shared state guide. Keep the two four-gate turns, verify both signatures on each move, collect both route seals and hand off one immutable batch. Show the world version and cumulative score. Reopen from the saved receipt. Test a second match with a different score and verify that it starts from the previous confirmed state. Deliver the playable client, contract source, negative tests and confirmation records. Clearly label simulated runs.
+
+Each pilot authorizes one round in the official browser wallet. The two browsers then agree on moves locally. A restricted SD Key can settle after both browsers close. Only show **Safe to close** after the public service acknowledges durable storage and queue delivery for the matching flight. Show **Confirmed** only after verifying the writer account on Psy Staging. A new match uses fresh keys and two new grants.
+
+The reference release reserves its two sponsored rounds for the QA pair. Before requesting paid grants, obtain an approved release with a dedicated writer, explicit funding limits and a permitted game origin. The platform operator installs the reviewed game adapter. A developer never needs the platform’s deployment credentials. The example updates a shared score and has no NFT reward.
 
 ## Native SD Key sessions
 
